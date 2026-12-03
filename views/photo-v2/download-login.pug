@@ -22,10 +22,11 @@ html(data-theme='dark' lang=lang || 'ru')
       }());
   body.is-focus
     .shoot-password-wrap
-      .shoot-password-box.dl-login(data-download-url=downloadUrl)
-        span.kicker dimazvali · #{t.dlLoginKicker}
+      - var _ig = kind === 'ig'
+      .shoot-password-box.dl-login(data-download-url=downloadUrl data-shoot-url=shootUrl || downloadUrl.replace(/\/download$/, '') data-kind=_ig ? 'ig' : 'archive')
+        span.kicker dimazvali · #{_ig ? t.dlLoginKickerIg : t.dlLoginKicker}
         h1.shoot-password-title= label
-        p.dl-login-text= t.dlLoginText
+        p.dl-login-text= _ig ? t.dlLoginTextIg : t.dlLoginText
         .dl-login-actions
           #dl-login-google.dl-login-google
           span.dl-login-or= t.dlLoginOr
@@ -40,13 +41,15 @@ html(data-theme='dark' lang=lang || 'ru')
       (function() {
         var box = document.querySelector('.dl-login');
         var downloadUrl = box.getAttribute('data-download-url');
+        var shootUrl = box.getAttribute('data-shoot-url');
+        var isIg = box.getAttribute('data-kind') === 'ig';
         var statusEl = document.getElementById('dl-login-status');
         var tgBtn = document.getElementById('dl-login-tg');
         var TEXT = !{JSON.stringify({ waiting: t.dlLoginTgWaiting, expired: t.dlLoginTgExpired, starting: t.dlLoginStarting, error: t.dlLoginError }).replace(/</g, '\\u003c')};
 
         function say(text) { statusEl.textContent = text || ''; }
         function startDownload(method) {
-          window.photoTrack && window.photoTrack('login', { method: method, context: 'archive' });
+          window.photoTrack && window.photoTrack('login', { method: method, context: isIg ? 'instagram' : 'archive' });
           say(TEXT.starting);
           window.location.href = downloadUrl;
           window.photoTagAuthor && window.photoTagAuthor();
@@ -77,8 +80,8 @@ html(data-theme='dark' lang=lang || 'ru')
 
         // ── Telegram: /javascripts/photo-v2/tg-login.js ──
         window.photoTgSignIn(tgBtn, {
-          shootUrl: downloadUrl.replace(/\/download$/, ''),
-          purpose: 'download',
+          shootUrl: shootUrl,
+          purpose: isIg ? 'photo' : 'download',
           text: TEXT,
           say: say,
           onSignedIn: function() { startDownload('telegram'); },

@@ -4,7 +4,7 @@
 //
 //   photoTgSignIn(button, {
 //     shootUrl: '/shoot/<slug>' (with the /en prefix if any),
-//     purpose: 'download' | 'selection' | 'collection',   // only changes the bot's reply
+//     purpose: 'download' | 'photo' | 'selection' | 'collection',   // only changes the bot's reply
 //     text: { waiting, expired, error },                   // status lines
 //     say: function(text) {},                              // where status lines go
 //     onSignedIn: function() {},

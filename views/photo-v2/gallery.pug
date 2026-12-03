@@ -598,4 +598,27 @@ block content
         });
       }());
 
+  if focus
+    script.
+      // "Съёмка открыта" alert: pinged only once the tab has actually been visible for a few seconds,
+      // so HTML-only scrapers and headless hit-and-run fetches don't trigger it (see POST /shoot/:slug/opened)
+      (function() {
+        var url = '/shoot/' + encodeURIComponent(!{JSON.stringify(shootSlug)}) + '/opened';
+        var sent = false, timer = null;
+        function arm() {
+          if (sent || timer || document.visibilityState !== 'visible') return;
+          timer = setTimeout(function() {
+            timer = null;
+            if (sent || document.visibilityState !== 'visible') return;
+            sent = true;
+            fetch(url, { method: 'POST', credentials: 'same-origin', keepalive: true }).catch(function() {});
+          }, 4000);
+        }
+        document.addEventListener('visibilitychange', function() {
+          if (document.visibilityState !== 'visible' && timer) { clearTimeout(timer); timer = null; }
+          arm();
+        });
+        arm();
+      }());
+
   script(src='/javascripts/photo-v2/filters.js' defer)

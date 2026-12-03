@@ -584,19 +584,8 @@ router.get('/shoot/:slug', async (req, res) => {
   requireShootAuth(rawShoot, slug, req, res, adminUser, function() {
     var shoot = i18n.localizeShoot(rawShoot, lang);
     trackView('shoot', slug, req.path, req);
-    if (!adminUser && !BOT_UA_RE.test(req.headers['user-agent'] || '')) {
-      var now = Date.now();
-      if (!shootNotifLastSent[slug] || now - shootNotifLastSent[slug] > 60 * 60 * 1000) {
-        shootNotifLastSent[slug] = now;
-        var openedText = '<b>👁 Съёмка открыта</b>\n<a href="https://photo.dimazvali.com/shoot/' + encodeURIComponent(slug) + '">' + escHtml(rawShoot.label || slug) + '</a>';
-        ipInfo.htmlLine(ipInfo.fromReq(req)).then(function(ipLine) {
-          tgSend(openedText + ipLine);
-          // the shoot's subscribers only hear about the real site, never photo.localhost / previews
-          if (!/^photo\.(?!localhost)/i.test(req.hostname || '')) return;
-          downloadWatchers.chatIds(rawShoot, DIMA_CHAT_ID).forEach(function(id) { tgAlerts.sendTelegramTo(id, openedText + ipLine); });
-        });
-      }
-    }
+    // the "Съёмка открыта" alert is no longer sent from here: scrapers on residential proxies fetch the HTML
+    // with a browser UA, so the page itself pings POST /shoot/:slug/opened once a real browser has shown it
     var relatedInfo = getRelatedShoots(rawShoot, slug);
 
     // "Author's pick" mode: when the shoot has it enabled and at least one photo is
@@ -683,7 +672,7 @@ function downloaderOf(req, res) {
 router.post('/shoot/:slug/download/tg', async (req, res) => {
   var { slug } = req.params;
   if (!shoots.getShoot(slug)) return res.status(404).json({ ok: false });
-  var purpose = ['selection', 'collection'].indexOf(req.query.for) !== -1 ? req.query.for : 'download';
+  var purpose = ['selection', 'collection', 'photo'].indexOf(req.query.for) !== -1 ? req.query.for : 'download';
   try {
     var r = await photoTgLogin.create(photoAdmin.fb, { slug: slug, purpose: purpose, env: process.env.PHOTO_ENV || 'dev' });
     res.cookie(TG_PENDING_COOKIE, r.token, { signed: true, httpOnly: true, sameSite: 'lax', maxAge: photoTgLogin.TTL_MS });
@@ -778,6 +767,24 @@ router.get('/shoot/:slug/:id/download-instagram', async (req, res) => {
     var photo = shoot.photos.find(function(p) { return p.id === id; });
     if (!photo || !photo.urls || !photo.urls.instagram) return res.status(404).send('Not found');
 
+    // like the full archive: only for a signed-in visitor (Google or Telegram)
+    var downloader = downloaderOf(req, res);
+    if (!adminUser && !downloader) {
+      var shootUrl = i18n.langPrefix(req.lang) + '/shoot/' + slug;
+      res.set('Cache-Control', 'no-store');
+      return res.render('photo/download-login', {
+        title: i18n.pickField(shoot, 'label', req.lang) + ' — photo.dimazvali.com',
+        slug: slug,
+        label: i18n.pickField(shoot, 'label', req.lang),
+        kind: 'ig',
+        backUrl: shootUrl + '/' + id,
+        shootUrl: shootUrl,
+        downloadUrl: shootUrl + '/' + id + '/download-instagram',
+        noindex: true,
+      });
+    }
+    res.locals.downloader = downloader; // → download log + Telegram alert (lib/photo-downloads.js)
+
     var bucket = photoAdmin.bucket;
     var filePath = 'shoots/' + slug + '/' + id + '-instagram.jpg';
     res.setHeader('Content-Disposition', 'attachment; filename="' + id + '.jpg"');
@@ -851,6 +858,32 @@ router.get('/shoot/:slug/:id', async (req, res) => {
       ],
     });
   });
+});
+
+// POST /shoot/:slug/opened — JS beacon from the gallery page (fired after the tab has been visible for a few
+// seconds). Sends the "Съёмка открыта" alert to Dima + the shoot's subscribers, at most once an hour per shoot.
+// Living behind JS keeps out the HTML-only scrapers that used to trigger it with a browser User-Agent.
+router.post('/shoot/:slug/opened', async (req, res) => {
+  res.status(204).end();
+  var { slug } = req.params;
+  var rawShoot = shoots.getShoot(slug);
+  if (!rawShoot) return;
+  if (BOT_UA_RE.test(req.headers['user-agent'] || '')) return;
+  // the beacon is same-origin fetch; anything else is someone poking the endpoint by hand
+  if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin') return;
+  if (rawShoot.password &&
+    !(req.signedCookies && req.signedCookies['shoot_' + slug] === shootCookieToken(rawShoot.password, slug))) return;
+  if (await isAdmin(req)) return;
+  var now = Date.now();
+  if (shootNotifLastSent[slug] && now - shootNotifLastSent[slug] <= 60 * 60 * 1000) return;
+  shootNotifLastSent[slug] = now;
+  var openedText = '<b>👁 Съёмка открыта</b>\n<a href="https://photo.dimazvali.com/shoot/' + encodeURIComponent(slug) + '">' + escHtml(rawShoot.label || slug) + '</a>';
+  ipInfo.htmlLine(ipInfo.fromReq(req)).then(function(ipLine) {
+    tgSend(openedText + ipLine);
+    // the shoot's subscribers only hear about the real site, never photo.localhost / previews
+    if (!/^photo\.(?!localhost)/i.test(req.hostname || '')) return;
+    downloadWatchers.chatIds(rawShoot, DIMA_CHAT_ID).forEach(function(id) { tgAlerts.sendTelegramTo(id, openedText + ipLine); });
+  }).catch(function(err) { console.error('[photo] shoot opened alert failed:', err.message); });
 });
 
 // POST /shoot/:slug/auth — сабмит пароля
