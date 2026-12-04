@@ -73,12 +73,21 @@ button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
       <button data-view="north">Вдоль Куры</button>
       <button id="spin" aria-pressed="false">Вращать</button>
     </div>
+    <div class="row"><label for="hour">Время</label><input id="hour" type="range" min="0" max="24" step="0.05" value="15"><output id="hourOut">15:00</output></div>
+    <div class="btns">
+      <button data-wx="clear" aria-pressed="true">Ясно</button>
+      <button data-wx="cloudy" aria-pressed="false">Облачно</button>
+      <button data-wx="fog" aria-pressed="false">Туман</button>
+      <button data-wx="rain" aria-pressed="false">Дождь</button>
+      <button id="play" aria-pressed="false">Сутки ▶</button>
+      <button id="now">Сейчас</button>
+    </div>
     <div class="hint">Тяни — вращать, колесо или щипок — приблизить, правой кнопкой или двумя пальцами — сдвинуть. Высоты показаны под курсором. Точность привязки ±50–80&nbsp;м.</div>
   </div>
 </section>
 
 <div id="probe" hidden></div>
-<div id="credit">План: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, общественное достояние · Рельеф: Terrarium (SRTM и др.), AWS Open Data · Сверка: © участники OpenStreetMap</div>
+<div id="credit">План: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, общественное достояние · Рельеф: Terrarium (SRTM и др.), AWS Open Data · Сверка: © участники OpenStreetMap · Погода: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -116,10 +125,12 @@ controls.maxPolarAngle = Math.PI * 0.48;
 controls.minDistance = 300;
 controls.maxDistance = 20000;
 
-scene.add(new THREE.HemisphereLight(0xfff8ec, 0x8a7d68, 1.6));
-const sun = new THREE.DirectionalLight(0xffffff, 1.9);
-sun.position.set(-4000, 6000, -3000);          // light from the north-west, as on old relief maps
+const hemi = new THREE.HemisphereLight(0xfff8ec, 0x8a7d68, 1.6);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.9);   // sun by day, moon by night; placed by the atmosphere code
 scene.add(sun);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 // ---- terrain
 const geo = new THREE.PlaneGeometry(W, D, G - 1, G - 1);
@@ -132,6 +143,7 @@ function applyHeights() {
   geo.computeVertexNormals();
   geo.computeBoundingSphere();
   buildSkirt();
+  if (typeof atmoHeights === "function") atmoHeights();
 }
 const loader = new THREE.TextureLoader();
 const tex2k = await loader.loadAsync(BASE + "map-2k.jpg");
@@ -139,6 +151,7 @@ tex2k.colorSpace = THREE.SRGBColorSpace;
 tex2k.anisotropy = renderer.capabilities.getMaxAnisotropy();
 const mat = new THREE.MeshStandardMaterial({ map: tex2k, roughness: 0.95, metalness: 0 });
 const terrain = new THREE.Mesh(geo, mat);
+terrain.castShadow = terrain.receiveShadow = true;
 scene.add(terrain);
 
 // ---- skirt: the cut sides of the block, so it reads as a model on a table
@@ -172,11 +185,248 @@ function buildSkirt() {
 applyHeights();
 
 // table shadow-ish base
-const base = new THREE.Mesh(new THREE.PlaneGeometry(W * 4, D * 4), new THREE.MeshBasicMaterial({ color: 0xded6c5 }));
+const base = new THREE.Mesh(new THREE.PlaneGeometry(W * 4, D * 4), new THREE.MeshLambertMaterial({ color: 0xded6c5 }));
+base.receiveShadow = true;
 base.rotation.x = -Math.PI / 2;
 scene.add(base);
 function placeBase() { base.position.y = (BASE_Y - meta.hMin) * exag - 42; }
 placeBase();
+
+// =====================================================================
+// ---- atmosphere: real sun path, clouds + their shadows, night lights, fog, rain
+// =====================================================================
+var atmoReady = false;
+const LAT = 41.7, UTC_OFF = 4, LON = 44.8;
+
+// tileable fBm noise -> cloud / fog texture (one channel, used in shaders with a coverage threshold)
+function makeNoiseTexture(N = 512) {
+  const rnd = (() => { let s = 1913; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+  const data = new Uint8Array(N * N * 4), acc = new Float32Array(N * N);
+  let amp = 1, total = 0;
+  for (let cells = 4; cells <= 128; cells *= 2) {
+    const lat = new Float32Array(cells * cells).map(() => rnd());
+    const L = (i, j) => lat[((j % cells + cells) % cells) * cells + ((i % cells + cells) % cells)];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const fx = x / N * cells, fy = y / N * cells, i = Math.floor(fx), j = Math.floor(fy);
+      let u = fx - i, v = fy - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+      acc[y * N + x] += amp * ((L(i, j) * (1 - u) + L(i + 1, j) * u) * (1 - v) + (L(i, j + 1) * (1 - u) + L(i + 1, j + 1) * u) * v);
+    }
+    total += amp; amp *= 0.5;
+  }
+  let mn = Infinity, mx = -Infinity;
+  for (const a of acc) { mn = Math.min(mn, a); mx = Math.max(mx, a); }
+  for (let i = 0; i < N * N; i++) { const v = (acc[i] - mn) / (mx - mn) * 255; data.set([v, v, v, 255], i * 4); }
+  const t = new THREE.DataTexture(data, N, N);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+  return t;
+}
+const noiseTex = makeNoiseTexture();
+const CLOUD_SCALE = 1 / 5200;                     // one noise tile ≈ 5 km
+const U = {                                       // shared by terrain and cloud shaders
+  uNoise: { value: noiseTex }, uCloudOff: { value: new THREE.Vector2() }, uCloudScale: { value: CLOUD_SCALE },
+  uCloudH: { value: 2000 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uCover: { value: 0.15 },
+  uShadowK: { value: 0.7 }, uFogCol: { value: new THREE.Color() }, uValley: { value: 0 }, uFogDepth: { value: 400 },
+  uCloudCol: { value: new THREE.Color(1, 1, 1) }, uCloudShade: { value: new THREE.Color(.7, .72, .78) }, uCloudAlpha: { value: 0.85 },
+};
+const CLOUD_GLSL = `
+uniform sampler2D uNoise; uniform vec2 uCloudOff; uniform float uCloudScale, uCover;
+float cloudN(vec2 xz, float shift){ return texture2D(uNoise, xz * uCloudScale + uCloudOff + shift).r; }
+float cloudA(float n){ float t = mix(0.78, 0.28, uCover); return smoothstep(t, t + 0.18, n); }`;
+
+// terrain: cloud shadows on direct light, valley fog, warm lamps at night
+const lightsTex = await loader.loadAsync(BASE + "lights.jpg");
+lightsTex.colorSpace = THREE.SRGBColorSpace;
+mat.emissiveMap = lightsTex; mat.emissive = new THREE.Color(0xffb35c); mat.emissiveIntensity = 0;
+mat.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, U);
+  sh.vertexShader = sh.vertexShader
+    .replace("#include <common>", "#include <common>\nvarying vec3 vWPos;")
+    .replace("#include <fog_vertex>", "#include <fog_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+  sh.fragmentShader = sh.fragmentShader
+    .replace("#include <common>", `#include <common>\nvarying vec3 vWPos;${CLOUD_GLSL}
+uniform float uCloudH, uShadowK, uValley, uFogDepth; uniform vec3 uSunDir, uFogCol;`)
+    .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
+{ vec3 q = vWPos + uSunDir * ((uCloudH - vWPos.y) / max(uSunDir.y, 0.08));
+  float cs = 1.0 - uShadowK * cloudA(cloudN(q.xz, 0.0));
+  reflectedLight.directDiffuse *= cs; reflectedLight.directSpecular *= cs; }`)
+    .replace("#include <fog_fragment>", `#include <fog_fragment>
+{ float vf = uValley * (1.0 - smoothstep(0.0, uFogDepth, vWPos.y));
+  vf *= 0.55 + 0.9 * cloudN(vWPos.xz * 2.7, 0.37);
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogCol, clamp(vf, 0.0, 0.96)); }`);
+};
+
+// cloud deck: two drifting layers of the same noise, so the shadows match what you see
+const cloudMat = (shift, alphaK) => new THREE.ShaderMaterial({
+  uniforms: { ...U, uShift: { value: shift }, uAlphaK: { value: alphaK } },
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `varying vec3 vW; uniform vec3 uCloudCol, uCloudShade; uniform float uCloudAlpha, uShift, uAlphaK;${CLOUD_GLSL}
+void main(){ float n = cloudN(vW.xz, uShift); float a = cloudA(n);
+  float edge = smoothstep(0.0, 0.9, length(vW.xz) / ${(Math.max(W, D) * 1.6).toFixed(1)});
+  gl_FragColor = vec4(mix(uCloudShade, uCloudCol, smoothstep(0.35, 0.9, n)), a * uCloudAlpha * uAlphaK * (1.0 - edge));
+  #include <colorspace_fragment>
+}`,
+});
+const clouds = [cloudMat(0.0, 1.0), cloudMat(0.013, 0.55)].map((m, i) => {
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(W * 3.4, D * 3.4), m);
+  p.rotation.x = -Math.PI / 2; p.renderOrder = 2 + i; scene.add(p); return p;
+});
+
+// rain: streaks in a unit box that follows the orbit target and scales with distance
+const RAIN_N = 9000, rainPos = new Float32Array(RAIN_N * 6);
+for (let i = 0; i < RAIN_N; i++) {
+  const x = Math.random() - .5, y = Math.random() - .5, z = Math.random() - .5;
+  rainPos.set([x, y, z, x + .002, y - .02, z], i * 6);
+}
+const rainGeo = new THREE.BufferGeometry();
+rainGeo.setAttribute("position", new THREE.BufferAttribute(rainPos, 3));
+const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xc2cad6, transparent: true, opacity: 0, depthWrite: false }));
+rain.frustumCulled = false; rain.renderOrder = 5; scene.add(rain);
+
+// shadows: one map over the whole model
+const big = renderer.capabilities.maxTextureSize >= 8192 && !matchMedia("(pointer: coarse)").matches;
+sun.castShadow = true;
+sun.shadow.mapSize.set(big ? 4096 : 2048, big ? 4096 : 2048);
+Object.assign(sun.shadow.camera, { left: -W * 0.78, right: W * 0.78, top: D * 0.78, bottom: -D * 0.78, near: 1000, far: 40000 });
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 4;
+
+function atmoHeights() {
+  if (!atmoReady) return;
+  const top = (meta.hMax - meta.hMin) * exag;
+  U.uCloudH.value = top + 1100;
+  clouds[0].position.y = U.uCloudH.value; clouds[1].position.y = U.uCloudH.value + 260;
+  U.uFogDepth.value = 170 * exag;
+}
+
+// sun position (simple NOAA-style formula; good to a fraction of a degree, plenty here)
+function sunAngles(hour, date) {
+  const doy = Math.floor((date - new Date(date.getFullYear(), 0, 0)) / 864e5);
+  const decl = THREE.MathUtils.degToRad(23.44) * Math.sin(2 * Math.PI * (284 + doy) / 365);
+  const solar = hour + (LON - UTC_OFF * 15) / 15;          // Tbilisi clocks run ~1 h ahead of the sun
+  const H = THREE.MathUtils.degToRad(15 * (solar - 12)), phi = THREE.MathUtils.degToRad(LAT);
+  const el = Math.asin(Math.sin(phi) * Math.sin(decl) + Math.cos(phi) * Math.cos(decl) * Math.cos(H));
+  const az = Math.atan2(-Math.sin(H), Math.tan(decl) * Math.cos(phi) - Math.sin(phi) * Math.cos(H));
+  return { el, az };                                         // az from north, clockwise
+}
+const dirFrom = (el, az) => new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
+
+// weather presets; the live state eases toward the chosen one
+const WX = {
+  clear:  { cover: 0.12, overcast: 0.0,  valley: 0.0,  rain: 0, fogNear: 14000, fogFar: 30000 },
+  cloudy: { cover: 0.52, overcast: 0.5,  valley: 0.0,  rain: 0, fogNear: 11000, fogFar: 28000 },
+  fog:    { cover: 0.30, overcast: 0.55, valley: 0.95, rain: 0, fogNear: 2500,  fogFar: 13000 },
+  rain:   { cover: 0.86, overcast: 0.88, valley: 0.3,  rain: 1, fogNear: 2500,  fogFar: 15000 },
+};
+let wxName = "clear";
+const wx = { ...WX.clear };
+let hour = 15, date = new Date(), playing = false;
+
+const C = (h) => new THREE.Color(h);
+const lerpC = (a, b, t) => a.clone().lerp(b, THREE.MathUtils.clamp(t, 0, 1));
+const smooth = (a, b, x) => { const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const PALETTE = {
+  bgDay: C(0xe9e3d6), bgDusk: C(0xe2b98f), bgNight: C(0x151b29), bgGrey: C(0xc4c4c0), bgGreyNight: C(0x1d2129),
+  skyDay: C(0xfff8ec), skyNight: C(0x3a4a70), gndDay: C(0x8a7d68), gndNight: C(0x1a1a22),
+  sunNoon: C(0xffffff), sunLow: C(0xffb47e), moon: C(0x9fb4e6),
+};
+const MOON = dirFrom(THREE.MathUtils.degToRad(42), THREE.MathUtils.degToRad(160));
+
+function applyAtmosphere() {
+  const { el, az } = sunAngles(hour, date);
+  const elD = THREE.MathUtils.radToDeg(el);
+  const day = smooth(-5, 10, elD), night = 1 - smooth(-10, -1, elD), dusk = Math.max(0, 1 - Math.abs(elD - 1) / 9) * (1 - night);
+  const oc = wx.overcast;
+
+  // key light: sun above the horizon, otherwise the moon
+  const sunUp = elD > -2;
+  const dir = sunUp ? dirFrom(Math.max(el, THREE.MathUtils.degToRad(1.5)), az) : MOON;
+  sun.position.copy(dir).multiplyScalar(18000);
+  sun.color.copy(sunUp ? lerpC(PALETTE.sunLow, PALETTE.sunNoon, smooth(2, 28, elD)) : PALETTE.moon);
+  sun.intensity = (sunUp ? 2.6 * smooth(-2, 6, elD) : 0.45 * night) * (1 - 0.82 * oc);
+  U.uSunDir.value.copy(dir);
+  U.uShadowK.value = 0.72 * (1 - oc * 0.6);
+
+  hemi.color.copy(lerpC(PALETTE.skyNight, PALETTE.skyDay, day));
+  hemi.groundColor.copy(lerpC(PALETTE.gndNight, PALETTE.gndDay, day));
+  hemi.intensity = THREE.MathUtils.lerp(0.55, 1.25, day) * (1 + 0.2 * oc) * (1 - 0.3 * wx.rain);
+
+  let bg = lerpC(PALETTE.bgNight, PALETTE.bgDay, day);
+  bg = lerpC(bg, PALETTE.bgDusk, dusk * 0.85 * (1 - oc));
+  bg = lerpC(bg, lerpC(PALETTE.bgGreyNight, PALETTE.bgGrey, day), oc * 0.85);
+  if (wx.rain > 0) bg.multiplyScalar(1 - 0.18 * wx.rain);
+  scene.background.copy(bg);
+  scene.fog.color.copy(bg); scene.fog.near = wx.fogNear; scene.fog.far = wx.fogFar;
+  U.uFogCol.value.copy(lerpC(bg, C(0xffffff), 0.25 * day));
+  U.uValley.value = wx.valley;
+
+  mat.emissiveIntensity = 1.6 * (1 - smooth(-7, 2, elD));          // lamps come on around sunset
+  U.uCover.value = wx.cover;
+  U.uCloudCol.value.copy(lerpC(lerpC(C(0x5b6680), C(0xffffff), day), C(0xffc8a0), dusk * 0.7 * (1 - oc))).lerp(C(0x9a9ea6), oc * 0.6 * day);
+  U.uCloudShade.value.copy(U.uCloudCol.value).multiplyScalar(0.62 + 0.15 * (1 - oc));
+  U.uCloudAlpha.value = 0.55 + 0.4 * oc;
+  rain.material.opacity = 0.42 * wx.rain;
+  rain.visible = wx.rain > 0.01;
+
+  hourOut.textContent = fmtHour(hour);
+}
+const fmtHour = h => { const m = Math.round(((h % 24) + 24) % 24 * 60); return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+
+function atmoTick(dt) {
+  if (playing) { hour = (hour + dt * 1.1) % 24; hourIn.value = hour; }
+  const target = WX[wxName], k = 1 - Math.exp(-dt * 1.8);
+  for (const key in target) wx[key] += (target[key] - wx[key]) * k;
+  U.uCloudOff.value.x += dt * 0.0016; U.uCloudOff.value.y += dt * 0.0007;   // wind from the west
+  if (rain.visible) {
+    const dist = camera.position.distanceTo(controls.target);
+    rain.position.copy(controls.target);
+    rain.scale.setScalar(THREE.MathUtils.clamp(dist * 0.9, 500, 9000));
+    const p = rainGeo.attributes.position.array, fall = dt * 0.75;
+    for (let i = 0; i < p.length; i += 6) {
+      let y = p[i + 1] - fall;
+      if (y < -0.5) y += 1;
+      p[i + 1] = y; p[i + 4] = y - 0.02;
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+  }
+  applyAtmosphere();
+}
+
+// ---- atmosphere UI
+const hourIn = document.getElementById("hour"), hourOut = document.getElementById("hourOut");
+const playBtn = document.getElementById("play"), nowBtn = document.getElementById("now");
+hourIn.addEventListener("input", () => { hour = +hourIn.value; setPlaying(false); });
+function setPlaying(on) { playing = on; playBtn.setAttribute("aria-pressed", on); }
+playBtn.addEventListener("click", () => { setPlaying(!playing); gtag?.("event", "tiflis1913_timelapse", { on: playing }); });
+function setWeather(name, instant = false) {
+  if (!WX[name]) return;
+  wxName = name;
+  if (instant) Object.assign(wx, WX[name]);
+  document.querySelectorAll("[data-wx]").forEach(b => b.setAttribute("aria-pressed", b.dataset.wx === name));
+}
+document.querySelectorAll("[data-wx]").forEach(b => b.addEventListener("click", () => {
+  setWeather(b.dataset.wx); gtag?.("event", "tiflis1913_weather", { weather: b.dataset.wx });
+}));
+function setHour(h) { hour = h; hourIn.value = h; }
+// "now": Tbilisi clock + current weather from Open-Meteo
+nowBtn.addEventListener("click", async () => {
+  const d = new Date(); date = d; setPlaying(false);
+  setHour((d.getUTCHours() + UTC_OFF + d.getUTCMinutes() / 60) % 24);
+  gtag?.("event", "tiflis1913_now");
+  try {
+    nowBtn.textContent = "…";
+    const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=41.69&longitude=44.80&current=weather_code,cloud_cover").then(r => r.json());
+    const code = r.current.weather_code, cc = r.current.cloud_cover;
+    setWeather(code === 45 || code === 48 ? "fog"
+      : (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95 ? "rain"
+      : code >= 71 && code <= 86 ? "cloudy"
+      : cc > 55 || code === 3 ? "cloudy" : "clear");
+  } catch { /* keep the current weather */ }
+  nowBtn.textContent = "Сейчас";
+});
+
+atmoReady = true;
+atmoHeights();
+setHour(hour);
 
 document.getElementById("loading").hidden = true;
 
@@ -230,8 +480,11 @@ function goTo(name) {
 document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => goTo(b.dataset.view)));
 { const [tx, , tz] = latLonToWorld(...VIEWS.overview.target);
   controls.target.set(tx, 0, tz); camera.position.set(tx, 9000, tz + 8000); }
-const startView = location.hash.slice(1);
-goTo(VIEWS[startView] ? startView : "overview");
+// hash: view, weather and time in any order, e.g. #old,fog,t7.5
+const hashParts = location.hash.slice(1).split(",");
+goTo(hashParts.find(p => VIEWS[p]) || "overview");
+const hashWx = hashParts.find(p => WX[p]); if (hashWx) setWeather(hashWx, true);
+const hashT = hashParts.find(p => /^t\d+(\.\d+)?$/.test(p)); if (hashT) setHour(+hashT.slice(1) % 24);
 
 // ---- controls UI
 const exagIn = document.getElementById("exag"), exagOut = document.getElementById("exagOut");
@@ -283,6 +536,7 @@ renderer.setAnimationLoop(() => {
     controls.target.lerpVectors(tween.q0, tween.q1, k);
     if (tween.t >= 1) tween = null;
   }
+  atmoTick(Math.min(dt, 0.1));
   controls.update();
   runProbe();
   renderer.render(scene, camera);
