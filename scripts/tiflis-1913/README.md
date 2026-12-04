@@ -8,3 +8,4 @@ Python 3 + pillow, numpy, scipy. All scripts take one work dir `W` as first arg.
 4. `python match2.py W` — chamfer-fits OSM Mtkvari to the trace → `W/xf2.json` (similarity: ~1.27 m/px, ~1° rotation, RMS ~40 px)
 5. `python dem.py W` — Terrarium z14 tiles (AWS open data) → `W/dem/mosaic.npy`
 6. `python build.py W public/lab/tiflis-1913` — `height.bin` (513² uint16, decimetres, rows north→south over the map image), `map-2k/4k.jpg`, `meta.json`
+7. `python lights_streets.py W public/lab/tiflis-1913` (needs opencv-python too) → `lights-streets.png`: street lamps along the plan's own streets (the paper gaps between blocks), streets glowing around them

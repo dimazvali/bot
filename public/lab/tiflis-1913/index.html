@@ -563,21 +563,23 @@ float cloudDensity(vec3 p, bool detail){
 }`;
 
 // terrain: cloud shadows on direct light, valley fog, warm lamps at night
-// lights.png: R = sqrt(lamp brightness), G = per-lamp phase, B = sqrt(steady town glow).
+// R = sqrt(lamp brightness), G = per-lamp phase, B = sqrt(steady glow of the lit streets).
 // The phase must never be filtered (averaged phases switch at random and the town turns to static),
 // so each frame the switched lamps are baked at full resolution into lampRT, and only that gets mipmapped.
-const lightsTex = await loader.loadAsync(BASE + "lights.png");
+// street lamps along the plan's own 1913 streets (scripts/tiflis-1913/lights_streets.py)
+const lightsTex = await loader.loadAsync(BASE + "lights-streets.png");
 lightsTex.colorSpace = THREE.NoColorSpace;
 lightsTex.minFilter = lightsTex.magFilter = THREE.NearestFilter; lightsTex.generateMipmaps = false;
 const lampRT = new THREE.WebGLRenderTarget(lightsTex.image.width, lightsTex.image.height,
   { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
 lampRT.texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
 const lampScene = new THREE.Scene(), lampCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const lampUniforms = { uSrc: { value: lightsTex }, uFlickTime: { value: 0 } };
 lampScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-  uniforms: { uSrc: { value: lightsTex }, uLampTime: U.uLampTime, uOnFrac: U.uOnFrac },
+  uniforms: { uSrc: lampUniforms.uSrc, uFlickTime: lampUniforms.uFlickTime, uLampTime: U.uLampTime, uOnFrac: U.uOnFrac },
   depthTest: false, depthWrite: false,
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
-  fragmentShader: `varying vec2 vUv; uniform sampler2D uSrc; uniform float uLampTime, uOnFrac;
+  fragmentShader: `varying vec2 vUv; uniform sampler2D uSrc; uniform float uLampTime, uOnFrac, uFlickTime;
 void main(){
   vec4 s = texture2D(uSrc, vUv);
   float ph = s.g;
@@ -592,7 +594,11 @@ void main(){
     float cyc = fract(ph * 7.9 + uLampTime * rate);
     on = smoothstep(0.0, 2.0 * rate, cyc) * (1.0 - smoothstep(uOnFrac, uOnFrac + 4.0 * rate, cyc));
   }
-  float flick = 0.97 + 0.03 * sin(uLampTime * (0.7 + 1.3 * ph) + ph * 40.0);   // a slight gas-light breathing
+  // gas flame: a few incommensurate wobbles per lamp, plus a rare short dip, on the real clock
+  float ft = uFlickTime, p2 = fract(ph * 91.3), p3 = fract(ph * 47.9);
+  float flick = 0.86 + 0.06 * sin(ft * (2.1 + 1.7 * ph) + ph * 40.0) + 0.05 * sin(ft * (5.3 + 2.9 * p2) + p2 * 63.0)
+              + 0.03 * sin(ft * (11.7 + 4.1 * p3) + p3 * 17.0);
+  flick *= 1.0 - 0.35 * smoothstep(0.985, 1.0, sin(ft * (0.37 + 0.5 * p3) + p2 * 29.0));
   float v = pow(s.r, 4.4) * on * flick + pow(s.b, 4.4) * 1.8 * (0.3 + 0.7 * uOnFrac);
   gl_FragColor = vec4(sqrt(clamp(v, 0.0, 1.0)), 0.0, 0.0, 1.0);     // sqrt again: 8 bits, dark-heavy
 }`,
@@ -851,6 +857,7 @@ function atmoTick(dt) {
   U.uWind.value.x += dt * 0.0042; U.uWind.value.z += dt * 0.0016; U.uWind.value.y += dt * 0.0006;
   cloudBoxMat.uniforms.uTime.value += dt;
   U.uLampTime.value += dt * (playing ? 4 : 1);
+  lampUniforms.uFlickTime.value += dt;
   if (rain.visible) {
     const dist = camera.position.distanceTo(controls.target);
     rain.position.copy(controls.target);
@@ -869,6 +876,7 @@ function atmoTick(dt) {
 // ---- atmosphere UI
 const hourIn = document.getElementById("hour"), hourOut = document.getElementById("hourOut");
 const playBtn = document.getElementById("play"), nowBtn = document.getElementById("now");
+
 hourIn.addEventListener("input", () => { hour = +hourIn.value; setPlaying(false); });
 function setPlaying(on) { playing = on; playBtn.setAttribute("aria-pressed", on); }
 playBtn.addEventListener("click", () => { setPlaying(!playing); gtag?.("event", "tiflis1913_timelapse", { on: playing }); });
