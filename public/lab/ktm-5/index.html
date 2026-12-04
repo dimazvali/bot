@@ -3,14 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- public/ is also served on other vhosts (e.g. it.dimazvali.com), so pin the canonical address.
+     On dimazvali.com the server swaps this block for the visitor's language (lib/lab-ktm5-page.js). -->
+<!--META-->
 <title>КТМ-5 в разобранном виде — трамвай 71-605</title>
 <meta name="description" content="Интерактивная взрыв-схема трамвая 71-605 (КТМ-5М3) по заводскому техническому описанию 1986 года: зачем нужен и как устроен каждый агрегат — кузов, тележки, тяговые двигатели, карданы, редукторы, тормоза, токоприёмник.">
 <meta property="og:title" content="КТМ-5 в разобранном виде">
 <meta property="og:description" content="Трамвай 71-605 по заводским чертежам: разберите вагон до колёсных пар и узнайте, зачем нужна каждая деталь.">
 <meta property="og:type" content="website">
-<!-- public/ is also served on other vhosts (e.g. it.dimazvali.com), so pin the canonical address -->
 <link rel="canonical" href="https://dimazvali.com/lab/ktm-5/">
 <meta property="og:url" content="https://dimazvali.com/lab/ktm-5/">
+<!--/META-->
 <meta property="og:image" content="https://dimazvali.com/lab/thumbs/ktm-5.webp">
 <link rel="icon" type="image/x-icon" href="/images/dimazvali/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,11 +31,15 @@
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#e9e3d6;color:var(--ink);font-family:'JetBrains Mono',monospace}
 a{color:inherit}
-#scene{position:fixed;inset:0;display:block;touch-action:none}
+/* explicit size: a canvas is a replaced element, so inset:0 alone leaves it at its buffer size —
+   on a DPR-2/3 phone that's twice the screen and the car ends up off in a corner */
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .panel{position:fixed;background:rgba(244,241,234,.93);border:1px solid var(--ink);backdrop-filter:blur(4px)}
 #ctl{left:20px;top:20px;width:330px;padding:16px 18px 14px}
 .crumb{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.08em;color:var(--muted)}
 .crumb a{text-decoration:none}
+.lang{display:flex;gap:4px;margin-left:auto;margin-right:8px}
+.lang button{padding:1px 5px;font-size:10px}
 h1{margin:10px 0 2px;font-family:Oswald,sans-serif;font-weight:700;font-size:40px;line-height:.95;text-transform:uppercase}
 .sub{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .lede{margin:10px 0 10px;font-family:Lora,serif;font-size:15px;line-height:1.45;color:var(--muted)}
@@ -82,6 +89,17 @@ button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 @keyframes ld-spin{to{transform:rotate(-360deg)}}
 @keyframes ld-bob{to{transform:translateY(-1.5px)}}
 @media (prefers-reduced-motion:reduce){#loading svg,#loading .wheel,#loading .track{animation:none}}
+/* story capture (?capture=…): no UI, a big "why" card, the title card blown up to 1080 px */
+#capcard{display:none}
+body.capture .panel,body.capture #credit,body.capture #tip,body.capture #loading{display:none!important}
+body.capture-title #loading{display:flex!important;transition:none;opacity:1}
+body.capture-title #loading>*{zoom:2.6}
+body.capture-title #loading .msg{display:none}
+body.capture-explode #capcard{display:block;position:fixed;left:64px;right:64px;bottom:300px;background:rgba(244,241,234,.96);border:2px solid var(--ink);padding:34px 40px 38px;opacity:0}
+#capcard .k{font-size:24px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+#capcard h2{margin:12px 0 22px;font-family:Oswald,sans-serif;font-weight:700;font-size:66px;line-height:1;text-transform:uppercase}
+#capcard .why{padding:16px 24px 18px;background:rgba(21,18,15,.06);border-left:5px solid var(--ink);font-family:Lora,serif;font-size:37px;line-height:1.4}
+#capcard .lbl{display:block;font-family:'JetBrains Mono',monospace;font-size:21px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
 .toggle{display:none}
 [hidden]{display:none!important}
 @media (max-width:900px){
@@ -134,27 +152,27 @@ button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
     </svg>
     <div class="track"></div>
   </div>
-  <div class="credit"><b>71-605 · КТМ-5</b><span>Тбилиси · 1986–2006</span></div>
-  <div class="msg">Собираем вагон…</div>
+  <div class="credit"><b data-i18n="ld_title">71-605 · КТМ-5</b><span data-i18n="ld_place">Тбилиси · 1986–2006</span></div>
+  <div class="msg" data-i18n="ld_msg">Собираем вагон…</div>
 </div>
 
 <div class="panel" id="ctl">
-  <div class="crumb"><a href="/lab/">← лаборатория</a><button class="toggle" id="ctlToggle" aria-label="Свернуть">—</button></div>
-  <h1>КТМ-5</h1>
-  <div class="sub">трамвай 71-605 в разобранном виде</div>
+  <div class="crumb"><a href="/lab/" data-i18n="crumb">← лаборатория</a><span class="lang" role="group"><button data-lang="ru" aria-pressed="true">RU</button><button data-lang="en" aria-pressed="false">EN</button><button data-lang="ka" aria-pressed="false">KA</button></span><button class="toggle" id="ctlToggle" aria-label="Свернуть">—</button></div>
+  <h1 data-i18n="h1">КТМ-5</h1>
+  <div class="sub" data-i18n="sub">трамвай 71-605 в разобранном виде</div>
   <div class="body">
-    <p class="lede">Усть-катавский вагон, который ходил по&nbsp;Тбилиси с&nbsp;1986 по&nbsp;2006 год. Модель построена по&nbsp;заводскому «Техническому описанию»: размеры кузова, тележки, колёс, двигателей и&nbsp;токоприёмника взяты с&nbsp;чертежей.</p>
-    <div class="row"><label for="ex">Разборка</label><input id="ex" type="range" min="0" max="1" step="0.001" value="0"></div>
-    <div class="row"><label for="pt">Токоприёмник</label><input id="pt" type="range" min="0" max="1" step="0.001" value="0.5"></div>
+    <p class="lede" data-i18n-html="lede">Усть-катавский вагон, который ходил по&nbsp;Тбилиси с&nbsp;1986 по&nbsp;2006 год. Модель построена по&nbsp;заводскому «Техническому описанию»: размеры кузова, тележки, колёс, двигателей и&nbsp;токоприёмника взяты с&nbsp;чертежей.</p>
+    <div class="row"><label for="ex" data-i18n="l_ex">Разборка</label><input id="ex" type="range" min="0" max="1" step="0.001" value="0"></div>
+    <div class="row"><label for="pt" data-i18n="l_pt">Токоприёмник</label><input id="pt" type="range" min="0" max="1" step="0.001" value="0.5"></div>
     <div class="btns">
-      <button id="bAsm">Собрать</button>
-      <button id="bDis">Разобрать</button>
-      <button id="bDraw" aria-pressed="false">Чертёж</button>
-      <button id="bShell" aria-pressed="false">Без кузова</button>
-      <button id="bBogie">Тележка крупно</button>
-      <button id="bHome">Общий вид</button>
+      <button id="bAsm" data-i18n="b_asm">Собрать</button>
+      <button id="bDis" data-i18n="b_dis">Разобрать</button>
+      <button id="bDraw" aria-pressed="false" data-i18n="b_draw">Чертёж</button>
+      <button id="bShell" aria-pressed="false" data-i18n="b_shell">Без кузова</button>
+      <button id="bBogie" data-i18n="b_bogie">Тележка крупно</button>
+      <button id="bHome" data-i18n="b_home">Общий вид</button>
     </div>
-    <div class="hint">Наведите на деталь — название, нажмите — зачем она нужна и&nbsp;как устроена. Вращать — мышью или пальцем, Esc — снять выбор.</div>
+    <div class="hint" data-i18n-html="hint">Наведите на деталь — название, нажмите — зачем она нужна и&nbsp;как устроена. Вращать — мышью или пальцем, Esc — снять выбор.</div>
   </div>
 </div>
 
@@ -164,7 +182,58 @@ button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 </div>
 
 <div id="tip" hidden></div>
-<div id="credit">Источник: «Вагон трамвайный модели 71-605. Техническое описание и&nbsp;инструкция по&nbsp;эксплуатации», Челябинск, 1986 — <a href="https://vagons.ttransport.ru/books.php?subj1=1&amp;subj2=2" target="_blank" rel="noopener">скан на vagons.ttransport.ru</a>. Модель упрощённая: основные габариты — по&nbsp;чертежам, мелкие детали и&nbsp;размещение подвагонного оборудования — приблизительно.</div>
+<div id="credit" data-i18n-html="credit">Источник: «Вагон трамвайный модели 71-605. Техническое описание и&nbsp;инструкция по&nbsp;эксплуатации», Челябинск, 1986 — <a href="https://vagons.ttransport.ru/books.php?subj1=1&amp;subj2=2" target="_blank" rel="noopener">скан на vagons.ttransport.ru</a>. Модель упрощённая: основные габариты — по&nbsp;чертежам, мелкие детали и&nbsp;размещение подвагонного оборудования — приблизительно.</div>
+
+<script>
+// language: ?lang= → the visitor's earlier choice → what the server picked from Accept-Language (<html lang>),
+// the same order as /lab/tiflis-1913/. The interface is translated here, before the scene loads;
+// the parts catalogue is overlaid from i18n/<lang>.js by the module below.
+const UI18N = {
+  ru: {
+    title: "КТМ-5 в разобранном виде — трамвай 71-605", crumb: "← лаборатория", h1: "КТМ-5", sub: "трамвай 71-605 в разобранном виде",
+    lede: "Усть-катавский вагон, который ходил по&nbsp;Тбилиси с&nbsp;1986 по&nbsp;2006 год. Модель построена по&nbsp;заводскому «Техническому описанию»: размеры кузова, тележки, колёс, двигателей и&nbsp;токоприёмника взяты с&nbsp;чертежей.",
+    l_ex: "Разборка", l_pt: "Токоприёмник", b_asm: "Собрать", b_dis: "Разобрать", b_draw: "Чертёж", b_shell: "Без кузова", b_bogie: "Тележка крупно", b_home: "Общий вид",
+    hint: "Наведите на деталь — название, нажмите — зачем она нужна и&nbsp;как устроена. Вращать — мышью или пальцем, Esc — снять выбор.",
+    credit: 'Источник: «Вагон трамвайный модели 71-605. Техническое описание и&nbsp;инструкция по&nbsp;эксплуатации», Челябинск, 1986 — <a href="https://vagons.ttransport.ru/books.php?subj1=1&amp;subj2=2" target="_blank" rel="noopener">скан на vagons.ttransport.ru</a>. Модель упрощённая: основные габариты — по&nbsp;чертежам, мелкие детали и&nbsp;размещение подвагонного оборудования — приблизительно.',
+    ld_title: "71-605 · КТМ-5", ld_place: "Тбилиси · 1986–2006", ld_msg: "Собираем вагон…",
+  },
+  en: {
+    title: "KTM-5 taken apart — the 71-605 tram", crumb: "← lab", h1: "KTM-5", sub: "the 71-605 tram, taken apart",
+    lede: "The Ust-Katav tramcar that ran in&nbsp;Tbilisi from&nbsp;1986 to&nbsp;2006. The model is built from the factory “Technical description”: the dimensions of the body, bogie, wheels, motors and pantograph come from its drawings.",
+    l_ex: "Take apart", l_pt: "Pantograph", b_asm: "Assemble", b_dis: "Take apart", b_draw: "Drawing", b_shell: "No body", b_bogie: "Bogie close-up", b_home: "Overview",
+    hint: "Hover a part for its name, tap it to see what it is for and how it works. Rotate with the mouse or a finger, Esc clears the selection.",
+    credit: 'Source: “Tramcar model 71-605. Technical description and operating instructions”, Chelyabinsk, 1986 (in Russian) — <a href="https://vagons.ttransport.ru/books.php?subj1=1&amp;subj2=2" target="_blank" rel="noopener">scan at vagons.ttransport.ru</a>. The model is simplified: main dimensions follow the drawings, small details and the layout of underfloor equipment are approximate.',
+    ld_title: "71-605 · KTM-5", ld_place: "Tbilisi · 1986–2006", ld_msg: "Assembling the car…",
+  },
+  ka: {
+    title: "KTM-5 დაშლილი სახით — ტრამვაი 71-605", crumb: "← ლაბორატორია", h1: "KTM-5", sub: "ტრამვაი 71-605 დაშლილი სახით",
+    lede: "უსტ-კატავის ვაგონი, რომელიც თბილისში 1986-დან 2006 წლამდე დადიოდა. მოდელი ქარხნული „ტექნიკური აღწერილობის“ მიხედვით არის აგებული: ძარის, ურიკის, თვლების, ძრავებისა და დენის მიმღების ზომები ნახაზებიდანაა აღებული.",
+    l_ex: "დაშლა", l_pt: "დენის მიმღები", b_asm: "აწყობა", b_dis: "დაშლა", b_draw: "ნახაზი", b_shell: "ძარის გარეშე", b_bogie: "ურიკა ახლოდან", b_home: "ზოგადი ხედი",
+    hint: "მიიტანეთ დეტალზე — სახელი, დააჭირეთ — რისთვის არის საჭირო და როგორ არის მოწყობილი. ბრუნვა — მაუსით ან თითით, Esc — არჩევის მოხსნა.",
+    credit: 'წყარო: „ტრამვაის ვაგონი მოდელი 71-605. ტექნიკური აღწერილობა და ექსპლუატაციის ინსტრუქცია“, ჩელიაბინსკი, 1986 (რუსულად) — <a href="https://vagons.ttransport.ru/books.php?subj1=1&amp;subj2=2" target="_blank" rel="noopener">სკანი vagons.ttransport.ru-ზე</a>. მოდელი გამარტივებულია: ძირითადი გაბარიტები ნახაზების მიხედვითაა, წვრილი დეტალები და ვაგონქვეშა მოწყობილობის განლაგება — მიახლოებით.',
+    ld_title: "71-605 · KTM-5", ld_place: "თბილისი · 1986–2006", ld_msg: "ვაგონს ვაწყობთ…",
+  },
+};
+const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
+window.KTM_LANG = [new URLSearchParams(location.search).get("lang"), lsGet("ktm5-lang"), document.documentElement.lang]
+  .find(l => l in UI18N) || "ru";
+function applyUI() {
+  const t = UI18N[window.KTM_LANG];
+  document.documentElement.lang = window.KTM_LANG;
+  document.title = t.title;
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t[el.dataset.i18n]; });
+  document.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML = t[el.dataset.i18nHtml]; });
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === window.KTM_LANG));
+}
+document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => {
+  window.KTM_LANG = b.dataset.lang; lsSet("ktm5-lang", window.KTM_LANG); applyUI();
+  const u = new URL(location.href); u.searchParams.set("lang", window.KTM_LANG); history.replaceState(null, "", u);
+  dispatchEvent(new CustomEvent("ktm-lang", { detail: window.KTM_LANG }));   // the module re-reads the parts catalogue
+  window.gtag?.("event", "ktm5_lang", { lang: window.KTM_LANG });
+}));
+applyUI();
+</script>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -347,7 +416,9 @@ const OVERVIEW = {
 
 /* ---------- renderer / scene ---------- */
 const canvas = document.getElementById("scene");
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+// ?capture=explode|title — frame-by-frame story capture (see the end of the script)
+const CAPTURE = new URLSearchParams(location.search).get("capture");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: CAPTURE !== null });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1469,23 +1540,54 @@ const partsEl = document.getElementById("parts");
 let selected = null, hovered = null, drawMode = false, shellOff = false;
 
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+/* ---------- catalogue language: the Russian text above is the original; i18n/<lang>.js overlays it key by key ---------- */
+const TEXT_KEYS = ["name", "code", "src", "why", "text", "specs", "link"];
+const RU_PARTS = Object.fromEntries(Object.entries(PARTS).map(([k, p]) => [k, Object.fromEntries(TEXT_KEYS.filter(f => p[f] !== undefined).map(f => [f, p[f]]))]));
+const RU_OVERVIEW = { ...OVERVIEW };
+const RU_UI = { qty: "{n} шт. на вагон", why: "Зачем", how: "Как устроено", src: "Руководство 1986 г., ", close: "Снять выбор", details: "детали" };
+let UI = RU_UI, GRP = g => g;
+const catCache = {};
+async function applyCatalogue(lang) {
+  let L = null;
+  if (lang !== "ru") {
+    try { L = catCache[lang] || (catCache[lang] = (await import(`./i18n/${lang}.js`)).default); }
+    catch (e) { console.warn("ktm-5: no catalogue for", lang, e); }
+  }
+  for (const [k, base] of Object.entries(RU_PARTS)) {
+    const tr = L?.parts?.[k] || {};
+    for (const f of TEXT_KEYS) delete PARTS[k][f];
+    Object.assign(PARTS[k], base, tr);
+    if (base.link) PARTS[k].link = { ...base.link, ...(tr.link || {}) };   // keep the href, take the label
+  }
+  for (const f of Object.keys(OVERVIEW)) delete OVERVIEW[f];
+  Object.assign(OVERVIEW, RU_OVERVIEW, L?.overview || {});
+  UI = { ...RU_UI, ...(L?.ui || {}) };
+  GRP = g => L?.groups?.[g] || g;
+  buildPartsList();
+  renderInfo();
+}
+addEventListener("ktm-lang", e => applyCatalogue(e.detail));
+
 function renderInfo() {
   const p = selected ? PARTS[selected] : null;
-  const d = p ? { k: p.grp, title: p.name, code: [p.code, p.qty ? `${p.qty} шт. на вагон` : ""].filter(Boolean).join(" · "), why: p.why, text: p.text, specs: p.specs, src: p.src, link: p.link } : OVERVIEW;
-  info.innerHTML = `${p ? '<button class="close" id="xSel" aria-label="Снять выбор">×</button>' : '<button class="toggle" id="xList" style="float:right">детали</button>'}
+  const d = p ? { k: GRP(p.grp), title: p.name, code: [p.code, p.qty ? UI.qty.replace("{n}", p.qty) : ""].filter(Boolean).join(" · "), why: p.why, text: p.text, specs: p.specs, src: p.src, link: p.link } : OVERVIEW;
+  info.innerHTML = `${p ? `<button class="close" id="xSel" aria-label="${esc(UI.close)}">×</button>` : `<button class="toggle" id="xList" style="float:right">${esc(UI.details)}</button>`}
     <div class="k">${esc(d.k)}</div><h2>${esc(d.title)}</h2>${d.code ? `<div class="code">${esc(d.code)}</div>` : ""}
-    ${d.why ? `<div class="why"><span class="lbl">Зачем</span>${esc(d.why)}</div>` : ""}
-    <p>${d.why ? '<span class="lbl">Как устроено</span>' : ""}${esc(d.text)}</p>${d.specs ? `<dl>${d.specs.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>` : ""}
+    ${d.why ? `<div class="why"><span class="lbl">${esc(UI.why)}</span>${esc(d.why)}</div>` : ""}
+    <p>${d.why ? `<span class="lbl">${esc(UI.how)}</span>` : ""}${esc(d.text)}</p>${d.specs ? `<dl>${d.specs.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>` : ""}
     ${d.link ? `<a class="go" href="${esc(d.link.href)}" target="_blank" rel="noopener">${esc(d.link.label)}</a>` : ""}
-    ${d.src ? `<div class="src">Руководство 1986 г., ${esc(d.src)}</div>` : ""}`;
+    ${d.src ? `<div class="src">${esc(UI.src)}${esc(d.src)}</div>` : ""}`;
   info.scrollTop = 0;
   document.getElementById("side").classList.toggle("sel", !!p);
   document.getElementById("xSel")?.addEventListener("click", () => select(null));
   document.getElementById("xList")?.addEventListener("click", () => document.getElementById("side").classList.toggle("open"));
   for (const b of partsEl.querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.k === selected);
 }
-partsEl.innerHTML = GROUPS.map(g => `<h3>${g}</h3>` + Object.values(PARTS).filter(p => p.grp === g)
-  .map(p => `<button data-k="${p.key}"><b style="font-weight:400">${esc(p.name)}</b><span>${p.qty || ""}</span></button>`).join("")).join("");
+function buildPartsList() {
+  partsEl.innerHTML = GROUPS.map(g => `<h3>${esc(GRP(g))}</h3>` + Object.values(PARTS).filter(p => p.grp === g)
+    .map(p => `<button data-k="${p.key}"><b style="font-weight:400">${esc(p.name)}</b><span>${p.qty || ""}</span></button>`).join("")).join("");
+}
+buildPartsList();
 partsEl.addEventListener("click", e => { const b = e.target.closest("button"); if (b) select(b.dataset.k === selected ? null : b.dataset.k); });
 
 const SHELL = ["roof", "sideL", "sideR", "doors", "doorDrive", "vents", "front", "rear", "lights", "wipers", "seats", "rails", "tickets", "signals",
@@ -1589,16 +1691,17 @@ controls.target.copy(HOME_T);
 camera.position.copy(HOME_T).addScaledVector(HOME_DIR, homeDist());
 
 setPant(0.5);
-renderInfo();
+await applyCatalogue(window.KTM_LANG || "ru");   // renders the card and the parts list in the visitor's language
 paint();
 applyExplode(0);
-{ // keep the title card up at least ~1.6 s from navigation so it can be read on fast, cached loads
+if (CAPTURE === null) { // keep the title card up at least ~1.6 s from navigation so it can be read on fast, cached loads
   const ld = document.getElementById("loading");
   setTimeout(() => { ld.classList.add("done"); setTimeout(() => ld.remove(), 650); }, Math.max(0, 1600 - performance.now()));
 }
 setTimeout(() => { if (!touched) explodeT = 0.6; }, 700);
 // deep link: /lab/ktm-5/#motors opens that part
-const fromHash = () => { const k = decodeURIComponent(location.hash.slice(1)); if (PARTS[k] && partVisible(k)) select(k); };addEventListener("hashchange", fromHash);
+const fromHash = () => { const k = decodeURIComponent(location.hash.slice(1)); if (PARTS[k] && partVisible(k)) select(k); };
+addEventListener("hashchange", fromHash);
 fromHash();
 
 const clock = new THREE.Clock();
@@ -1627,15 +1730,79 @@ renderer.setAnimationLoop(() => {
     moveEv = null;
   }
   controls.update();
-  // keep far/near small: with a fixed 0.05…300 range the depth buffer can't separate mouldings,
-  // step nosings and ink lines from the walls under them at 30+ m, and they shimmer (z-fighting)
+  updateClip();
+  renderer.render(scene, camera);
+});
+// keep far/near small: with a fixed 0.05…300 range the depth buffer can't separate mouldings,
+// step nosings and ink lines from the walls under them at 30+ m, and they shimmer (z-fighting)
+function updateClip() {
   const dist = camera.position.distanceTo(controls.target);
   const nn = THREE.MathUtils.clamp(dist * 0.04, 0.05, 2), ff = dist * 2 + 40;
   if (Math.abs(nn / camera.near - 1) > 0.05 || Math.abs(ff / camera.far - 1) > 0.05) {
     camera.near = nn; camera.far = ff; camera.updateProjectionMatrix();
   }
-  renderer.render(scene, camera);
-});
+}
+
+/* ---------- story capture: the page stops its own loop and draws a frame for a given time on request.
+   A headless driver calls window.__cap.frame(t) for t = 0, 1/30, 2/30 … and screenshots each frame,
+   so the video is smooth however slow the renderer is.
+   ?capture=explode — 9:16 fly-round → explode → bogie close-up with the motor's "why" → reassemble
+   ?capture=title   — the loader's title card, CSS animations scrubbed to t ---------- */
+if (CAPTURE !== null) {
+  renderer.setAnimationLoop(null);
+  touched = true;
+  document.body.classList.add("capture", "capture-" + CAPTURE);
+  const ease = x => (x = Math.min(1, Math.max(0, x)), x * x * (3 - 2 * x));
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const orbit = (t, d, az, el) => t.clone().add(V(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)).multiplyScalar(d));
+
+  if (CAPTURE === "title") {
+    window.__cap = { T: 6, frame(t) {
+      for (const a of document.getAnimations()) { a.pause(); a.currentTime = t * 1000; }
+      return true;
+    } };
+  } else if (CAPTURE === "explode") {
+    controls.enableDamping = false;
+    camera.fov = 38; camera.updateProjectionMatrix();
+    const p = PARTS.motors;
+    const card = document.createElement("div");
+    card.id = "capcard";
+    card.innerHTML = `<div class="k">${esc(p.grp)}</div><h2>${esc(p.name)}</h2><div class="why"><span class="lbl">Зачем</span>${esc(p.why)}</div>`;
+    document.body.append(card);
+    const fb = frontBogie.userData;
+    const bogieC = fb.base.clone().add(fb.dir).add(V(0, 0.75, 0));   // where the front bogie sits fully exploded
+    // timeline, seconds
+    const E = t => t < 12.3 ? ease((t - 2.8) / 3.4) : 1 - ease((t - 12.3) / 2.0);        // explode amount
+    const KB = t => t < 11.5 ? ease((t - 7.0) / 2.0) : 1 - ease((t - 11.5) / 1.8);       // wide → bogie camera
+    let lastSel, motorC = null;
+    window.__cap = { T: 14.5, frame(t) {
+      const e = E(t);
+      explode = e; ex.value = e;
+      applyExplode(e);
+      updateBoy(1 / 30);
+      const wt = V(0.4, lerp(1.6, 2.9, e), 0);
+      const wp = orbit(wt, lerp(38, 46, e), 0.42 + 0.045 * t, lerp(0.2, 0.3, e));
+      if (!motorC && e === 1) {                                           // centre of the front bogie's motors, once settled
+        const box = new THREE.Box3();
+        scene.updateMatrixWorld(true);
+        for (const m of PARTS.motors.meshes) { const b = new THREE.Box3().setFromObject(m); if (b.getCenter(V()).x > 0) box.union(b); }
+        motorC = box.isEmpty() ? bogieC : box.getCenter(V());
+      }
+      const bt = (motorC || bogieC).clone().add(V(0, -1.2, 0));          // aim low: motors sit in the upper half, card below
+      const bp = orbit(bt, 8.5, 0.75 + 0.05 * (t - 9), 0.3);
+      const k = KB(t);
+      controls.target.lerpVectors(wt, bt, k);
+      camera.position.lerpVectors(wp, bp, k);
+      camera.lookAt(controls.target);
+      const sel = t >= 9.1 && t < 11.7 ? "motors" : null;
+      if (sel !== lastSel) { selected = sel; paint(); lastSel = sel; }
+      card.style.opacity = ease((t - 9.3) / 0.35) * (1 - ease((t - 11.3) / 0.35));
+      updateClip();
+      renderer.render(scene, camera);
+      return true;
+    } };
+  }
+}
 </script>
 </body>
 </html>

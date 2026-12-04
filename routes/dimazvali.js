@@ -1643,7 +1643,7 @@ router.get(`/robots.txt`, (req, res) => {
 // sitemap with every view and language (above in robots.txt). Same-host URLs only: the blackout
 // game lives on it.dimazvali.com and is listed in that host's sitemap.
 var SITEMAP_PATHS = ['/', '/lab/', '/lab/twins/', '/lab/mosaic/', '/lab/underground/', '/lab/ktm-5/', '/lab/tiflis-1913/',
-    '/lab/tiflis-1913/?lang=en', '/lab/tiflis-1913/?lang=ka'];
+    '/lab/tiflis-1913/?lang=en', '/lab/tiflis-1913/?lang=ka', '/lab/ktm-5/?lang=en', '/lab/ktm-5/?lang=ka'];
 
 // "Тифлис 1913D": the static page with its <head> in the visitor's language (lib/lab-tiflis-page.js)
 var labTiflisPage = require('../lib/lab-tiflis-page');
@@ -1651,6 +1651,14 @@ var labTiflisHtml = fs.readFileSync(path.join(__dirname, '../public/lab/tiflis-1
 router.get(['/lab/tiflis-1913/', '/lab/tiflis-1913/index.html'], (req, res) => {
     res.vary('Accept-Language');
     res.type('html').send(labTiflisPage.render(labTiflisHtml, labTiflisPage.lang(req)));
+});
+
+// "КТМ-5 в разобранном виде": same scheme, <head> in the visitor's language (lib/lab-ktm5-page.js)
+var labKtm5Page = require('../lib/lab-ktm5-page');
+var labKtm5Html = fs.readFileSync(path.join(__dirname, '../public/lab/ktm-5/index.html'), 'utf8');
+router.get(['/lab/ktm-5/', '/lab/ktm-5/index.html'], (req, res) => {
+    res.vary('Accept-Language');
+    res.type('html').send(labKtm5Page.render(labKtm5Html, labKtm5Page.lang(req)));
 });
 router.get(`/sitemap.xml`, (req, res) => {
     res.set('Content-Type', 'application/xml');
