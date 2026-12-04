@@ -3,14 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Тифлис 1913 в 3D — план города на рельефе</title>
+<!-- public/ is also served on other vhosts (e.g. it.dimazvali.com), so pin the canonical address.
+     On dimazvali.com the server swaps this block for the visitor's language (lib/lab-tiflis-page.js). -->
+<!--META-->
+<title>Тифлис 1913D — план города на рельефе</title>
 <meta name="description" content="План города Тифлиса 1913 года, привязанный к координатам и натянутый на реальный рельеф: Мтацминда, Сололаки, Авлабар и ущелье Куры в объёме.">
-<meta property="og:title" content="Тифлис 1913 в 3D">
+<meta property="og:title" content="Тифлис 1913D">
 <meta property="og:description" content="Старый план города, натянутый на настоящий рельеф Тбилиси.">
 <meta property="og:type" content="website">
-<!-- public/ is also served on other vhosts (e.g. it.dimazvali.com), so pin the canonical address -->
 <link rel="canonical" href="https://dimazvali.com/lab/tiflis-1913/">
 <meta property="og:url" content="https://dimazvali.com/lab/tiflis-1913/">
+<!--/META-->
 <link rel="icon" type="image/x-icon" href="/images/dimazvali/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -45,6 +48,9 @@ button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #credit{position:fixed;right:12px;bottom:10px;font-size:10px;color:var(--muted);background:rgba(244,241,234,.8);padding:4px 8px;max-width:60vw;text-align:right}
 #loading{position:fixed;inset:0;display:grid;place-items:center;font-family:Oswald,sans-serif;font-size:20px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .toggle{display:none}
+.lang{display:flex;gap:4px;margin-left:auto;margin-right:8px}
+.lang button{padding:1px 5px;font-size:10px}
+.crumb{align-items:center}
 [hidden]{display:none!important}
 @media (max-width:640px){
   .panel{left:10px;right:10px;top:10px;max-width:none;padding:12px 14px}
@@ -58,37 +64,92 @@ button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 </head>
 <body>
 <canvas id="scene"></canvas>
-<div id="loading">Разворачиваем план…</div>
+<div id="loading" data-i18n="loading">Разворачиваем план…</div>
 
 <section class="panel" id="panel">
-  <div class="crumb"><a href="/lab/">← /lab</a><button class="toggle" id="toggle" aria-expanded="true">свернуть</button></div>
-  <h1>Тифлис<br>1913</h1>
+  <div class="crumb"><a href="/lab/">← /lab</a><span class="lang" role="group"><button data-lang="ru" aria-pressed="true">RU</button><button data-lang="en" aria-pressed="false">EN</button><button data-lang="ka" aria-pressed="false">KA</button></span><button class="toggle" id="toggle" aria-expanded="true">свернуть</button></div>
+  <h1 data-i18n-html="h1">Тифлис<br>1913D</h1>
   <div class="body">
-    <p class="lede">«План города Тифлиса», изданный канцелярией наместника на Кавказе в 1913 году. Я привязал его к координатам по Куре и железной дороге и натянул на настоящий рельеф.</p>
-    <div class="row"><label for="exag">Рельеф ×</label><input id="exag" type="range" min="1" max="5" step="0.1" value="2"><output id="exagOut">2.0</output></div>
+    <p class="lede" data-i18n="lede">«План города Тифлиса», изданный канцелярией наместника на Кавказе в 1913 году. Я привязал его к координатам по Куре и железной дороге и натянул на настоящий рельеф.</p>
+    <div class="row"><label for="exag" data-i18n="relief">Рельеф ×</label><input id="exag" type="range" min="1" max="5" step="0.1" value="2"><output id="exagOut">2.0</output></div>
     <div class="btns">
-      <button data-view="overview">Общий вид</button>
-      <button data-view="old">Старый город</button>
-      <button data-view="mtatsminda">С Мтацминды</button>
-      <button data-view="north">Вдоль Куры</button>
-      <button id="spin" aria-pressed="false">Вращать</button>
+      <button data-view="overview" data-i18n="v_overview">Общий вид</button>
+      <button data-view="old" data-i18n="v_old">Старый город</button>
+      <button data-view="mtatsminda" data-i18n="v_mtatsminda">С Мтацминды</button>
+      <button data-view="north" data-i18n="v_north">Вдоль Куры</button>
+      <button data-view="library" data-i18n="v_library">Библиотека</button>
+      <button id="spin" aria-pressed="true" data-i18n="spin">Вращать</button>
     </div>
-    <div class="row"><label for="hour">Время</label><input id="hour" type="range" min="0" max="24" step="0.05" value="15"><output id="hourOut">15:00</output></div>
+    <div class="row"><label for="hour" data-i18n="time">Время</label><input id="hour" type="range" min="0" max="24" step="0.05" value="15"><output id="hourOut">15:00</output></div>
     <div class="btns">
-      <button data-wx="clear" aria-pressed="true">Ясно</button>
-      <button data-wx="cloudy" aria-pressed="false">Облачно</button>
-      <button data-wx="fog" aria-pressed="false">Туман</button>
-      <button data-wx="rain" aria-pressed="false">Дождь</button>
-      <button id="play" aria-pressed="false">Сутки ▶</button>
-      <button id="now">Сейчас</button>
+      <button data-wx="clear" aria-pressed="false" data-i18n="w_clear">Ясно</button>
+      <button data-wx="cloudy" aria-pressed="true" data-i18n="w_cloudy">Облачно</button>
+      <button data-wx="fog" aria-pressed="false" data-i18n="w_fog">Туман</button>
+      <button data-wx="rain" aria-pressed="false" data-i18n="w_rain">Дождь</button>
+      <button id="play" aria-pressed="true" data-i18n="play">Сутки ▶</button>
+      <button id="now" data-i18n="now">Сейчас</button>
     </div>
-    <div class="hint">Тяни — вращать, колесо или щипок — приблизить, правой кнопкой или двумя пальцами — сдвинуть. Высоты показаны под курсором. Точность привязки ±50–80&nbsp;м.</div>
+    <div class="hint" data-i18n-html="hint">Тяни — вращать, колесо или щипок — приблизить, правой кнопкой или двумя пальцами — сдвинуть. Высоты показаны под курсором. Точность привязки ±50–80&nbsp;м.</div>
   </div>
 </section>
 
 <div id="probe" hidden></div>
-<div id="credit">План: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, общественное достояние · Рельеф: Terrarium (SRTM и др.), AWS Open Data · Сверка: © участники OpenStreetMap · Погода: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>
+<div id="credit" data-i18n-html="credit">План: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, общественное достояние · Рельеф: Terrarium (SRTM и др.), AWS Open Data · Сверка: © участники OpenStreetMap · Погода: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>
 
+<script>
+// language: ?lang= → the visitor's earlier choice → what the server picked from Accept-Language (<html lang>),
+// the same order as /lab/streets/
+const I18N = {
+  ru: {
+    title: "Тифлис 1913D — план города на рельефе", loading: "Разворачиваем план…", h1: "Тифлис<br>1913D",
+    lede: "«План города Тифлиса», изданный канцелярией наместника на Кавказе в 1913 году. Я привязал его к координатам по Куре и железной дороге и натянул на настоящий рельеф.",
+    relief: "Рельеф ×", v_overview: "Общий вид", v_old: "Старый город", v_mtatsminda: "С Мтацминды", v_north: "Вдоль Куры", v_library: "Библиотека",
+    spin: "Вращать", time: "Время", w_clear: "Ясно", w_cloudy: "Облачно", w_fog: "Туман", w_rain: "Дождь", play: "Сутки ▶", now: "Сейчас",
+    hint: "Тяни — вращать, колесо или щипок — приблизить, правой кнопкой или двумя пальцами — сдвинуть. Высоты показаны под курсором. Точность привязки ±50–80&nbsp;м.",
+    credit: 'План: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, общественное достояние · Рельеф: Terrarium (SRTM и др.), AWS Open Data · Сверка: © участники OpenStreetMap · Погода: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>',
+    collapse: "свернуть", expand: "развернуть", m: "м",
+  },
+  en: {
+    title: "Tiflis 1913D — the old city plan on real terrain", loading: "Unfolding the plan…", h1: "Tiflis<br>1913D",
+    lede: "The “Plan of the City of Tiflis”, published by the Viceroy of the Caucasus’s chancellery in 1913. I georeferenced it along the Kura and the railway and draped it over the real terrain.",
+    relief: "Relief ×", v_overview: "Overview", v_old: "Old town", v_mtatsminda: "From Mtatsminda", v_north: "Along the Kura", v_library: "Library",
+    spin: "Rotate", time: "Time", w_clear: "Clear", w_cloudy: "Cloudy", w_fog: "Fog", w_rain: "Rain", play: "Day ▶", now: "Now",
+    hint: "Drag to rotate, scroll or pinch to zoom, right button or two fingers to pan. Elevation is shown under the cursor. Georeferencing is accurate to ±50–80&nbsp;m.",
+    credit: 'Plan: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, public domain · Terrain: Terrarium (SRTM et al.), AWS Open Data · Checked against © OpenStreetMap contributors · Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>',
+    collapse: "collapse", expand: "expand", m: "m",
+  },
+  ka: {
+    title: "ტფილისი 1913D — ქალაქის გეგმა რელიეფზე", loading: "გეგმას ვშლით…", h1: "ტფილისი<br>1913D",
+    lede: "„ქალაქ ტფილისის გეგმა“, რომელიც 1913 წელს კავკასიის მეფისნაცვლის კანცელარიამ გამოსცა. მტკვრისა და რკინიგზის მიხედვით მივაბი კოორდინატებს და ნამდვილ რელიეფზე გადავჭიმე.",
+    relief: "რელიეფი ×", v_overview: "ზოგადი ხედი", v_old: "ძველი ქალაქი", v_mtatsminda: "მთაწმინდიდან", v_north: "მტკვრის გასწვრივ", v_library: "ბიბლიოთეკა",
+    spin: "ბრუნვა", time: "დრო", w_clear: "მოწმენდილი", w_cloudy: "ღრუბლიანი", w_fog: "ნისლი", w_rain: "წვიმა", play: "დღე-ღამე ▶", now: "ახლა",
+    hint: "გადაათრიეთ — ბრუნვა, ბორბალი ან თითებით მოჭერა — მიახლოება, მარჯვენა ღილაკი ან ორი თითი — გადაადგილება. კურსორის ქვეშ ჩანს სიმაღლე. მიბმის სიზუსტე ±50–80&nbsp;მ.",
+    credit: 'გეგმა: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, საზოგადოებრივი საკუთრება · რელიეფი: Terrarium (SRTM და სხვ.), AWS Open Data · შემოწმებულია: © OpenStreetMap-ის მონაწილეები · ამინდი: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>',
+    collapse: "ჩაკეცვა", expand: "გაშლა", m: "მ",
+  },
+};
+const LANGS = Object.keys(I18N);
+const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
+let lang = [new URLSearchParams(location.search).get("lang"), lsGet("tiflis1913-lang"), document.documentElement.lang]
+  .find(l => LANGS.includes(l)) || "ru";
+const t = k => I18N[lang][k];
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.title = t("title");
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+  const tg = document.getElementById("toggle");
+  tg.textContent = t(document.getElementById("panel").classList.contains("collapsed") ? "expand" : "collapse");
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
+}
+document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => {
+  lang = b.dataset.lang; lsSet("tiflis1913-lang", lang); applyLang();
+  const u = new URL(location.href); u.searchParams.set("lang", lang); history.replaceState(null, "", u);
+  window.gtag?.("event", "tiflis1913_lang", { lang });
+}));
+applyLang();
+</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from "three";
@@ -105,7 +166,9 @@ for (let i = 0; i < heights.length; i++) heights[i] = H16[i] * meta.hScale;
 
 // World units = metres, centred on the map; x east, z south, y up.
 const W = meta.widthM, D = meta.heightM;
-const BASE_Y = meta.hMin - 60;            // bottom of the block
+const M = 7000;                           // one real metre in world units: the map sheet is ~1.07 m across
+const TABLE_Y = -260;                     // table top = bottom of the relief block (river level is y = 0)
+const FLOOR_Y = TABLE_Y - 0.77 * M, ROOM_X = 3.2 * M, ROOM_Z = 3.0 * M, CEIL_Y = FLOOR_Y + 3.6 * M;
 let exag = 2;
 
 const canvas = document.getElementById("scene");
@@ -115,7 +178,7 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xe9e3d6);
+const skyColor = new THREE.Color(0xe9e3d6);       // the diorama's sky: drives fog and the library windows
 scene.fog = new THREE.Fog(0xe9e3d6, 14000, 30000);
 
 const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 10, 60000);
@@ -123,7 +186,7 @@ const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.maxPolarAngle = Math.PI * 0.48;
 controls.minDistance = 300;
-controls.maxDistance = 20000;
+controls.maxDistance = 17000;
 
 const hemi = new THREE.HemisphereLight(0xfff8ec, 0x8a7d68, 1.6);
 scene.add(hemi);
@@ -159,7 +222,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ color: 0x8c7b62, roughness: 1,
 let skirt;
 function buildSkirt() {
   if (skirt) { scene.remove(skirt); skirt.geometry.dispose(); }
-  const bottom = (BASE_Y - meta.hMin) * exag - 40;
+  const bottom = TABLE_Y;
   const verts = [], idx = [];
   const edge = (getIdx) => {
     const start = verts.length / 3;
@@ -184,13 +247,210 @@ function buildSkirt() {
 }
 applyHeights();
 
-// table shadow-ish base
-const base = new THREE.Mesh(new THREE.PlaneGeometry(W * 4, D * 4), new THREE.MeshLambertMaterial({ color: 0xded6c5 }));
-base.receiveShadow = true;
-base.rotation.x = -Math.PI / 2;
-scene.add(base);
-function placeBase() { base.position.y = (BASE_Y - meta.hMin) * exag - 42; }
-placeBase();
+// =====================================================================
+// ---- the library: a separate scene with its own warm light; the relief keeps its own little sky
+// =====================================================================
+const roomScene = new THREE.Scene();
+roomScene.background = new THREE.Color(0x14100c);
+const rng = (() => { let s = 77; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+function canvasTex(w, h, draw, rep = [1, 1]) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  draw(c.getContext("2d"), w, h);
+  const tx = new THREE.CanvasTexture(c);
+  tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(rep[0], rep[1]);
+  tx.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return tx;
+}
+function grain(g, x0, y0, w, h, dark, n, wav = 6) {
+  for (let i = 0; i < n; i++) {
+    const y = y0 + rng() * h, ph = rng() * 10;
+    g.strokeStyle = `rgba(${dark},${0.05 + rng() * 0.14})`; g.lineWidth = 0.6 + rng() * 2.4;
+    g.beginPath();
+    for (let x = x0; x <= x0 + w; x += 8) g.lineTo(x, y + Math.sin(x * 0.012 + ph) * wav + Math.sin(x * 0.05 + ph * 3) * 1.5);
+    g.stroke();
+  }
+}
+const woodTex = (base, dark, rep) => canvasTex(1024, 512, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); grain(g, 0, 0, w, h, dark, 110); }, rep);
+const tableTex = woodTex("#5b3a22", "35,18,8", [1, 1]);
+const shelfTex = woodTex("#3a2416", "18,9,4", [2, 1]);
+const parquetTex = canvasTex(1024, 1024, (g, w, h) => {
+  const pw = 64, ph = 384;
+  for (let col = 0; col < w / pw; col++) for (let row = -1; row < h / ph + 1; row++) {
+    const y = row * ph + (col % 2) * ph / 2, l = 0.85 + rng() * 0.3;
+    g.fillStyle = `rgb(${110 * l | 0},${74 * l | 0},${44 * l | 0})`; g.fillRect(col * pw, y, pw, ph);
+    g.save(); g.beginPath(); g.rect(col * pw, y, pw, ph); g.clip(); grain(g, col * pw, y, pw, ph, "40,22,10", 6, 2); g.restore();
+    g.strokeStyle = "rgba(20,10,4,.55)"; g.lineWidth = 2; g.strokeRect(col * pw, y, pw, ph);
+  }
+}, [7, 7]);
+const wallTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = "#24392d"; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 64) { g.fillStyle = "rgba(255,240,200,.035)"; g.fillRect(x + 20, 0, 24, h); }
+  g.fillStyle = "rgba(210,180,110,.10)";
+  for (let y = 16; y < h; y += 64) for (let x = 0; x < w; x += 64) {
+    const ox = x + ((y / 64) % 2) * 32;
+    g.beginPath(); g.ellipse(ox + 16, y, 5, 9, 0, 0, Math.PI * 2); g.fill();
+  }
+}, [10, 4]);
+const panelTex = canvasTex(512, 256, (g, w, h) => {
+  g.fillStyle = "#33200f"; g.fillRect(0, 0, w, h); grain(g, 0, 0, w, h, "15,8,3", 40);
+  g.strokeStyle = "rgba(255,210,150,.12)"; g.lineWidth = 6; g.strokeRect(30, 30, w - 60, h - 60);
+  g.strokeStyle = "rgba(0,0,0,.35)"; g.lineWidth = 3; g.strokeRect(38, 38, w - 76, h - 76);
+}, [8, 1]);
+// a Caucasian carpet under the table
+const rugTex = canvasTex(1024, 720, (g, w, h) => {
+  g.fillStyle = "#7d1f1a"; g.fillRect(0, 0, w, h);
+  const band = (m, c, wd) => { g.strokeStyle = c; g.lineWidth = wd; g.strokeRect(m, m, w - 2 * m, h - 2 * m); };
+  band(18, "#1c2440", 30); band(48, "#d9b56a", 8); band(76, "#1c2440", 30);
+  g.fillStyle = "#d9b56a";
+  for (let x = 40; x < w - 30; x += 36) { g.beginPath(); g.moveTo(x, 34); g.lineTo(x + 10, 24); g.lineTo(x + 20, 34); g.lineTo(x + 10, 44); g.fill(); g.beginPath(); g.moveTo(x, h - 34); g.lineTo(x + 10, h - 24); g.lineTo(x + 20, h - 34); g.lineTo(x + 10, h - 44); g.fill(); }
+  const medal = (cx, cy, r) => {
+    for (const [k, c] of [[1, "#1c2440"], [0.75, "#d9b56a"], [0.55, "#2f5a4a"], [0.3, "#e8dcc0"], [0.14, "#7d1f1a"]]) {
+      g.fillStyle = c; g.beginPath();
+      g.moveTo(cx, cy - r * k); g.lineTo(cx + r * k * 1.25, cy); g.lineTo(cx, cy + r * k); g.lineTo(cx - r * k * 1.25, cy); g.closePath(); g.fill();
+    }
+  };
+  medal(w * 0.27, h / 2, 150); medal(w * 0.5, h / 2, 170); medal(w * 0.73, h / 2, 150);
+  g.globalAlpha = 0.08;
+  for (let i = 0; i < 4000; i++) { g.fillStyle = rng() > .5 ? "#000" : "#fff"; g.fillRect(rng() * w, rng() * h, 2, 2); }
+  g.globalAlpha = 1;
+});
+const spineTex = canvasTex(64, 256, (g, w, h) => {
+  g.fillStyle = "#cfc6b4"; g.fillRect(0, 0, w, h);
+  g.fillStyle = "rgba(0,0,0,.28)"; g.fillRect(0, 0, 6, h); g.fillRect(w - 6, 0, 6, h);
+  g.fillStyle = "#f3d27a";
+  for (const y of [22, 34, h - 40, h - 28]) g.fillRect(8, y, w - 16, 4);
+  g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(12, 70, w - 24, 40);
+  g.fillStyle = "#f3d27a"; g.fillRect(16, 84, w - 32, 3); g.fillRect(16, 94, w - 40, 3);
+});
+
+const box = (w, h, d, material, x, y, z, parent = roomScene) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material); m.position.set(x, y, z); parent.add(m); return m;
+};
+const matTable = new THREE.MeshStandardMaterial({ map: tableTex, roughness: 0.55 });
+const matShelf = new THREE.MeshStandardMaterial({ map: shelfTex, roughness: 0.7 });
+const matPanel = new THREE.MeshStandardMaterial({ map: panelTex, roughness: 0.7 });
+
+// floor, rug, ceiling, walls
+{ const f = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_X * 2, ROOM_Z * 2), new THREE.MeshStandardMaterial({ map: parquetTex, roughness: 0.6 }));
+  f.rotation.x = -Math.PI / 2; f.position.y = FLOOR_Y; roomScene.add(f);
+  const r = new THREE.Mesh(new THREE.PlaneGeometry(3.4 * M, 2.4 * M), new THREE.MeshStandardMaterial({ map: rugTex, roughness: 1 }));
+  r.rotation.x = -Math.PI / 2; r.position.y = FLOOR_Y + 15; roomScene.add(r);
+  const c = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_X * 2, ROOM_Z * 2), new THREE.MeshStandardMaterial({ color: 0x2a1d14, roughness: 1 }));
+  c.rotation.x = Math.PI / 2; c.position.y = CEIL_Y; roomScene.add(c);
+  for (let x = -ROOM_X + 0.6 * M; x < ROOM_X; x += 1.3 * M) box(0.18 * M, 0.22 * M, ROOM_Z * 2, matShelf, x, CEIL_Y - 0.11 * M, 0);
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.9 });
+  const H = CEIL_Y - FLOOR_Y;
+  for (const [w, x, z, ry] of [[ROOM_X * 2, 0, -ROOM_Z, 0], [ROOM_X * 2, 0, ROOM_Z, Math.PI], [ROOM_Z * 2, -ROOM_X, 0, Math.PI / 2], [ROOM_Z * 2, ROOM_X, 0, -Math.PI / 2]]) {
+    const wl = new THREE.Mesh(new THREE.PlaneGeometry(w, H), wallMat); wl.position.set(x, FLOOR_Y + H / 2, z); wl.rotation.y = ry; roomScene.add(wl);
+  }
+  // wainscot on the window wall
+  const wp = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_Z * 2, 0.9 * M), matPanel);
+  wp.position.set(ROOM_X - 10, FLOOR_Y + 0.45 * M, 0); wp.rotation.y = -Math.PI / 2; roomScene.add(wp);
+}
+
+// the table
+{ const TW = 2.15 * M, TD = 1.5 * M, TT = 0.05 * M;
+  box(TW, TT, TD, matTable, 0, TABLE_Y - TT / 2, 0);
+  box(TW - 0.12 * M, 0.1 * M, TD - 0.12 * M, matShelf, 0, TABLE_Y - TT - 0.05 * M, 0);       // apron
+  for (const sx of [-1, 1]) for (const sz of [-1, 1])
+    box(0.08 * M, 0.72 * M, 0.08 * M, matShelf, sx * (TW / 2 - 0.1 * M), FLOOR_Y + 0.36 * M, sz * (TD / 2 - 0.1 * M));
+  // soft contact shadow under the relief block
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(W * 1.25, D * 1.25), new THREE.MeshBasicMaterial({
+    transparent: true, depthWrite: false, color: 0x000000,
+    alphaMap: canvasTex(256, 256, (g, w, h) => { g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.filter = "blur(14px)"; g.fillStyle = "#bbb"; g.fillRect(30, 30, w - 60, h - 60); }),
+  }));
+  sh.rotation.x = -Math.PI / 2; sh.position.y = TABLE_Y + 3; roomScene.add(sh);
+}
+
+// bookshelves on three walls; books are one instanced mesh
+const books = [];
+const LEATHER = [0x6b1e1e, 0x3d2b1f, 0x1f3b2d, 0x24324f, 0x5a3b1a, 0x7a5a2a, 0x2b2622, 0x4a1f33, 0x8a6d3b, 0x3c4a2a, 0x8c2f22, 0x1e2a3a];
+function shelfWall(len, place) {
+  const g = new THREE.Group(); place(g); roomScene.add(g);
+  const SH = 3.05 * M, DEP = 0.33 * M, ROW = 0.36 * M, BT = 0.025 * M;
+  box(len, SH, 0.03 * M, matShelf, 0, SH / 2, 0.015 * M, g);                                   // back
+  const nBays = Math.round(len / (1.05 * M)), bay = len / nBays;
+  for (let i = 0; i <= nBays; i++) box(0.04 * M, SH, DEP, matShelf, -len / 2 + i * bay, SH / 2, DEP / 2, g);
+  box(len + 0.1 * M, 0.12 * M, DEP + 0.06 * M, matShelf, 0, SH + 0.06 * M, DEP / 2, g);           // cornice
+  for (let r = 0; r < 9; r++) box(len, BT, DEP, matShelf, 0, 0.1 * M + r * ROW, DEP / 2, g);
+  g.updateMatrixWorld(true);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), v = new THREE.Vector3(), e = new THREE.Euler();
+  for (let r = 0; r < 8; r++) {
+    const y0 = 0.1 * M + r * ROW + BT / 2;
+    for (let b = 0; b < nBays; b++) {
+      let x = -len / 2 + b * bay + 0.03 * M;
+      const xEnd = -len / 2 + (b + 1) * bay - 0.03 * M;
+      while (x < xEnd) {
+        if (rng() < 0.035) { x += 0.04 * M + rng() * 0.16 * M; continue; }       // a gap
+        const th = (0.022 + rng() * 0.035) * M, hh = (0.21 + rng() * 0.1) * M, dd = (0.19 + rng() * 0.08) * M;
+        if (x + th > xEnd) break;
+        const lean = rng() < 0.03 ? (rng() - 0.5) * 0.35 : 0;
+        e.set(0, 0, lean); q.setFromEuler(e); s.set(th, hh, dd);
+        v.set(x + th / 2, y0 + hh / 2, DEP - dd / 2 - 0.01 * M);
+        m4.compose(v, q, s).premultiply(g.matrixWorld);
+        const c = new THREE.Color(LEATHER[(rng() * LEATHER.length) | 0]).multiplyScalar(0.75 + rng() * 0.5);
+        books.push([m4.clone(), c]);
+        x += th + (rng() < 0.2 ? rng() * 0.01 * M : 0);
+      }
+    }
+  }
+}
+shelfWall(ROOM_X * 2 - 0.2 * M, g => g.position.set(0, FLOOR_Y, -ROOM_Z));
+shelfWall(ROOM_X * 2 - 0.2 * M, g => { g.position.set(0, FLOOR_Y, ROOM_Z); g.rotation.y = Math.PI; });
+shelfWall(ROOM_Z * 2 - 0.8 * M, g => { g.position.set(-ROOM_X, FLOOR_Y, 0); g.rotation.y = Math.PI / 2; });
+{ const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ map: spineTex, roughness: 0.75 }), books.length);
+  books.forEach(([m, c], i) => { im.setMatrixAt(i, m); im.setColorAt(i, c); });
+  roomScene.add(im);
+}
+
+// two tall windows on the east wall; the glass shows the diorama's sky colour
+const glassMat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: canvasTex(64, 256, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#fff"); gr.addColorStop(1, "#b8b8b8"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+}) });
+for (const z of [-1.25 * M, 1.25 * M]) {
+  const WW = 1.15 * M, WH = 2.3 * M, y = FLOOR_Y + 0.85 * M + WH / 2, x = ROOM_X - 20;
+  const gl = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), glassMat); gl.position.set(x - 5, y, z); gl.rotation.y = -Math.PI / 2; roomScene.add(gl);
+  const fr = 0.07 * M;
+  box(fr, WH + fr * 2, fr, matShelf, x - fr / 2, y, z - WW / 2 - fr / 2); box(fr, WH + fr * 2, fr, matShelf, x - fr / 2, y, z + WW / 2 + fr / 2);
+  box(fr, fr, WW + fr * 2, matShelf, x - fr / 2, y + WH / 2 + fr / 2, z); box(fr * 2.2, fr, WW + fr * 3, matShelf, x - fr, y - WH / 2 - fr / 2, z);
+  box(fr * 0.5, WH, fr * 0.5, matShelf, x - fr / 2, y, z);                                  // mullions
+  for (const k of [-1 / 6, 1 / 6, 0.5 - 0.02]) box(fr * 0.5, fr * 0.5, WW, matShelf, x - fr / 2, y + WH * k, z);
+}
+
+// a warm light hanging somewhere above the table (no visible fixture), and a stack of books
+const lampLight = new THREE.PointLight(0xffcf8a, 0, 0, 2);
+lampLight.position.set(0.5 * M, TABLE_Y + 1.5 * M, -0.3 * M); roomScene.add(lampLight);
+{ const bm = c => new THREE.MeshStandardMaterial({ map: spineTex, color: c, roughness: 0.8 });
+  [[0.3, 0.22, 0.05, 0x5a1a1a, 0.1], [0.27, 0.2, 0.045, 0x1f3b2d, -0.15], [0.24, 0.17, 0.06, 0x24324f, 0.3]].reduce((y, [w, d, h, c, r]) => {
+    const b = box(w * M, h * M, d * M, bm(c), -0.82 * M, y + h * M / 2, -0.42 * M); b.rotation.y = r; return y + h * M;
+  }, TABLE_Y);
+}
+const roomHemi = new THREE.HemisphereLight(0xffe2b8, 0x2a1a10, 0.8); roomScene.add(roomHemi);
+const windowLight = new THREE.DirectionalLight(0xdfe8ff, 1.0);
+windowLight.position.set(ROOM_X, FLOOR_Y + 2.6 * M, 0.3 * M); roomScene.add(windowLight);
+function roomLighting(day, oc) {
+  roomHemi.intensity = 0.28 + 0.6 * day * (1 - 0.4 * oc);
+  windowLight.intensity = 1.5 * day * (1 - 0.6 * oc);
+  windowLight.color.copy(skyColor).lerp(new THREE.Color(0xffffff), 0.5);
+  lampLight.intensity = 1.2e9 * (0.35 + 0.65 * (1 - day));
+  glassMat.color.copy(skyColor).multiplyScalar(1.15 - 0.15 * day);
+}
+
+// keep the camera out of the relief, the table and the walls; keep the orbit target on the map
+function constrainCamera() {
+  const p = camera.position, tg = controls.target, cl = THREE.MathUtils.clamp;
+  tg.x = cl(tg.x, -W / 2, W / 2); tg.z = cl(tg.z, -D / 2, D / 2);
+  p.x = cl(p.x, -ROOM_X + 0.15 * M, ROOM_X - 0.15 * M); p.z = cl(p.z, -ROOM_Z + 0.4 * M, ROOM_Z - 0.4 * M);
+  p.y = Math.min(p.y, CEIL_Y - 0.3 * M);
+  let ground;
+  if (Math.abs(p.x) <= W / 2 + 60 && Math.abs(p.z) <= D / 2 + 60) {
+    const r = 70;                                   // look around a little: slopes are steep at high exaggeration
+    ground = Math.max(heightAt(p.x, p.z), heightAt(p.x + r, p.z), heightAt(p.x - r, p.z), heightAt(p.x, p.z + r), heightAt(p.x, p.z - r));
+    ground = relY(ground) + 45;
+  } else if (Math.abs(p.x) <= 1.1 * M && Math.abs(p.z) <= 0.77 * M) ground = TABLE_Y + 120;
+  else ground = FLOOR_Y + 0.25 * M;
+  if (p.y < ground) p.y = ground;
+}
 
 // =====================================================================
 // ---- atmosphere: real sun path, clouds + their shadows, night lights, fog, rain
@@ -220,57 +480,252 @@ function makeNoiseTexture(N = 512) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
   return t;
 }
-const noiseTex = makeNoiseTexture();
-const CLOUD_SCALE = 1 / 5200;                     // one noise tile ≈ 5 km
+const noiseTex = makeNoiseTexture();             // 2D: large-scale cloud clustering + wisps of valley fog
+const CLOUD_SCALE = 1 / 5200;
+
+// 3D tileable noise for the cloud volume: value-noise fBm blended with inverted Worley (puffy cells)
+function makeNoise3D(N = 64) {
+  const rnd = (() => { let s = 4113; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+  const out = new Float32Array(N * N * N);
+  const wrap = (i, c) => ((i % c) + c) % c;
+  // value fBm
+  let amp = 0.5;
+  for (const cells of [4, 8, 16]) {
+    const lat = new Float32Array(cells ** 3).map(() => rnd());
+    const L = (i, j, k) => lat[(wrap(k, cells) * cells + wrap(j, cells)) * cells + wrap(i, cells)];
+    for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const fx = x / N * cells, fy = y / N * cells, fz = z / N * cells;
+      const i = Math.floor(fx), j = Math.floor(fy), k = Math.floor(fz);
+      let u = fx - i, v = fy - j, w = fz - k; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w);
+      const a = L(i, j, k) * (1 - u) + L(i + 1, j, k) * u, b = L(i, j + 1, k) * (1 - u) + L(i + 1, j + 1, k) * u;
+      const c = L(i, j, k + 1) * (1 - u) + L(i + 1, j, k + 1) * u, d = L(i, j + 1, k + 1) * (1 - u) + L(i + 1, j + 1, k + 1) * u;
+      out[(z * N + y) * N + x] += amp * 0.55 * ((a * (1 - v) + b * v) * (1 - w) + (c * (1 - v) + d * v) * w);
+    }
+    amp *= 0.5;
+  }
+  // Worley fBm (inverted: 1 at cell centres)
+  amp = 0.6;
+  for (const cells of [3, 6, 12]) {
+    const pts = new Float32Array(cells ** 3 * 3).map(() => rnd());
+    for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const fx = x / N * cells, fy = y / N * cells, fz = z / N * cells;
+      const i = Math.floor(fx), j = Math.floor(fy), k = Math.floor(fz);
+      let best = 9;
+      for (let dk = -1; dk <= 1; dk++) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        const ci = (wrap(k + dk, cells) * cells + wrap(j + dj, cells)) * cells + wrap(i + di, cells);
+        const px = i + di + pts[ci * 3] - fx, py = j + dj + pts[ci * 3 + 1] - fy, pz = k + dk + pts[ci * 3 + 2] - fz;
+        best = Math.min(best, px * px + py * py + pz * pz);
+      }
+      out[(z * N + y) * N + x] += amp * 0.45 * (1 - Math.min(1, Math.sqrt(best)));
+    }
+    amp *= 0.4;
+  }
+  let mn = Infinity, mx = -Infinity;
+  for (const v of out) { if (v < mn) mn = v; if (v > mx) mx = v; }
+  const data = new Uint8Array(out.length);
+  for (let i = 0; i < out.length; i++) data[i] = (out[i] - mn) / (mx - mn) * 255;
+  const tex = new THREE.Data3DTexture(data, N, N, N);
+  tex.format = THREE.RedFormat; tex.type = THREE.UnsignedByteType;
+  tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping;
+  tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.unpackAlignment = 1; tex.needsUpdate = true;
+  return tex;
+}
+const noise3 = makeNoise3D();
+const lowGPU = matchMedia("(pointer: coarse)").matches;
+
 const U = {                                       // shared by terrain and cloud shaders
   uNoise: { value: noiseTex }, uCloudOff: { value: new THREE.Vector2() }, uCloudScale: { value: CLOUD_SCALE },
-  uCloudH: { value: 2000 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uCover: { value: 0.15 },
+  uNoise3: { value: noise3 }, uWind: { value: new THREE.Vector3() }, uNScale: { value: 1 / 3600 },
+  uY0: { value: 1500 }, uY1: { value: 2600 }, uCover: { value: 0.15 }, uSigma: { value: 0.010 },
+  uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() }, uAmb: { value: new THREE.Color() },
+  uLampTime: { value: 0 }, uOnFrac: { value: 0.9 },
   uShadowK: { value: 0.7 }, uFogCol: { value: new THREE.Color() }, uValley: { value: 0 }, uFogDepth: { value: 400 },
-  uCloudCol: { value: new THREE.Color(1, 1, 1) }, uCloudShade: { value: new THREE.Color(.7, .72, .78) }, uCloudAlpha: { value: 0.85 },
 };
-const CLOUD_GLSL = `
-uniform sampler2D uNoise; uniform vec2 uCloudOff; uniform float uCloudScale, uCover;
-float cloudN(vec2 xz, float shift){ return texture2D(uNoise, xz * uCloudScale + uCloudOff + shift).r; }
-float cloudA(float n){ float t = mix(0.78, 0.28, uCover); return smoothstep(t, t + 0.18, n); }`;
+// density of the cloud volume at a world point; also used (cheaply) for the shadows on the terrain
+const DENS_GLSL = `
+precision highp sampler3D;
+uniform sampler2D uNoise; uniform sampler3D uNoise3; uniform vec2 uCloudOff; uniform vec3 uWind;
+uniform float uCloudScale, uNScale, uY0, uY1, uCover;
+float coverAt(vec2 xz){ float w = texture2D(uNoise, xz * uCloudScale * 0.55 + uCloudOff * 0.4).r;
+  return clamp(uCover * 1.15 + (w - 0.5) * 0.8 * (1.0 - uCover), 0.0, 1.0); }
+float cloudDensity(vec3 p, bool detail){
+  float h = (p.y - uY0) / (uY1 - uY0);
+  if (h < 0.0 || h > 1.0) return 0.0;
+  float cov = coverAt(p.xz);
+  if (cov < 0.02) return 0.0;
+  vec3 q = p * uNScale + uWind;
+  float shape = smoothstep(0.0, 0.22, h) * smoothstep(1.0, 0.35 + 0.35 * cov, h);   // soft bases, rounded tops
+  float d = texture(uNoise3, q).r * shape;
+  d = (d - (1.0 - cov)) / max(cov, 0.08);
+  if (d <= 0.0) return 0.0;
+  if (detail) d -= (1.0 - texture(uNoise3, q * 3.3 + uWind * 1.7).r) * 0.6 * (1.0 - d);
+  return clamp(d * 1.7, 0.0, 1.0);
+}`;
 
 // terrain: cloud shadows on direct light, valley fog, warm lamps at night
-const lightsTex = await loader.loadAsync(BASE + "lights.jpg");
-lightsTex.colorSpace = THREE.SRGBColorSpace;
-mat.emissiveMap = lightsTex; mat.emissive = new THREE.Color(0xffb35c); mat.emissiveIntensity = 0;
+// lights.png: R = sqrt(lamp brightness), G = per-lamp phase, B = sqrt(steady town glow).
+// The phase must never be filtered (averaged phases switch at random and the town turns to static),
+// so each frame the switched lamps are baked at full resolution into lampRT, and only that gets mipmapped.
+const lightsTex = await loader.loadAsync(BASE + "lights.png");
+lightsTex.colorSpace = THREE.NoColorSpace;
+lightsTex.minFilter = lightsTex.magFilter = THREE.NearestFilter; lightsTex.generateMipmaps = false;
+const lampRT = new THREE.WebGLRenderTarget(lightsTex.image.width, lightsTex.image.height,
+  { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
+lampRT.texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+const lampScene = new THREE.Scene(), lampCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+lampScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  uniforms: { uSrc: { value: lightsTex }, uLampTime: U.uLampTime, uOnFrac: U.uOnFrac },
+  depthTest: false, depthWrite: false,
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  fragmentShader: `varying vec2 vUv; uniform sampler2D uSrc; uniform float uLampTime, uOnFrac;
+void main(){
+  vec4 s = texture2D(uSrc, vUv);
+  float ph = s.g;
+  // most lamps just hold: each has a rank, and it is lit while the hour's share of lit lamps
+  // is above that rank, so the town goes dark gradually through the night and nothing blinks
+  float rank = fract(ph * 17.3);
+  float on = 1.0 - smoothstep(uOnFrac - 0.04, uOnFrac, rank);
+  // about one lamp in ten is a "window": it goes on and off on its own every 6-20 minutes,
+  // fading up over ~2 s and down over ~4 s
+  if (fract(ph * 53.1) < 0.1) {
+    float rate = 1.0 / (360.0 + 840.0 * fract(ph * 31.7));
+    float cyc = fract(ph * 7.9 + uLampTime * rate);
+    on = smoothstep(0.0, 2.0 * rate, cyc) * (1.0 - smoothstep(uOnFrac, uOnFrac + 4.0 * rate, cyc));
+  }
+  float flick = 0.97 + 0.03 * sin(uLampTime * (0.7 + 1.3 * ph) + ph * 40.0);   // a slight gas-light breathing
+  float v = pow(s.r, 4.4) * on * flick + pow(s.b, 4.4) * 1.8 * (0.3 + 0.7 * uOnFrac);
+  gl_FragColor = vec4(sqrt(clamp(v, 0.0, 1.0)), 0.0, 0.0, 1.0);     // sqrt again: 8 bits, dark-heavy
+}`,
+})));
+function bakeLamps() {
+  renderer.setRenderTarget(lampRT); renderer.render(lampScene, lampCam); renderer.setRenderTarget(null);
+}
+mat.emissiveMap = lampRT.texture; mat.emissive = new THREE.Color(0xffb35c); mat.emissiveIntensity = 0;
 mat.onBeforeCompile = sh => {
   Object.assign(sh.uniforms, U);
   sh.vertexShader = sh.vertexShader
     .replace("#include <common>", "#include <common>\nvarying vec3 vWPos;")
     .replace("#include <fog_vertex>", "#include <fog_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;");
   sh.fragmentShader = sh.fragmentShader
-    .replace("#include <common>", `#include <common>\nvarying vec3 vWPos;${CLOUD_GLSL}
-uniform float uCloudH, uShadowK, uValley, uFogDepth; uniform vec3 uSunDir, uFogCol;`)
+    .replace("#include <common>", `#include <common>\nvarying vec3 vWPos;${DENS_GLSL}
+uniform float uShadowK, uValley, uFogDepth, uLampTime, uOnFrac; uniform vec3 uSunDir, uFogCol;`)
+    .replace("#include <emissivemap_fragment>", `#ifdef USE_EMISSIVEMAP
+{ float em = texture2D(emissiveMap, vEmissiveMapUv).r;      // lamps already switched, see bakeLamps
+  totalEmissiveRadiance *= em * em; }
+#endif`)
     .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
-{ vec3 q = vWPos + uSunDir * ((uCloudH - vWPos.y) / max(uSunDir.y, 0.08));
-  float cs = 1.0 - uShadowK * cloudA(cloudN(q.xz, 0.0));
+{ float od = 0.0;
+  for (int i = 0; i < 4; i++) {                       // a few samples through the deck along the sun ray
+    float y = mix(uY0, uY1, (float(i) + 0.5) / 4.0);
+    od += cloudDensity(vWPos + uSunDir * ((y - vWPos.y) / max(uSunDir.y, 0.08)), false);
+  }
+  float cs = 1.0 - uShadowK * (1.0 - exp(-od * 2.2));
   reflectedLight.directDiffuse *= cs; reflectedLight.directSpecular *= cs; }`)
     .replace("#include <fog_fragment>", `#include <fog_fragment>
 { float vf = uValley * (1.0 - smoothstep(0.0, uFogDepth, vWPos.y));
-  vf *= 0.55 + 0.9 * cloudN(vWPos.xz * 2.7, 0.37);
+  vf *= 0.55 + 0.9 * texture2D(uNoise, vWPos.xz * uCloudScale * 2.7 + uCloudOff + 0.37).r;
   gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogCol, clamp(vf, 0.0, 0.96)); }`);
 };
 
-// cloud deck: two drifting layers of the same noise, so the shadows match what you see
-const cloudMat = (shift, alphaK) => new THREE.ShaderMaterial({
-  uniforms: { ...U, uShift: { value: shift }, uAlphaK: { value: alphaK } },
-  transparent: true, depthWrite: false, side: THREE.DoubleSide,
-  vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-  fragmentShader: `varying vec3 vW; uniform vec3 uCloudCol, uCloudShade; uniform float uCloudAlpha, uShift, uAlphaK;${CLOUD_GLSL}
-void main(){ float n = cloudN(vW.xz, uShift); float a = cloudA(n);
-  float edge = smoothstep(0.0, 0.9, length(vW.xz) / ${(Math.max(W, D) * 1.6).toFixed(1)});
-  gl_FragColor = vec4(mix(uCloudShade, uCloudCol, smoothstep(0.35, 0.9, n)), a * uCloudAlpha * uAlphaK * (1.0 - edge));
-  #include <colorspace_fragment>
+// ---- volumetric clouds: ray-marched in a slab above the relief, rendered at half resolution
+const cloudScene = new THREE.Scene();
+const depthTerrain = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ colorWrite: false }));
+cloudScene.add(depthTerrain);                       // terrain depth only, so ridges hide clouds behind them
+const cloudBoxMat = new THREE.ShaderMaterial({
+  uniforms: {
+    ...U, uLights: { value: lampRT.texture }, uNight: { value: 0 }, uTime: { value: 0 },
+    uSteps: { value: lowGPU ? 32 : 60 }, uMapSize: { value: new THREE.Vector2(W, D) }, uRadius: { value: Math.max(W, D) * 1.5 },
+  },
+  transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending,
+  blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `varying vec3 vW;${DENS_GLSL}
+uniform vec3 uSunDir, uSunCol, uAmb; uniform float uSigma, uNight, uTime, uSteps, uRadius;
+uniform sampler2D uLights; uniform vec2 uMapSize;
+float hg(float c, float g){ float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }
+float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }   // interleaved gradient noise
+void main(){
+  vec3 ro = cameraPosition, rd = normalize(vW - ro);
+  float t0, t1;
+  if (abs(rd.y) < 1e-4) { if (ro.y < uY0 || ro.y > uY1) discard; t0 = 0.0; t1 = 30000.0; }
+  else { float ta = (uY0 - ro.y) / rd.y, tb = (uY1 - ro.y) / rd.y; t0 = max(min(ta, tb), 0.0); t1 = max(ta, tb); }
+  if (t1 <= t0) discard;
+  float ds = min((t1 - t0) / uSteps, 75.0);          // cap the step: grazing rays fade out rather than smear
+  t1 = min(t1, t0 + ds * uSteps);
+  float t = t0 + ds * ign(gl_FragCoord.xy);
+  float c = dot(rd, uSunDir);
+  float phase = 0.75 * hg(c, 0.55) + 0.25 * hg(c, -0.2);
+  vec3 col = vec3(0.0); float T = 1.0;
+  float lstep = (uY1 - uY0) * 0.11;
+  for (int i = 0; i < 64; i++) {
+    if (float(i) >= uSteps || T < 0.02) break;
+    vec3 p = ro + rd * t;
+    vec2 eb = abs(p.xz) / (uMapSize * 0.5);
+    float d = cloudDensity(p, true) * (1.0 - smoothstep(0.66, 0.9, max(eb.x, eb.y)));   // the diorama's own sky ends at its edges
+    if (d > 0.002) {
+      float od = 0.0;                                   // optical depth toward the light
+      for (int j = 0; j < 5; j++) od += cloudDensity(p + uSunDir * lstep * (float(j) + 0.5), false) * lstep;
+      od *= uSigma;
+      float beer = exp(-od) , powder = 1.0 - exp(-od * 2.0);
+      float hf = (p.y - uY0) / (uY1 - uY0);
+      vec3 L = uSunCol * beer * mix(1.0, powder, 0.5) * phase * 2.4 + uAmb * (0.25 + 0.75 * hf);
+      vec2 muv = p.xz / uMapSize + 0.5;                  // town lamps glow on the cloud bases at night
+      if (uNight > 0.01 && muv.x > 0.0 && muv.x < 1.0 && muv.y > 0.0 && muv.y < 1.0)
+        { float gl = textureLod(uLights, muv, 7.0).r; L += vec3(1.0, 0.7, 0.36) * gl * gl * uNight * 40.0 * (1.0 - hf) * (1.0 - hf); }
+      float tr = exp(-d * uSigma * ds);
+      col += T * L * (1.0 - tr);
+      T *= tr;
+    }
+    t += ds;
+  }
+  vec3 pe = ro + rd * t0;
+  float fade = exp(-t0 / 16000.0);
+  gl_FragColor = vec4(col * fade, (1.0 - T) * fade);
 }`,
 });
-const clouds = [cloudMat(0.0, 1.0), cloudMat(0.013, 0.55)].map((m, i) => {
-  const p = new THREE.Mesh(new THREE.PlaneGeometry(W * 3.4, D * 3.4), m);
-  p.rotation.x = -Math.PI / 2; p.renderOrder = 2 + i; scene.add(p); return p;
+const cloudBox = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), cloudBoxMat);
+cloudBox.renderOrder = 10; cloudBox.frustumCulled = false;
+cloudScene.add(cloudBox);
+const cloudRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: true });
+const compMat = new THREE.ShaderMaterial({
+  uniforms: { tClouds: { value: cloudRT.texture } },
+  transparent: true, depthTest: false, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending,
+  blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  fragmentShader: `varying vec2 vUv; uniform sampler2D tClouds;
+void main(){ vec4 s = texture2D(tClouds, vUv); float a = s.a;
+  gl_FragColor = vec4(s.rgb / max(a, 1e-4), 1.0);
+  #include <colorspace_fragment>
+  gl_FragColor = vec4(gl_FragColor.rgb * a, a); }`,
 });
+const compScene = new THREE.Scene(), compCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const compQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), compMat); compQuad.frustumCulled = false;
+compScene.add(compQuad);
+function sizeCloudRT() {
+  const s = renderer.getDrawingBufferSize(new THREE.Vector2());
+  cloudRT.setSize(Math.max(1, Math.round(s.x / 2)), Math.max(1, Math.round(s.y / 2)));
+}
+sizeCloudRT();
+addEventListener("resize", () => requestAnimationFrame(sizeCloudRT));
+function renderFrame() {
+  const box = cloudBox, p = camera.position;
+  const inside = Math.abs(p.x - box.position.x) < box.scale.x / 2 && Math.abs(p.z - box.position.z) < box.scale.z / 2
+    && p.y > U.uY0.value && p.y < U.uY1.value;
+  cloudBoxMat.side = inside ? THREE.BackSide : THREE.FrontSide;
+  const cloudsOn = U.uCover.value > 0.015;
+  if (mat.emissiveIntensity > 0) bakeLamps();
+  if (cloudsOn) {
+    renderer.setRenderTarget(cloudRT);
+    renderer.setClearColor(0x000000, 0); renderer.clear();
+    renderer.render(cloudScene, camera);
+    renderer.setRenderTarget(null);
+  }
+  renderer.render(roomScene, camera);
+  renderer.autoClear = false;
+  renderer.render(scene, camera);
+  if (cloudsOn) renderer.render(compScene, compCam);
+  renderer.autoClear = true;
+}
 
 // rain: streaks in a unit box that follows the orbit target and scales with distance
 const RAIN_N = 9000, rainPos = new Float32Array(RAIN_N * 6);
@@ -282,6 +737,10 @@ const rainGeo = new THREE.BufferGeometry();
 rainGeo.setAttribute("position", new THREE.BufferAttribute(rainPos, 3));
 const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xc2cad6, transparent: true, opacity: 0, depthWrite: false }));
 rain.frustumCulled = false; rain.renderOrder = 5; scene.add(rain);
+renderer.localClippingEnabled = true;
+const rainTop = new THREE.Plane(new THREE.Vector3(0, -1, 0), 2000);          // below the cloud base (set in atmoHeights)
+rain.material.clippingPlanes = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([a, b]) => new THREE.Plane(new THREE.Vector3(a, 0, b), (a ? W : D) / 2))
+  .concat([new THREE.Plane(new THREE.Vector3(0, 1, 0), -TABLE_Y), rainTop]);
 
 // shadows: one map over the whole model
 const big = renderer.capabilities.maxTextureSize >= 8192 && !matchMedia("(pointer: coarse)").matches;
@@ -293,9 +752,11 @@ sun.shadow.bias = -0.0006; sun.shadow.normalBias = 4;
 function atmoHeights() {
   if (!atmoReady) return;
   const top = (meta.hMax - meta.hMin) * exag;
-  U.uCloudH.value = top + 1100;
-  clouds[0].position.y = U.uCloudH.value; clouds[1].position.y = U.uCloudH.value + 260;
+  U.uY0.value = top + 450; U.uY1.value = top + 1700;
+  cloudBox.position.set(0, (U.uY0.value + U.uY1.value) / 2, 0);
+  cloudBox.scale.set(W, U.uY1.value - U.uY0.value, D);
   U.uFogDepth.value = 170 * exag;
+  rainTop.constant = U.uY0.value + 200;
 }
 
 // sun position (simple NOAA-style formula; good to a fraction of a degree, plenty here)
@@ -319,7 +780,7 @@ const WX = {
 };
 let wxName = "clear";
 const wx = { ...WX.clear };
-let hour = 15, date = new Date(), playing = false;
+let hour = 15, date = new Date(), playing = true;
 
 const C = (h) => new THREE.Color(h);
 const lerpC = (a, b, t) => a.clone().lerp(b, THREE.MathUtils.clamp(t, 0, 1));
@@ -354,32 +815,46 @@ function applyAtmosphere() {
   bg = lerpC(bg, PALETTE.bgDusk, dusk * 0.85 * (1 - oc));
   bg = lerpC(bg, lerpC(PALETTE.bgGreyNight, PALETTE.bgGrey, day), oc * 0.85);
   if (wx.rain > 0) bg.multiplyScalar(1 - 0.18 * wx.rain);
-  scene.background.copy(bg);
-  scene.fog.color.copy(bg); scene.fog.near = wx.fogNear; scene.fog.far = wx.fogFar;
+  skyColor.copy(bg);
+  roomLighting(day, oc);
+  // haze is measured from the orbit target, so the model doesn't grey out when you step back into the room
+  const camD = camera.position.distanceTo(controls.target) * 0.9;
+  scene.fog.color.copy(bg); scene.fog.near = camD + wx.fogNear * 0.5; scene.fog.far = camD + wx.fogFar;
   U.uFogCol.value.copy(lerpC(bg, C(0xffffff), 0.25 * day));
   U.uValley.value = wx.valley;
 
-  mat.emissiveIntensity = 1.6 * (1 - smooth(-7, 2, elD));          // lamps come on around sunset
+  mat.emissiveIntensity = 2.8 * (1 - smooth(-7, 2, elD));          // lamps come on around sunset
+  U.uOnFrac.value = onFraction(hour);
   U.uCover.value = wx.cover;
-  U.uCloudCol.value.copy(lerpC(lerpC(C(0x5b6680), C(0xffffff), day), C(0xffc8a0), dusk * 0.7 * (1 - oc))).lerp(C(0x9a9ea6), oc * 0.6 * day);
-  U.uCloudShade.value.copy(U.uCloudCol.value).multiplyScalar(0.62 + 0.15 * (1 - oc));
-  U.uCloudAlpha.value = 0.55 + 0.4 * oc;
+  U.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity * 0.85);
+  U.uAmb.value.copy(hemi.color).multiplyScalar(hemi.intensity * 0.42).lerp(new THREE.Color(0x9fb0c8).multiplyScalar(day * 0.6 + 0.08), 0.35);
+  U.uSigma.value = 0.028 + 0.012 * wx.rain;
+  cloudBoxMat.uniforms.uNight.value = mat.emissiveIntensity / 2.8;
   rain.material.opacity = 0.42 * wx.rain;
   rain.visible = wx.rain > 0.01;
 
   hourOut.textContent = fmtHour(hour);
 }
+// share of lamps lit: nearly all in the evening, fewer after midnight, a few towards dawn
+function onFraction(h) {
+  const k = [[0, .62], [1, .45], [3, .3], [5, .38], [7, .55], [12, .6], [17, .85], [19, .93], [22, .9], [24, .62]];
+  for (let i = 1; i < k.length; i++) if (h <= k[i][0]) { const [a, va] = k[i - 1], [b, vb] = k[i]; return va + (vb - va) * (h - a) / (b - a); }
+  return .62;
+}
 const fmtHour = h => { const m = Math.round(((h % 24) + 24) % 24 * 60); return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
 
 function atmoTick(dt) {
-  if (playing) { hour = (hour + dt * 1.1) % 24; hourIn.value = hour; }
+  if (playing) { hour = (hour + dt * 0.5) % 24; hourIn.value = hour; }     // a day in 48 s
   const target = WX[wxName], k = 1 - Math.exp(-dt * 1.8);
   for (const key in target) wx[key] += (target[key] - wx[key]) * k;
   U.uCloudOff.value.x += dt * 0.0016; U.uCloudOff.value.y += dt * 0.0007;   // wind from the west
+  U.uWind.value.x += dt * 0.0042; U.uWind.value.z += dt * 0.0016; U.uWind.value.y += dt * 0.0006;
+  cloudBoxMat.uniforms.uTime.value += dt;
+  U.uLampTime.value += dt * (playing ? 4 : 1);
   if (rain.visible) {
     const dist = camera.position.distanceTo(controls.target);
     rain.position.copy(controls.target);
-    rain.scale.setScalar(THREE.MathUtils.clamp(dist * 0.9, 500, 9000));
+    rain.scale.setScalar(THREE.MathUtils.clamp(dist * 0.9, 500, W));
     const p = rainGeo.attributes.position.array, fall = dt * 0.75;
     for (let i = 0; i < p.length; i += 6) {
       let y = p[i + 1] - fall;
@@ -421,7 +896,7 @@ nowBtn.addEventListener("click", async () => {
       : code >= 71 && code <= 86 ? "cloudy"
       : cc > 55 || code === 3 ? "cloudy" : "clear");
   } catch { /* keep the current weather */ }
-  nowBtn.textContent = "Сейчас";
+  nowBtn.textContent = t("now");
 });
 
 atmoReady = true;
@@ -459,10 +934,11 @@ function heightAt(wx, wz) {          // terrain elevation (m a.s.l.) at world xz
 
 // ---- camera presets (targets by real coordinates)
 const VIEWS = {
-  overview:   { target: [41.700, 44.812], from: [0, 7200, 6500] },
+  overview:   { target: [41.700, 44.812], from: [0, 4200, 3800] },
   old:        { target: [41.6905, 44.8075], from: [900, 1300, 1700] },
   mtatsminda: { target: [41.6935, 44.808], eye: [41.6925, 44.7880], lift: 380 },
   north:      { target: [41.705, 44.800], eye: [41.672, 44.835], lift: 900 },
+  library:    { target: [41.700, 44.808], from: [-9500, 6200, 11500] },
 };
 let tween = null;
 function goTo(name) {
@@ -483,25 +959,26 @@ document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click"
 // hash: view, weather and time in any order, e.g. #old,fog,t7.5
 const hashParts = location.hash.slice(1).split(",");
 goTo(hashParts.find(p => VIEWS[p]) || "overview");
-const hashWx = hashParts.find(p => WX[p]); if (hashWx) setWeather(hashWx, true);
-const hashT = hashParts.find(p => /^t\d+(\.\d+)?$/.test(p)); if (hashT) setHour(+hashT.slice(1) % 24);
+// by default: cloudy, the day running, the model turning; a time in the hash stops the clock
+setWeather(hashParts.find(p => WX[p]) || "cloudy", true);
+const hashT = hashParts.find(p => /^t\d+(\.\d+)?$/.test(p)); if (hashT) { setHour(+hashT.slice(1) % 24); setPlaying(false); }
 
 // ---- controls UI
 const exagIn = document.getElementById("exag"), exagOut = document.getElementById("exagOut");
 exagIn.addEventListener("input", () => {
   exag = +exagIn.value; exagOut.textContent = exag.toFixed(1);
-  applyHeights(); placeBase();
+  applyHeights();
 });
 const spinBtn = document.getElementById("spin");
+controls.autoRotate = true; controls.autoRotateSpeed = 0.6;
 spinBtn.addEventListener("click", () => {
   controls.autoRotate = !controls.autoRotate;
-  controls.autoRotateSpeed = 0.6;
   spinBtn.setAttribute("aria-pressed", controls.autoRotate);
 });
 const panel = document.getElementById("panel"), toggle = document.getElementById("toggle");
 toggle.addEventListener("click", () => {
   const c = panel.classList.toggle("collapsed");
-  toggle.textContent = c ? "развернуть" : "свернуть"; toggle.setAttribute("aria-expanded", !c);
+  toggle.textContent = t(c ? "expand" : "collapse"); toggle.setAttribute("aria-expanded", !c);
 });
 
 // ---- elevation probe
@@ -517,7 +994,7 @@ function runProbe() {
   if (!hit) { probe.hidden = true; return; }
   const px = (hit.point.x / W + 0.5) * meta.img[0], py = (hit.point.z / D + 0.5) * meta.img[1];
   const [lat, lon] = pxToLatLon(px, py);
-  probe.textContent = `${Math.round(heightAt(hit.point.x, hit.point.z))} м · ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+  probe.textContent = `${Math.round(heightAt(hit.point.x, hit.point.z))} ${t("m")} · ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
   probe.style.left = e.clientX + "px"; probe.style.top = e.clientY + "px"; probe.hidden = false;
 }
 
@@ -538,8 +1015,9 @@ renderer.setAnimationLoop(() => {
   }
   atmoTick(Math.min(dt, 0.1));
   controls.update();
+  constrainCamera();
   runProbe();
-  renderer.render(scene, camera);
+  renderFrame();
 });
 </script>
 </body>

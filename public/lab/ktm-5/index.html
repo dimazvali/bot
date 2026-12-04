@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>КТМ-5 в разобранном виде — трамвай 71-605</title>
+<meta name="description" content="Интерактивная взрыв-схема трамвая 71-605 (КТМ-5М3) по заводскому техническому описанию 1986 года: кузов, тележки, тяговые двигатели, карданы, редукторы, тормоза, токоприёмник.">
+<meta property="og:title" content="КТМ-5 в разобранном виде">
+<meta property="og:description" content="Трамвай 71-605 по заводским чертежам: разберите вагон до колёсных пар.">
+<meta property="og:type" content="website">
+<!-- public/ is also served on other vhosts (e.g. it.dimazvali.com), so pin the canonical address -->
+<link rel="canonical" href="https://dimazvali.com/lab/ktm-5/">
+<meta property="og:url" content="https://dimazvali.com/lab/ktm-5/">
+<meta property="og:image" content="https://dimazvali.com/lab/thumbs/ktm-5.webp">
+<link rel="icon" type="image/x-icon" href="/images/dimazvali/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Lora:ital,wght@0,400;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LDMN4XFB42"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LDMN4XFB42');
+</script>
+<style>
+:root{--paper:#f4f1ea;--ink:#15120f;--muted:#56514a;--faint:#9a948b;--rule:#d8d3c8}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#e9e3d6;color:var(--ink);font-family:'JetBrains Mono',monospace}
+a{color:inherit}
+#scene{position:fixed;inset:0;display:block;touch-action:none}
+.panel{position:fixed;background:rgba(244,241,234,.93);border:1px solid var(--ink);backdrop-filter:blur(4px)}
+#ctl{left:20px;top:20px;width:330px;padding:16px 18px 14px}
+.crumb{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.08em;color:var(--muted)}
+.crumb a{text-decoration:none}
+h1{margin:10px 0 2px;font-family:Oswald,sans-serif;font-weight:700;font-size:40px;line-height:.95;text-transform:uppercase}
+.sub{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.lede{margin:10px 0 10px;font-family:Lora,serif;font-size:15px;line-height:1.45;color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.06em;margin-top:8px}
+.row label{min-width:96px;color:var(--muted)}
+.row input[type=range]{flex:1;accent-color:var(--ink)}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;font-size:11px;letter-spacing:.06em;background:transparent;border:1px solid var(--ink);padding:5px 8px;cursor:pointer;color:var(--ink)}
+button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.hint{margin-top:10px;font-size:10px;color:var(--faint);line-height:1.5}
+#side{right:20px;top:20px;bottom:44px;width:330px;display:flex;flex-direction:column}
+#info{padding:16px 18px 14px;border-bottom:1px solid var(--ink)}
+#info .k{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+#info h2{margin:6px 0 4px;font-family:Oswald,sans-serif;font-weight:700;font-size:24px;line-height:1.02;text-transform:uppercase}
+#info .code{font-size:11px;color:var(--muted)}
+#info p{margin:8px 0 0;font-family:Lora,serif;font-size:14px;line-height:1.48}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0 0;font-size:11px}
+#info dt{color:var(--muted)}
+#info dd{margin:0;text-align:right}
+#info .src{margin-top:10px;font-size:10px;color:var(--faint)}
+#info .close{float:right;border:none;padding:0 2px;font-size:16px;line-height:1}
+#parts{overflow:auto;flex:1;padding:6px 0 10px}
+#parts h3{margin:12px 18px 4px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-weight:400}
+#parts button{display:flex;width:100%;justify-content:space-between;border:none;padding:4px 18px;text-align:left;font-size:12px;letter-spacing:.02em}
+#parts button span{color:var(--faint)}
+#parts button:hover span,#parts button[aria-pressed=true] span{color:var(--paper)}
+#tip{position:fixed;pointer-events:none;font-size:11px;background:var(--ink);color:var(--paper);padding:4px 7px;white-space:nowrap;transform:translate(14px,14px)}
+#credit{position:fixed;right:20px;bottom:10px;font-size:10px;color:var(--muted);background:rgba(244,241,234,.85);padding:4px 8px;max-width:min(760px,70vw);text-align:right;line-height:1.45}
+#loading{position:fixed;inset:0;display:grid;place-items:center;font-family:Oswald,sans-serif;font-size:20px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);pointer-events:none}
+.toggle{display:none}
+[hidden]{display:none!important}
+@media (max-width:900px){
+  #side{top:auto;left:10px;right:10px;bottom:10px;width:auto;max-height:40vh}
+  #side:not(.sel) #info p,#side:not(.sel) #info dl,#side:not(.sel) #info .src{display:none}
+  #info{overflow:auto}
+  #parts{display:none}
+  #side.open #parts{display:block}
+  #credit{display:none}
+  .toggle{display:inline}
+}
+@media (max-width:640px){
+  #ctl{left:10px;right:10px;top:10px;width:auto;padding:12px 14px}
+  h1{font-size:28px}
+  .lede,.hint{display:none}
+  #ctl.collapsed .body{display:none}
+}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="loading">Собираем вагон…</div>
+
+<div class="panel" id="ctl">
+  <div class="crumb"><a href="/lab/">← лаборатория</a><button class="toggle" id="ctlToggle" aria-label="Свернуть">—</button></div>
+  <h1>КТМ-5</h1>
+  <div class="sub">трамвай 71-605 в разобранном виде</div>
+  <div class="body">
+    <p class="lede">Усть-катавский вагон, который ходил по&nbsp;Тбилиси с&nbsp;1986 года. Модель построена по&nbsp;заводскому «Техническому описанию»: размеры кузова, тележки, колёс, двигателей и&nbsp;токоприёмника взяты с&nbsp;чертежей.</p>
+    <div class="row"><label for="ex">Разборка</label><input id="ex" type="range" min="0" max="1" step="0.001" value="0"></div>
+    <div class="row"><label for="pt">Токоприёмник</label><input id="pt" type="range" min="0" max="1" step="0.001" value="0.5"></div>
+    <div class="btns">
+      <button id="bAsm">Собрать</button>
+      <button id="bDis">Разобрать</button>
+      <button id="bDraw" aria-pressed="false">Чертёж</button>
+      <button id="bShell" aria-pressed="false">Без кузова</button>
+      <button id="bBogie">Тележка крупно</button>
+      <button id="bHome">Общий вид</button>
+    </div>
+    <div class="hint">Наведите на деталь — название, нажмите — описание из&nbsp;руководства. Вращать — мышью или пальцем, Esc — снять выбор.</div>
+  </div>
+</div>
+
+<div class="panel" id="side">
+  <div id="info"></div>
+  <div id="parts"></div>
+</div>
+
+<div id="tip" hidden></div>
+<div id="credit">Источник: «Вагон трамвайный модели 71-605. Техническое описание и&nbsp;инструкция по&nbsp;эксплуатации», Челябинск, 1986 — <a href="https://vagons.ttransport.ru/books.php?subj1=1&amp;subj2=2" target="_blank" rel="noopener">скан на vagons.ttransport.ru</a>. Модель упрощённая: основные габариты — по&nbsp;чертежам, мелкие детали и&nbsp;размещение подвагонного оборудования — приблизительно.</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+/* ---------- parts catalogue (texts follow the 1986 manual) ---------- */
+const PARTS = {};
+const GROUPS = ["Кузов", "Салон и кабина", "Тележка", "Электрооборудование", "Токоприёмник"];
+function def(key, grp, name, o = {}) { PARTS[key] = { key, grp, name, meshes: [], ...o }; }
+
+def("roof", "Кузов", "Крыша", { code: "605.08.00.000", qty: 1, src: "стр. 5",
+  text: "Обшивка крыши — стеклопластик, под ней утеплитель из пенопласта ПСБ-С и окрашенная древесно-волокнистая плита. На крыше стоит основание токоприёмника." });
+def("sideL", "Кузов", "Боковина левая", { code: "каркас 605.02.00.000", qty: 1, src: "стр. 5",
+  text: "Каркас кузова — сварные конструкции из стальных замкнутых коробчатых, швеллерообразных и уголковых профилей толщиной 2–3 мм. Снаружи — гофрированные стальные листы толщиной 0,8 мм на заклёпках и винтах. В нижней части боковин — четыре вентиляционные установки с электродвигателями." });
+def("sideR", "Кузов", "Боковина правая", { code: "каркас 605.02.00.000", qty: 1, src: "стр. 3–5",
+  text: "Дверная сторона: три проёма. Ширина задней и средней дверей в свету — 1305 мм, передняя уже. Окна с форточками, над ними — естественная вентиляция салона." });
+def("doors", "Кузов", "Двери", { code: "605.11.00.000", qty: 3, src: "стр. 6–8, рис. 3–4",
+  text: "Складывающиеся створки с электроприводом через дверной редуктор, управляются из кабины. Двери заблокированы, пока вагон едет; при открытой двери пуск невозможен." });
+def("front", "Кузов", "Лобовая часть", { code: "каркас 605.02.00.000", qty: 1, src: "стр. 5",
+  text: "Лобовой лист — стеклопластик. Большое лобовое стекло и маршрутный указатель над ним. Через воздухозаборник в лобовой части воздух идёт в кабину водителя или в салон." });
+def("rear", "Кузов", "Задняя стенка", { code: "каркас 605.02.00.000", qty: 1, src: "стр. 5",
+  text: "Задний лист из стеклопластика, широкое заднее окно, фонари поворота и стоп-сигнала." });
+def("frame", "Кузов", "Рама кузова", { code: "605.01.00.000", qty: 1, src: "стр. 5",
+  text: "Цельносварная рама из стальных профилей. В средней части вварены две поперечные шкворневые балки коробчатого сечения с пятниковыми опорами: через них кузов опирается на тележки, и те поворачиваются под ним до 15° в кривой." });
+def("floor", "Кузов", "Пол и подножки", { code: "605.41.00.000", qty: 1, src: "стр. 4–5",
+  text: "Пол из фанерных плит, покрытых резиновым ковриком. Нижняя ступенька — в 360 мм над головкой рельса." });
+def("coupler", "Кузов", "Автосцепка", { code: "605.74.00.000", qty: 2, src: "стр. 8–9, рис. 7",
+  text: "Вагоны работают по одному или поездом из двух по системе многих единиц: вторым вагоном управляют из кабины первого. Сцепка соединяет и механику, и цепи управления." });
+
+def("seats", "Салон и кабина", "Сиденья", { qty: 35, src: "стр. 3–5, рис. 1",
+  text: "Одноместные мягкие сиденья: одиночный ряд по левому борту и сдвоенные по правому. Под сиденьями — электропечи отопления салона.",
+  specs: [["сидячих мест", "35"], ["стоячих, 5 чел./м²", "88"], ["максимум, 10 чел./м²", "211"], ["проход между диванами", "935 мм"], ["высота салона в проходе", "2184 мм"]] });
+def("rails", "Салон и кабина", "Поручни и светильники", { src: "стр. 5, 41",
+  text: "Поручни и ограждения по всему салону. Освещение — 12 светильников в два ряда на потолке, 36 ламп накаливания по 60 Вт на 120 В." });
+def("cab", "Салон и кабина", "Кабина водителя", { src: "стр. 5",
+  text: "Кабина отделена от салона перегородкой из двух съёмных панелей и раздвижной двери; в двери — окно для продажи абонементных талонов. В кабине — пульт управления, аппараты сигнализации и освещения, сиденье водителя, огнетушитель и калориферное отопление." });
+
+def("bolster", "Тележка", "Шкворневая балка тележки", { qty: 2, src: "стр. 11, рис. 12",
+  text: "Балка зажата между двумя резиновыми буферами: они передают тяговое и тормозное усилие и ограничивают боковые перемещения. Пятник-шкворень даёт тележке поворачиваться до 15°." });
+def("springs", "Тележка", "Центральное подрессоривание", { qty: 4, src: "стр. 11, рис. 12",
+  text: "Под каждым концом шкворневой балки — комплект из наружной и внутренней пружин и шести резиновых колец. Сначала работают пружины вместе с резиной, а когда витки сожмутся до соприкосновения — одни резиновые кольца." });
+def("beams", "Тележка", "Продольные балки", { qty: 4, src: "стр. 10–11, рис. 9",
+  text: "Рама тележки внутренняя: продольные балки опираются на буксовые подшипники, стоящие внутри колёс. Нагрузка от кузова идёт через шкворневую балку и пружины на балки, а с них через буксы на оси.",
+  specs: [["масса тележки", "4700 кг"], ["база тележки", "1940 мм"], ["габарит", "2835 × 1474 мм"], ["угол поворота", "15°"]] });
+def("motorBeam", "Тележка", "Балки подвески двигателей", { qty: 4, src: "стр. 12, рис. 15",
+  text: "Сварнолитая балка, к которой двигатель крепится четырьмя болтами. Одним концом опирается на резиновые амортизаторы, другим — на комплект пружин: так гасятся колебания в обеих плоскостях." });
+def("motors", "Тележка", "Тяговый двигатель ДК-259Г3", { code: "1ТД.554.122-6", qty: 4, src: "стр. 29, рис. 36",
+  text: "Четырёхполюсная машина постоянного тока. Двигатели стоят вдоль тележки, разнесены к бортам и смотрят в разные стороны: каждый крутит свою ось.",
+  specs: [["мощность", "45 кВт"], ["на вагон", "4 × 45 = 180 кВт"], ["масса", "450 кг"], ["макс. обороты", "4050 об/мин"], ["длина корпуса", "746 мм"]] });
+def("cardan", "Тележка", "Карданный вал с муфтой", { code: "605.09.65.000", qty: 4, src: "стр. 12, рис. 16",
+  text: "Укороченный карданный вал от грузовика МАЗ-500, крестовины на игольчатых подшипниках, длина 616 мм. Одним концом крепится к фланцу тормозного барабана, другим — к упругой муфте на валу двигателя. Балансируется динамически." });
+def("reductor", "Тележка", "Редуктор", { code: "в колёсной паре 605.09.01.000-02", qty: 4, src: "стр. 10–11, рис. 10, 13",
+  text: "Одноступенчатый конический редуктор с зацеплением Новикова сидит прямо на оси, на двух сферических и двух радиальных подшипниках. От проворота корпус держит реактивная тяга с резинометаллическими амортизаторами.",
+  specs: [["передаточное число", "7,143"], ["масло", "МС-20 / МС-14, 7 кг"], ["зазор до рельса", "105 мм"]] });
+def("axle", "Тележка", "Ось с буксами", { code: "колёсная пара 605.09.01.000-02", qty: 4, src: "стр. 10, рис. 10",
+  text: "Ось с напрессованными колёсами и зубчатым колесом редуктора. Буксовые подшипники стоят внутри колёс — на них лежат продольные балки тележки. У каждой оси — заземляющее устройство со щётками." });
+def("wheels", "Тележка", "Колесо подрезиненное", { qty: 8, src: "стр. 11, рис. 11",
+  text: "Бандаж, ступица с центром, два резиновых амортизатора и нажимной диск. Бандаж сажают на центр в горячем состоянии с натягом 0,6–0,8 мм. Колесо перебирают, не снимая с оси.",
+  specs: [["диаметр по кругу катания", "710 мм"], ["колея", "1524 мм"], ["натяг на оси", "0,09–0,13 мм"]] });
+def("drum", "Тележка", "Барабанно-колодочный тормоз", { qty: 4, src: "стр. 13–15, рис. 19",
+  text: "Барабан сидит на конусе шестерни редуктора, колодки — снаружи. Служебное торможение электродинамическое, двигателями; барабанный тормоз дотормаживает до полной остановки и держит вагон на стоянке." });
+def("brakeAct", "Тележка", "Пружинно-электромагнитный привод тормоза", { code: "605.15.00.000-01", qty: 4, src: "стр. 15–16",
+  text: "Колодки прижимает пружина, а отводит электромагнит. Если питание пропадёт, тормоз сработает сам. На ранних вагонах был ещё и ручной привод — его сняли начиная с заводского № 6712." });
+def("railBrake", "Тележка", "Рельсовый тормоз ТРМ-5Г", { code: "3ТД.827.001-4", qty: 4, src: "стр. 4, 17, рис. 24",
+  text: "Электромагнитный башмак висит в 10 мм над рельсом и при экстренном торможении притягивается к нему, тормозя трением прямо о рельс. Тормозной путь с 40 км/ч при экстренном торможении — не больше 30 м, при служебном — 65 м." });
+def("buffer", "Тележка", "Буферы тележки", { qty: 8, src: "рис. 9",
+  text: "Резиновые буферы на концах продольных балок." });
+
+def("battery", "Электрооборудование", "Аккумуляторная батарея", { code: "8 × 5НК-125Т", qty: 1, src: "стр. 41",
+  text: "Восемь батарей, по четыре последовательно в двух параллельных группах. Питают цепи управления, аварийное освещение, фары, двери, электромагниты тормозов, вентиляторы и звонок.",
+  specs: [["напряжение", "24 В"]] });
+def("controller", "Электрооборудование", "Реостатный контроллер ЭКГ-33Б", { qty: 1, src: "стр. 37, рис. 26",
+  text: "Групповой реостатный контроллер: кулачковые элементы, вращаемые серводвигателем, выводят пусковые и тормозные сопротивления. Отсюда полуавтоматический плавный пуск и электродинамическое торможение." });
+def("resStart", "Электрооборудование", "Ящик пуско-тормозного сопротивления", { code: "КФ-38В", qty: 1, src: "рис. 26",
+  text: "Сопротивления, через которые двигатели разгоняются, а при торможении гасят энергию, работая генераторами." });
+def("resBrake", "Электрооборудование", "Ящик тормозного сопротивления", { code: "КФ-38Б", qty: 1, src: "рис. 26",
+  text: "Дополнительные тормозные сопротивления электродинамического тормоза." });
+def("mg", "Электрооборудование", "Мотор-генератор", { code: "ДК-661А + Г-731А", qty: 1, src: "стр. 39",
+  text: "Двигатель ДК-661А крутит генератор Г-731А, который подзаряжает батарею и питает низковольтные цепи. Напряжение держит реле-регулятор РРТ-32." });
+def("panels", "Электрооборудование", "Панели с контакторами", { code: "ТП-128В, ТП-103Е, ТП-89И, ТП-102Г", qty: 4, src: "стр. 19, 35–36",
+  text: "Контакторы силовой цепи, реле ускорения и торможения, предохранители и автоматические выключатели." });
+def("sandbox", "Электрооборудование", "Песочницы", { code: "605.13.00.000", qty: 2, src: "стр. 18",
+  text: "Бункеры с песком и электромагнитным приводом: при экстренном торможении и буксовании песок по рукаву сыплется под колёса." });
+
+def("pantBase", "Токоприёмник", "Основание токоприёмника", { qty: 1, src: "стр. 41",
+  text: "Два продольных и два поперечных швеллера на изоляторах. На двух валах — кронштейны пружин, которые создают нажатие на провод." });
+def("pantFrame", "Токоприёмник", "Подвижные рамы", { qty: 1, src: "стр. 41, рис. 50",
+  text: "Две нижние рамы — труба-вал с приваренной трубой переменного сечения; две верхние — из тонкостенных труб с диагоналями. Токоприёмник держит контакт при скорости до 100 км/ч. Опускают его вручную верёвкой из кабины, в опущенном положении держит крюк.",
+  specs: [["макс. рабочая высота", "2215 мм над основанием"], ["нажатие на провод", "4,9–7,2 кгс"], ["напряжение сети", "550 В ="]] });
+def("pantPan", "Токоприёмник", "Полоз", { qty: 1, src: "стр. 41",
+  text: "Контактный узел: две алюминиевые вставки в башмаках на вертикальных трубчатых стойках, которые держат полоз в рабочем положении." });
+
+const OVERVIEW = {
+  k: "трамвайный вагон", title: "71-605 (КТМ-5М3)",
+  code: "Усть-Катавский вагоностроительный завод",
+  text: "Четырёхосный вагон из трёх основных частей: кузова, двух тележек и электрооборудования. Ток 550 В идёт с провода через токоприёмник на четыре тяговых двигателя, а с них через карданы и конические редукторы — на колёсные пары. В Тбилиси вагоны 71-605 работали с 1986 года.",
+  specs: [["длина по кузову", "15 094 мм"], ["ширина", "2568 мм"], ["высота", "3128 мм"], ["база вагона", "7500 мм"], ["масса тары", "18,65 т"], ["мощность", "4 × 45 кВт"], ["скорость", "62 км/ч"], ["мест", "35 + 88 стоя"], ["мин. радиус кривой", "20 м"]],
+  src: "стр. 3–4, рис. 1"
+};
+
+/* ---------- renderer / scene ---------- */
+const canvas = document.getElementById("scene");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe9e3d6);
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 300);
+const HOME_T = new THREE.Vector3(1.8, 2.3, 0);
+const HOME_DIR = new THREE.Vector3(0.36, 0.34, 0.87).normalize();
+// far enough for the exploded car (~19 m long) to fit between the side panels
+const homeDist = () => Math.min(120, 34 * Math.max(1, 1.75 / camera.aspect));
+camera.position.copy(HOME_T).addScaledVector(HOME_DIR, 31);
+const controls = new OrbitControls(camera, canvas);
+controls.target.copy(HOME_T);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 2.5;
+controls.maxDistance = 70;
+
+scene.add(new THREE.HemisphereLight(0xfffaf0, 0x8a8070, 1.15));
+const sun = new THREE.DirectionalLight(0xffffff, 1.7);
+sun.position.set(9, 18, 12);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 12, bottom: -12, near: 1, far: 60 });
+sun.shadow.bias = -0.0004;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xfff4e0, 0.45);
+fill.position.set(-10, 6, -8);
+scene.add(fill);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), new THREE.ShadowMaterial({ opacity: 0.16 }));
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.3;
+ground.receiveShadow = true;
+scene.add(ground);
+
+/* ---------- helpers ---------- */
+const INK = 0x15120f;
+const PAL = { cream: 0xece2c6, red: 0xb0352b, roof: 0xcfcabd, steel: 0x4c5055, steel2: 0x7b8085, rubber: 0x2a2725, glass: 0x8fa7ab,
+  motor: 0x4a5648, seat: 0x8b5a3c, floor: 0x625e57, box: 0x56616b, insul: 0x9a6a44, alu: 0xc9c6bf, light: 0xf2e7b8 };
+const PAPER = new THREE.Color(0xf8f5ee);
+const UP = new THREE.Vector3(0, 1, 0);
+const CL = 15.094, X0 = CL / 2;          // body length, centre offset (x is measured from the rear end)
+const X = xr => xr - X0;
+const FY = 1.10;                          // floor top above rail head
+let CUR = null;
+const pickables = [];
+
+function material(color) {
+  const glass = color === "glass";
+  const m = new THREE.MeshStandardMaterial({ color: PAL[color], roughness: glass ? 0.2 : 0.78,
+    metalness: color.startsWith("steel") || color === "motor" || color === "alu" ? 0.3 : 0.04,
+    side: THREE.DoubleSide, transparent: true, opacity: glass ? 0.35 : 1, depthWrite: !glass });
+  m.userData = { color: new THREE.Color(PAL[color]), opacity: m.opacity, glass };
+  return m;
+}
+function M(geom, color, parent, o = {}) {
+  const m = new THREE.Mesh(geom, material(color));
+  m.castShadow = o.shadow !== false && color !== "glass";
+  m.receiveShadow = true;
+  m.userData.lines = [];
+  if (o.edges !== false) {
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(geom, o.threshold || 24),
+      new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.55 }));
+    e.raycast = () => {};
+    m.add(e); m.userData.lines.push(e);
+  }
+  m.userData.part = CUR;
+  PARTS[CUR].meshes.push(m);
+  pickables.push(m);
+  parent.add(m);
+  return m;
+}
+function bx(x0, x1, y0, y1, z0, z1, color, parent) {
+  const m = M(new THREE.BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)), color, parent);
+  m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  return m;
+}
+function cyl(axis, r, a0, a1, p, q, color, parent, seg = 28) {
+  const g = new THREE.CylinderGeometry(r, r, Math.abs(a1 - a0), seg);
+  const c = (a0 + a1) / 2;
+  if (axis === "x") g.rotateZ(Math.PI / 2);
+  if (axis === "z") g.rotateX(Math.PI / 2);
+  const m = M(g, color, parent, { threshold: 30 });
+  if (axis === "x") m.position.set(c, p, q);
+  if (axis === "y") m.position.set(p, c, q);
+  if (axis === "z") m.position.set(p, q, c);
+  return m;
+}
+function rod(color, parent, r) {
+  const g = new THREE.CylinderGeometry(r, r, 1, 12);
+  g.translate(0, 0.5, 0);
+  return M(g, color, parent, { threshold: 40 });
+}
+const _d = new THREE.Vector3();
+function setRod(m, a, b) {
+  _d.subVectors(b, a);
+  const L = _d.length();
+  m.position.copy(a);
+  m.quaternion.setFromUnitVectors(UP, _d.normalize());
+  m.scale.set(1, Math.max(L, 1e-4), 1);
+}
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+/* explode nodes: position = base + dir * eased(stage) */
+const NODES = [];
+function node(parent, base, dir = [0, 0, 0], stage = 0.5) {
+  const g = new THREE.Group();
+  g.userData = { base: V(...base), dir: V(...dir), stage };
+  g.position.copy(g.userData.base);
+  parent.add(g);
+  NODES.push(g);
+  return g;
+}
+function applyExplode(e) {
+  for (const g of NODES) {
+    let t = (e - g.userData.stage * 0.45) / 0.55;
+    t = Math.min(1, Math.max(0, t));
+    t = t * t * (3 - 2 * t);
+    g.position.copy(g.userData.base).addScaledVector(g.userData.dir, t);
+  }
+}
+
+/* a vertical wall between two plan points (xr, z), with rectangular holes [s0, s1, y0, y1] glazed */
+function holder(a, b, parent) {
+  const h = new THREE.Group();
+  h.position.set(X(a[0]), 0, a[1]);
+  h.rotation.y = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
+  parent.add(h);
+  return h;
+}
+function wall(a, b, y0, y1, holes, color, parent, o = {}) {
+  const t = o.t || 0.05;
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const sh = new THREE.Shape();
+  sh.moveTo(0, y0); sh.lineTo(L, y0); sh.lineTo(L, y1); sh.lineTo(0, y1); sh.closePath();
+  for (const [s0, s1, h0, h1] of holes) {
+    const p = new THREE.Path();
+    p.moveTo(s0, h0); p.lineTo(s0, h1); p.lineTo(s1, h1); p.lineTo(s1, h0); p.closePath();
+    sh.holes.push(p);
+  }
+  const g = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false });
+  g.translate(0, 0, -t / 2);
+  const h = holder(a, b, parent);
+  const m = M(g, color, h);
+  for (const [s0, s1, h0, h1] of holes) {
+    const gm = M(new THREE.PlaneGeometry(s1 - s0, h1 - h0), "glass", h, { edges: false, shadow: false });
+    gm.position.set((s0 + s1) / 2, (h0 + h1) / 2, 0);
+  }
+  if (o.ribs) {                                   // corrugated lower sheathing
+    const pts = [];
+    for (let y = y0 + 0.1; y < y1 - 0.06; y += 0.075)
+      for (const z of [t / 2 + 0.003, -t / 2 - 0.003]) pts.push(0.03, y, z, L - 0.03, y, z);
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+    const l = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.22 }));
+    l.raycast = () => {};
+    l.userData.base = 0.22;
+    m.add(l); m.userData.lines.push(l);
+  }
+  return h;
+}
+
+/* ---------- track (context, not pickable) ---------- */
+{
+  const mRail = new THREE.MeshStandardMaterial({ color: 0x6e6a64, roughness: 0.5, metalness: 0.5 });
+  const mSl = new THREE.MeshStandardMaterial({ color: 0x8b7a62, roughness: 1 });
+  for (const z of [-0.798, 0.798]) {
+    const r = new THREE.Mesh(new THREE.BoxGeometry(30, 0.15, 0.07), mRail);
+    r.position.set(0, -0.075, z); r.receiveShadow = true; scene.add(r);
+  }
+  const sg = new THREE.BoxGeometry(0.25, 0.14, 2.6);
+  for (let x = -14.7; x <= 14.7; x += 0.6) {
+    const s = new THREE.Mesh(sg, mSl);
+    s.position.set(x, -0.22, 0); s.receiveShadow = true; scene.add(s);
+  }
+}
+
+/* ---------- body ---------- */
+const root = new THREE.Group();
+scene.add(root);
+const body = node(root, [0, 0, 0], [0, 2.1, 0], 0);
+
+const W = 1.284, WE = 0.9;                      // half widths: full, at the ends
+const RT = 0.70, FT = 13.95;                    // taper starts (rear, front)
+const YB = 0.70, YS = 1.74, YT = 3.0;           // skirt bottom, sill split, wall top
+const halfW = xr => xr < RT ? WE + (W - WE) * xr / RT : xr > FT ? W - (W - WE) * (xr - FT) / (CL - FT) : W;
+// window slots along the side (from the general-arrangement drawing)
+const SLOTS = [[0.75, 2.12], [2.16, 3.57], [3.69, 5.10], [5.17, 6.58], [6.63, 8.04], [8.16, 9.57], [9.62, 11.03], [11.10, 12.51], [12.62, 13.90]];
+const WIN = [1.80, 2.88];
+const DOORS = [[0.71, 2.12, 4], [6.63, 8.04, 4], [12.62, 13.92, 2]];
+
+// left side: no doors
+CUR = "sideL";
+{
+  const n = node(body, [0, 0, 0], [0, 0, -1.6], 0.4);
+  const a = [RT, -W], b = [FT, -W];
+  wall(a, b, YB, YS, [], "red", n, { ribs: true });
+  wall(a, b, YS, YT, SLOTS.map(([s0, s1]) => [s0 - RT + 0.05, s1 - RT - 0.05, WIN[0], WIN[1]]), "cream", n);
+}
+// right side: door side, two pieces between the doorways
+CUR = "sideR";
+{
+  const n = node(body, [0, 0, 0], [0, 0, 1.6], 0.4);
+  for (const [x0, x1, wins] of [[2.12, 6.63, [1, 2, 3]], [8.04, 12.62, [5, 6, 7]]]) {
+    const a = [x0, W], b = [x1, W];
+    wall(a, b, YB, YS, [], "red", n, { ribs: true });
+    wall(a, b, YS, YT, wins.map(i => [SLOTS[i][0] - x0 + 0.05, SLOTS[i][1] - x0 - 0.05, WIN[0], WIN[1]]), "cream", n);
+  }
+  // headers over the doorways
+  for (const [d0, d1] of DOORS) bx(X(d0), X(d1), 2.98, YT, W - 0.025, W + 0.025, "cream", n);
+}
+// doors
+CUR = "doors";
+{
+  const n = node(body, [0, 0, 0], [0, 0, 2.6], 0.55);
+  for (const [d0, d1, leaves] of DOORS) {
+    const w = (d1 - d0) / leaves;
+    for (let i = 0; i < leaves; i++) {
+      const x0 = X(d0 + i * w) + 0.006, x1 = X(d0 + (i + 1) * w) - 0.006;
+      bx(x0, x1, 0.42, 1.40, W - 0.02, W + 0.02, "red", n);
+      bx(x0, x1, 1.40, 2.97, W - 0.02, W + 0.02, "red", n);
+      const gl = M(new THREE.PlaneGeometry(x1 - x0 - 0.1, 1.35), "glass", n, { edges: false, shadow: false });
+      gl.position.set((x0 + x1) / 2, 2.16, W + 0.025);
+    }
+  }
+}
+// rear wall with tapered corners
+CUR = "rear";
+{
+  const n = node(body, [0, 0, 0], [-1.7, 0, 0], 0.4);
+  for (const s of [-1, 1]) {
+    const a = s < 0 ? [RT, -W] : [0, WE], b = s < 0 ? [0, -WE] : [RT, W];
+    const L = Math.hypot(RT, W - WE);
+    wall(a, b, YB, YS, [], "red", n);
+    wall(a, b, YS, YT, [[0.1, L - 0.1, 1.85, 2.80]], "cream", n);
+  }
+  wall([0, -WE], [0, WE], YB, YS, [], "red", n);
+  wall([0, -WE], [0, WE], YS, YT, [[0.18, 1.62, 1.85, 2.80]], "cream", n);
+  for (const z of [-0.62, 0.62]) bx(X(-0.03), X(0.0), 1.15, 1.32, z - 0.09, z + 0.09, "light", n);
+}
+// front: cab shell with windscreen
+CUR = "front";
+{
+  const n = node(body, [0, 0, 0], [1.8, 0, 0], 0.4);
+  const L = Math.hypot(CL - FT, W - WE);
+  for (const s of [-1, 1]) {
+    const a = s > 0 ? [FT, W] : [CL, -WE], b = s > 0 ? [CL, WE] : [FT, -W];
+    wall(a, b, YB, YS, [], "red", n);
+    wall(a, b, YS, YT, [[0.14, L - 0.12, 1.80, 2.85]], "cream", n);
+  }
+  wall([CL, WE], [CL, -WE], 0.55, YS, [], "red", n);
+  wall([CL, WE], [CL, -WE], YS, YT, [[0.10, 1.70, 1.78, 2.70], [0.45, 1.35, 2.76, 2.94]], "cream", n);
+  for (const z of [-0.62, 0.62]) {
+    const h = cyl("x", 0.09, X(CL), X(CL + 0.05), 1.05, z, "light", n);
+  }
+  bx(X(CL - 0.02), X(CL + 0.1), 0.55, 0.68, -WE, WE, "rubber", n);   // bumper
+}
+// roof: surface over the plan outline with a cambered section
+CUR = "roof";
+const roofN = node(body, [0, 0, 0], [0, 1.35, 0], 0.4);
+{
+  const xs = [];
+  for (let i = 0; i <= 8; i++) xs.push(RT * i / 8);
+  for (let i = 1; i <= 24; i++) xs.push(RT + (FT - RT) * i / 24);
+  for (let i = 1; i <= 10; i++) xs.push(FT + (CL - FT) * i / 10);
+  const NV = 18, CAMB = 0.13, pos = [], idx = [];
+  for (const xr of xs) for (let j = 0; j <= NV; j++) {
+    const u = -1 + 2 * j / NV, w = halfW(xr);
+    pos.push(X(xr), YT + CAMB * (1 - u * u), u * w);
+  }
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < NV; j++) {
+    const a = i * (NV + 1) + j, b = a + NV + 1;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  M(g, "roof", roofN, { threshold: 35 });
+  for (const xr of [0, CL]) {                     // end caps
+    const sh = new THREE.Shape();
+    sh.moveTo(-WE, 0);
+    for (let j = 0; j <= NV; j++) { const u = -1 + 2 * j / NV; sh.lineTo(u * WE, CAMB * (1 - u * u)); }
+    const cg = new THREE.ShapeGeometry(sh);
+    const c = M(cg, "roof", roofN);
+    c.rotation.y = Math.PI / 2;
+    c.position.set(X(xr), YT, 0);
+  }
+  // hatches and vents
+  for (const xr of [4.5, 9.0]) bx(X(xr - 0.4), X(xr + 0.4), YT + 0.12, YT + 0.2, -0.45, 0.45, "roof", roofN);
+}
+// frame
+CUR = "frame";
+{
+  const n = node(body, [0, 0, 0], [0, -0.5, 0], 0.4);
+  for (const z of [-1.18, 1.18]) bx(X(0.25), X(CL - 0.25), 0.95, 1.07, z - 0.06, z + 0.06, "steel", n);
+  for (let xr = 0.3; xr < CL - 0.2; xr += 1.05) bx(X(xr) - 0.04, X(xr) + 0.04, 0.97, 1.05, -1.12, 1.12, "steel", n);
+  for (const xr of [3.612, 11.112]) {             // body bolsters with pivot plates
+    bx(X(xr) - 0.2, X(xr) + 0.2, 0.94, 1.07, -1.12, 1.12, "steel", n);
+    cyl("y", 0.15, 0.93, 0.94, X(xr), 0, "steel2", n);
+  }
+  for (const xr of [0.25, CL - 0.25]) bx(X(xr) - 0.05, X(xr) + 0.05, 0.95, 1.07, -0.95, 0.95, "steel", n);
+}
+// floor and steps
+CUR = "floor";
+{
+  const n = node(body, [0, 0, 0], [0, 0, 0], 0.4);
+  const sh = new THREE.Shape();
+  sh.moveTo(X(0), -WE); sh.lineTo(X(RT), -W); sh.lineTo(X(FT), -W); sh.lineTo(X(CL), -WE);
+  sh.lineTo(X(CL), WE); sh.lineTo(X(FT), W); sh.lineTo(X(RT), W); sh.lineTo(X(0), WE); sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: false });
+  g.rotateX(Math.PI / 2);
+  const m = M(g, "floor", n);
+  m.position.y = FY;
+  for (const [d0, d1] of DOORS) {
+    bx(X(d0) + 0.03, X(d1) - 0.03, 0.33, 0.38, W - 0.3, W - 0.02, "floor", n);
+    bx(X(d0) + 0.03, X(d1) - 0.03, 0.70, 0.75, W - 0.58, W - 0.3, "floor", n);
+    bx(X(d0) + 0.03, X(d1) - 0.03, 0.38, 0.75, W - 0.32, W - 0.28, "steel2", n);
+    bx(X(d0) + 0.03, X(d1) - 0.03, 0.75, FY - 0.03, W - 0.60, W - 0.56, "steel2", n);
+  }
+}
+// couplers
+CUR = "coupler";
+for (const s of [-1, 1]) {
+  const n = node(body, [0, 0, 0], [s * 2.6, -0.55, 0], 0.45);
+  const xe = s > 0 ? X(CL) : X(0);
+  cyl("x", 0.05, xe - s * 0.3, xe + s * 0.38, 0.66, 0, "steel", n);
+  bx(xe + s * 0.38, xe + s * 0.5, 0.56, 0.78, -0.12, 0.12, "steel", n);
+}
+// seats: single row along the left, doubles along the right
+CUR = "seats";
+{
+  const n = node(body, [0, 0, 0], [0, 0.55, 0], 0.5);
+  const seat = (xr, z) => {
+    bx(X(xr) - 0.17, X(xr) + 0.17, FY, FY + 0.38, z - 0.18, z + 0.18, "box", n);         // heater pedestal
+    bx(X(xr) - 0.21, X(xr) + 0.21, FY + 0.38, FY + 0.47, z - 0.22, z + 0.22, "seat", n);
+    bx(X(xr) - 0.25, X(xr) - 0.19, FY + 0.47, FY + 0.95, z - 0.22, z + 0.22, "seat", n);
+  };
+  for (let i = 0; i < 17; i++) seat(0.95 + i * 0.735, -0.95);
+  for (let i = 0; i < 4; i++) for (const z of [0.44, 0.92]) seat(3.30 + i * 0.735, z);
+  for (let i = 0; i < 5; i++) for (const z of [0.44, 0.92]) seat(8.75 + i * 0.735, z);
+}
+CUR = "rails";
+{
+  const n = node(body, [0, 0, 0], [0, 1.0, 0], 0.5);
+  for (const z of [-0.62, 0.62]) cyl("x", 0.016, X(0.9), X(13.7), 2.05, z, "alu", n, 10);
+  for (const xr of [1.9, 4.1, 6.3, 8.6, 10.8, 12.9]) for (const z of [-0.72, 0.2])
+    cyl("y", 0.016, FY, 2.05, X(xr), z, "alu", n, 10);
+  for (let i = 0; i < 6; i++) for (const z of [-0.55, 0.55])
+    bx(X(1.6 + i * 2.15) - 0.3, X(1.6 + i * 2.15) + 0.3, 2.86, 2.92, z - 0.07, z + 0.07, "light", n);
+}
+CUR = "cab";
+{
+  const n = node(body, [0, 0, 0], [0.9, 0.6, 0], 0.5);
+  bx(X(FT), X(FT + 0.04), FY, 2.95, -1.24, 0.25, "cream", n);
+  bx(X(FT) - 0.05, X(FT) - 0.01, FY, 2.7, 0.25, 0.95, "cream", n);           // sliding door
+  // console with a sloping desk
+  bx(X(14.45), X(14.98), FY, 1.80, -0.85, 0.35, "box", n);
+  const desk = bx(X(14.30), X(14.80), 1.84, 1.90, -0.85, 0.35, "box", n);
+  desk.rotation.z = -0.35;
+  bx(X(14.62), X(14.72), 1.88, 2.02, -0.55, -0.35, "steel", n);              // driver's controller
+  bx(X(14.05), X(14.45), FY + 0.42, FY + 0.52, -0.5, -0.06, "seat", n);
+  bx(X(14.05), X(14.10), FY + 0.52, FY + 1.05, -0.5, -0.06, "seat", n);
+  cyl("y", 0.05, FY, FY + 0.42, X(14.25), -0.28, "steel", n);
+}
+
+/* ---------- under-floor equipment (positions after fig. 26, sizes approximate) ---------- */
+const eq = node(body, [0, 0, 0], [0, -1.0, 0], 0.45);
+function louvred(x0, x1, y0, y1, z0, z1, parent) {
+  bx(x0, x1, y0, y1, z0, z1, "box", parent);
+  for (let x = x0 + 0.08; x < x1 - 0.05; x += 0.1) bx(x - 0.012, x + 0.012, y0 + 0.04, y1 - 0.04, z0 - 0.012, z1 + 0.012, "steel", parent);
+}
+CUR = "battery";
+{ const n = node(eq, [0, 0, 0], [0, 0.75, -0.3], 0.6); for (let i = 0; i < 8; i++) { const xr = 0.55 + (i % 4) * 0.34, z = i < 4 ? -1.05 : -0.68; bx(X(xr), X(xr + 0.3), 0.62, 0.92, z, z + 0.33, "box", n); } }
+CUR = "controller";
+{ const n = node(eq, [0, 0, 0], [0, 0, 0], 0.6); bx(X(6.0), X(7.0), 0.55, 0.94, -0.40, 0.40, "box", n); cyl("x", 0.1, X(6.3), X(6.9), 0.47, 0, "steel", n); }
+CUR = "resStart";
+{ const n = node(eq, [0, 0, 0], [0, 0, -0.3], 0.6); louvred(X(7.3), X(8.9), 0.62, 0.94, -1.05, -0.25, n); }
+CUR = "resBrake";
+{ const n = node(eq, [0, 0, 0], [0, 0, 0.3], 0.6); louvred(X(7.3), X(8.9), 0.62, 0.94, 0.25, 1.05, n); }
+CUR = "mg";
+{ const n = node(eq, [0, 0, 0], [0, 0, 0.3], 0.6); cyl("x", 0.17, X(5.05), X(5.45), 0.76, 0.6, "motor", n); cyl("x", 0.15, X(5.45), X(5.9), 0.76, 0.6, "motor", n); bx(X(5.05), X(5.9), 0.92, 0.95, 0.4, 0.8, "steel", n); }
+CUR = "panels";
+{ const n = node(eq, [0, 0, 0], [0.4, 0.75, 0], 0.6); for (let i = 0; i < 4; i++) bx(X(12.75 + i * 0.4), X(13.1 + i * 0.4), 0.60, 0.94, -0.95, 0.95, "box", n); }
+CUR = "sandbox";
+{
+  const n = node(eq, [0, 0, 0], [0, 0, 0], 0.6);
+  for (const s of [-1, 1]) {
+    bx(X(12.55), X(12.78), 0.62, 0.94, s * 0.95 - 0.12, s * 0.95 + 0.12, "box", n);
+    setRod(rod("rubber", n, 0.02), V(X(12.66), 0.62, s * 0.92), V(X(12.55), 0.08, s * 0.80));
+  }
+}
+
+/* ---------- pantograph ---------- */
+const pant = node(roofN, [X(11.3), YT + 0.13, 0], [0, 0.75, 0], 0.6);
+CUR = "pantBase";
+{
+  const n = node(pant, [0, 0, 0], [0, 0, 0], 0.7);
+  for (const x of [-0.6, 0.6]) for (const z of [-0.38, 0.38]) cyl("y", 0.045, 0, 0.11, x, z, "insul", n, 12);
+  for (const z of [-0.42, 0.42]) bx(-0.72, 0.72, 0.11, 0.17, z - 0.035, z + 0.035, "steel", n);
+  for (const x of [-0.66, 0.66]) bx(x - 0.035, x + 0.035, 0.11, 0.17, -0.45, 0.45, "steel", n);
+  cyl("z", 0.035, -0.42, 0.42, 0, 0.19, "steel2", n, 12);
+  for (const z of [-0.2, 0.2]) cyl("x", 0.03, -0.55, 0.55, 0.19, z, "steel2", n, 10);
+}
+CUR = "pantFrame";
+const pArms = node(pant, [0, 0, 0], [0, 0.35, 0], 0.75);
+const armRods = [];
+for (const z of [-0.36, 0.36]) for (let i = 0; i < 4; i++) armRods.push({ m: rod("steel", pArms, i < 2 ? 0.03 : 0.022), z, i });
+const kneeRods = [rod("steel", pArms, 0.02), rod("steel", pArms, 0.02)];
+CUR = "pantPan";
+const pPan = node(pant, [0, 1, 0], [0, 0.7, 0], 0.8);
+{
+  bx(-0.05, 0.05, -0.02, 0.03, -0.66, 0.66, "steel", pPan);
+  bx(-0.035, 0.035, 0.03, 0.06, -0.6, 0.6, "alu", pPan);
+  for (const s of [-1, 1]) setRod(rod("steel", pPan, 0.018), V(0, 0, s * 0.64), V(0, -0.15, s * 0.84));
+  for (const z of [-0.36, 0.36]) setRod(rod("steel", pPan, 0.016), V(0, -0.1, z), V(0, -0.02, z));
+}
+const ARM = 1.25, PB = 0.19;
+let pantH = 0;
+function setPant(v) {
+  const h = 0.32 + v * (2.215 - 0.32);
+  pantH = h;
+  const a = Math.sqrt(Math.max(ARM * ARM - (h / 2) ** 2, 0.0001));
+  for (const { m, z, i } of armRods) {
+    const B = V(0, PB, z), L = V(-a, PB + h / 2, z), R = V(a, PB + h / 2, z), T = V(0, PB + h - 0.1, z);
+    if (i === 0) setRod(m, B, L); else if (i === 1) setRod(m, B, R); else if (i === 2) setRod(m, L, T); else setRod(m, R, T);
+  }
+  setRod(kneeRods[0], V(-a, PB + h / 2, -0.36), V(-a, PB + h / 2, 0.36));
+  setRod(kneeRods[1], V(a, PB + h / 2, -0.36), V(a, PB + h / 2, 0.36));
+  pPan.userData.base.y = PB + h;
+}
+
+/* ---------- bogies ---------- */
+const wheelGeom = (() => {
+  const p = [[0.07, -0.05], [0.07, 0.07], [0.12, 0.07], [0.12, 0.03], [0.27, 0.03], [0.27, 0.05], [0.355, 0.06],
+    [0.355, -0.04], [0.385, -0.05], [0.385, -0.065], [0.33, -0.065], [0.27, -0.045], [0.12, -0.03], [0.07, -0.05]]
+    .map(([r, y]) => new THREE.Vector2(r, y));
+  const g = new THREE.LatheGeometry(p, 56);
+  g.rotateX(Math.PI / 2);
+  return g;
+})();
+function helix(r, h, turns, tube) {
+  const pts = [];
+  for (let i = 0; i <= turns * 24; i++) { const t = i / 24 * Math.PI * 2; pts.push(V(Math.cos(t) * r, h * i / (turns * 24), Math.sin(t) * r)); }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), turns * 24, tube, 6, false);
+}
+const HX = 0.97, WY = 0.355, BZ = 0.62, MZ = 0.28, MY = 0.40;
+
+function bogie(xc, sgn) {
+  const B = node(root, [xc, 0, 0], [sgn * 1.8, 0, 0], 0);
+  for (const ax of [-HX, HX]) {
+    const xs = -Math.sign(ax);              // towards the bogie centre
+    const zr = ax > 0 ? -MZ : MZ;           // reductor offset: the motor on that side drives this axle
+    CUR = "axle";
+    { const n = node(B, [ax, 0, 0], [0, 0, 0], 0.5);
+      cyl("z", 0.07, -0.86, 0.86, 0, WY, "steel2", n);
+      for (const z of [-BZ, BZ]) bx(-0.11, 0.11, 0.255, 0.455, z - 0.07, z + 0.07, "steel", n); }
+    CUR = "wheels";
+    for (const s of [-1, 1]) {
+      const n = node(B, [ax, WY, s * 0.79], [0, 0, s * 0.55], 0.55);
+      const m = M(wheelGeom, "steel2", n, { threshold: 30 });
+      if (s < 0) m.rotation.y = Math.PI;
+      const ring = M(new THREE.RingGeometry(0.235, 0.27, 48), "rubber", m, { edges: false });
+      ring.position.z = 0.052;
+      const ring2 = M(new THREE.RingGeometry(0.235, 0.27, 48), "rubber", m, { edges: false });
+      ring2.position.z = -0.032;
+    }
+    CUR = "reductor";
+    { const n = node(B, [ax, 0, 0], [0, 0.32, 0], 0.6);
+      cyl("z", 0.19, zr - 0.15, zr + 0.15, 0, WY, "steel", n);
+      cyl("z", 0.1, Math.min(zr + 0.15, 0.68), 0.68, 0, WY, "steel", n);   // long casing
+      cyl("z", 0.1, -0.68, zr - 0.15, 0, WY, "steel", n);                   // short casing
+      cyl("x", 0.1, xs * 0.12, xs * 0.36, WY, zr, "steel", n);              // pinion cup
+      setRod(rod("rubber", n, 0.03), V(xs * 0.18, WY + 0.17, zr), V(xs * 0.18, 0.72, zr + Math.sign(zr) * 0.2)); // reaction link
+    }
+    CUR = "drum";
+    { const n = node(B, [ax, 0, 0], [xs * 0.25, 0.55, 0], 0.65);
+      cyl("x", 0.16, xs * 0.36, xs * 0.46, WY, zr, "steel2", n);
+      for (const s of [-1, 1]) bx(xs * 0.35, xs * 0.47, WY + s * 0.17 - 0.025, WY + s * 0.17 + 0.025, zr - 0.07, zr + 0.07, "rubber", n); }
+    CUR = "brakeAct";
+    { const n = node(B, [ax, 0, 0], [xs * 0.25, 0.95, 0], 0.7);
+      bx(xs * 0.30, xs * 0.52, 0.56, 0.68, zr - 0.13, zr + 0.13, "box", n);
+      cyl("z", 0.06, zr - 0.25, zr - 0.13, xs * 0.41, 0.62, "steel2", n, 16);
+      setRod(rod("steel", n, 0.012), V(xs * 0.41, 0.56, zr), V(xs * 0.41, WY + 0.2, zr)); }
+  }
+  // motors, couplings, cardans
+  for (const ax of [HX, -HX]) {
+    const zm = ax > 0 ? -MZ : MZ, sx = Math.sign(ax);
+    CUR = "motors";
+    { const n = node(B, [0, 0, 0], [0, 0.45, Math.sign(zm) * 0.8], 0.6);
+      const x0 = 0, x1 = -sx * 0.746;
+      cyl("x", 0.25, Math.min(x0, x1), Math.max(x0, x1), MY, zm, "motor", n, 32);
+      cyl("x", 0.2, x1 - sx * 0.06, x1, MY, zm, "motor", n, 28);
+      cyl("x", 0.05, x0, x0 + sx * 0.04, MY, zm, "steel2", n, 12);
+      bx(-sx * 0.12, -sx * 0.42, 0.58, 0.68, zm - 0.12, zm + 0.12, "motor", n);          // air inlet
+      for (const s of [-1, 1]) bx(-sx * 0.05, -sx * 0.7, MY + 0.08, MY + 0.16, zm + s * 0.24, zm + s * 0.3, "motor", n); }
+    CUR = "cardan";
+    { const n = node(B, [0, 0, 0], [0, 0.6, 0], 0.65);
+      cyl("x", 0.11, sx * 0.04, sx * 0.08, MY, zm, "rubber", n, 20);                      // elastic coupling
+      setRod(rod("steel2", n, 0.035), V(sx * 0.08, MY, zm), V(ax - sx * 0.46, WY, zm));
+      for (const x of [sx * 0.12, ax - sx * 0.5]) bx(x - 0.04, x + 0.04, (MY + WY) / 2 - 0.05, (MY + WY) / 2 + 0.05, zm - 0.05, zm + 0.05, "steel", n); }
+  }
+  CUR = "motorBeam";
+  { const n = node(B, [0, 0, 0], [0, 1.0, 0], 0.65);
+    for (const x of [-0.3, 0.3]) bx(x - 0.06, x + 0.06, 0.66, 0.74, -BZ + 0.04, BZ - 0.04, "steel", n); }
+  for (const s of [-1, 1]) {
+    CUR = "beams";
+    const n = node(B, [0, 0, 0], [0, 0.85, s * 0.6], 0.55);
+    bx(-1.30, 1.30, 0.46, 0.64, s * BZ - 0.06, s * BZ + 0.06, "steel", n);
+    bx(-0.2, 0.2, 0.62, 0.66, s * BZ - 0.1, s * BZ + 0.1, "steel", n);
+    CUR = "buffer";
+    for (const e of [-1, 1]) cyl("x", 0.065, e * 1.30, e * 1.42, 0.55, s * BZ, "rubber", n, 16);
+    CUR = "springs";
+    { const k = node(B, [0, 0.66, s * BZ], [0, 1.2, s * 0.25], 0.6);
+      M(helix(0.085, 0.10, 4, 0.014), "steel2", k, { threshold: 60 });
+      M(helix(0.05, 0.10, 5, 0.01), "steel2", k, { threshold: 60 });
+      cyl("y", 0.1, -0.01, 0.0, 0, 0, "steel", k, 20);
+      cyl("y", 0.1, 0.10, 0.11, 0, 0, "steel", k, 20); }
+    CUR = "railBrake";
+    { const k = node(B, [0, 0, 0], [0, 0, s * 0.85], 0.6);
+      bx(-0.5, 0.5, 0.012, 0.11, s * 0.80 - 0.045, s * 0.80 + 0.045, "steel", k);
+      for (let i = 0; i < 6; i++) bx(-0.47 + i * 0.165, -0.33 + i * 0.165, 0.11, 0.15, s * 0.80 - 0.035, s * 0.80 + 0.035, "box", k);
+      for (const x of [-0.35, 0.35]) setRod(rod("steel", k, 0.015), V(x, 0.15, s * 0.79), V(x, 0.46, s * 0.66)); }
+  }
+  CUR = "bolster";
+  { const n = node(B, [0, 0, 0], [0, 1.5, 0], 0.65);
+    bx(-0.2, 0.2, 0.77, 0.90, -0.78, 0.78, "steel", n);
+    cyl("y", 0.14, 0.90, 0.93, 0, 0, "steel2", n);
+    for (const x of [-0.27, 0.27]) bx(x - 0.06, x + 0.06, 0.79, 0.88, -0.12, 0.12, "rubber", n); }
+  return B;
+}
+bogie(X(3.612), -1);
+const frontBogie = bogie(X(11.112), 1);
+
+/* ---------- interaction ---------- */
+const tip = document.getElementById("tip");
+const info = document.getElementById("info");
+const partsEl = document.getElementById("parts");
+let selected = null, hovered = null, drawMode = false, shellOff = false;
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function renderInfo() {
+  const p = selected ? PARTS[selected] : null;
+  const d = p ? { k: p.grp, title: p.name, code: [p.code, p.qty ? `${p.qty} шт. на вагон` : ""].filter(Boolean).join(" · "), text: p.text, specs: p.specs, src: p.src } : OVERVIEW;
+  info.innerHTML = `${p ? '<button class="close" id="xSel" aria-label="Снять выбор">×</button>' : '<button class="toggle" id="xList" style="float:right">детали</button>'}
+    <div class="k">${esc(d.k)}</div><h2>${esc(d.title)}</h2>${d.code ? `<div class="code">${esc(d.code)}</div>` : ""}
+    <p>${esc(d.text)}</p>${d.specs ? `<dl>${d.specs.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>` : ""}
+    ${d.src ? `<div class="src">Руководство 1986 г., ${esc(d.src)}</div>` : ""}`;
+  document.getElementById("side").classList.toggle("sel", !!p);
+  document.getElementById("xSel")?.addEventListener("click", () => select(null));
+  document.getElementById("xList")?.addEventListener("click", () => document.getElementById("side").classList.toggle("open"));
+  for (const b of partsEl.querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.k === selected);
+}
+partsEl.innerHTML = GROUPS.map(g => `<h3>${g}</h3>` + Object.values(PARTS).filter(p => p.grp === g)
+  .map(p => `<button data-k="${p.key}"><b style="font-weight:400">${esc(p.name)}</b><span>${p.qty || ""}</span></button>`).join("")).join("");
+partsEl.addEventListener("click", e => { const b = e.target.closest("button"); if (b) select(b.dataset.k === selected ? null : b.dataset.k); });
+
+const SHELL = ["roof", "sideL", "sideR", "doors", "front", "rear", "seats", "rails", "cab", "pantBase", "pantFrame", "pantPan", "floor"];
+function partVisible(k) { return !(shellOff && SHELL.includes(k)); }
+
+function paint() {
+  for (const p of Object.values(PARTS)) {
+    const vis = partVisible(p.key);
+    const faded = selected && selected !== p.key;
+    const hot = hovered === p.key && !faded;
+    for (const m of p.meshes) {
+      m.visible = vis;
+      const u = m.material.userData;
+      m.material.color.copy(drawMode ? (u.glass ? new THREE.Color(0xdfe7e7) : PAPER) : u.color);
+      m.material.opacity = faded ? (u.glass ? 0.05 : 0.1) : u.opacity * (drawMode && u.glass ? 0.6 : 1);
+      m.material.depthWrite = !faded && !u.glass;
+      m.material.emissive.setHex(hot ? 0x5a3a12 : selected === p.key ? 0x2a1a06 : 0x000000);
+      m.castShadow = !faded && !u.glass;
+      for (const l of m.userData.lines) l.material.opacity = (faded ? 0.07 : drawMode ? 0.85 : 0.55) * (l.userData.base ? l.userData.base / 0.55 : 1);
+    }
+  }
+}
+
+/* camera tween */
+let tween = null;
+function flyTo(target, pos) { tween = { t: 0, ft: controls.target.clone(), fp: camera.position.clone(), tt: target, tp: pos }; }
+function select(k) {
+  selected = k;
+  renderInfo(); paint();
+  if (k) {
+    const box = new THREE.Box3();
+    for (const m of PARTS[k].meshes) if (m.visible) box.expandByObject(m);
+    if (box.isEmpty()) return;
+    const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length();
+    const dir = camera.position.clone().sub(controls.target).normalize();
+    flyTo(c, c.clone().addScaledVector(dir, Math.min(Math.max(size * 1.7, 3.2), 30) * Math.max(1, 1.3 / camera.aspect)));
+  } else {
+    const dir = camera.position.clone().sub(controls.target).normalize();
+    flyTo(HOME_T.clone(), HOME_T.clone().addScaledVector(dir, homeDist()));
+  }
+}
+
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+function isShown(o) { for (; o; o = o.parent) if (!o.visible) return false; return true; }
+function pick(ev) {
+  const r = canvas.getBoundingClientRect();
+  ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hits = ray.intersectObjects(pickables, false).filter(h => isShown(h.object));
+  if (!hits.length) return null;
+  // with a part selected, the faded rest of the car must not block it
+  if (selected && hits.some(h => h.object.userData.part === selected)) return selected;
+  return hits[0].object.userData.part;
+}
+let down = null;
+canvas.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY }; });
+canvas.addEventListener("pointerup", e => {
+  if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) { const k = pick(e); select(k && k !== selected ? k : null); }
+  down = null;
+});
+let moveEv = null;
+canvas.addEventListener("pointermove", e => { if (e.pointerType === "mouse") moveEv = e; });
+canvas.addEventListener("pointerleave", () => { moveEv = null; hovered = null; tip.hidden = true; paint(); });
+addEventListener("keydown", e => { if (e.key === "Escape") select(null); });
+
+/* controls */
+const ex = document.getElementById("ex"), pt = document.getElementById("pt");
+let explode = 0, explodeT = 0, touched = false;
+ex.addEventListener("input", () => { touched = true; explodeT = explode = +ex.value; });
+pt.addEventListener("input", () => setPant(+pt.value));
+document.getElementById("bAsm").onclick = () => { touched = true; explodeT = 0; };
+document.getElementById("bDis").onclick = () => { touched = true; explodeT = 1; };
+const bDraw = document.getElementById("bDraw"), bShell = document.getElementById("bShell");
+bDraw.onclick = () => { drawMode = !drawMode; bDraw.setAttribute("aria-pressed", drawMode); scene.background.setHex(drawMode ? 0xf4f1ea : 0xe9e3d6); paint(); };
+bShell.onclick = () => { shellOff = !shellOff; bShell.setAttribute("aria-pressed", shellOff); if (selected && !partVisible(selected)) select(null); else paint(); };
+document.getElementById("bBogie").onclick = () => {
+  if (selected) { selected = null; renderInfo(); paint(); }
+  // aim where the bogie will be once the explode animation settles
+  let t = Math.min(1, explodeT / 0.55); t = t * t * (3 - 2 * t);
+  const u = frontBogie.userData, c = u.base.clone().addScaledVector(u.dir, t).add(V(0, 0.75, 0));
+  flyTo(c, c.clone().add(V(3.4, 3.0, 6.0)));
+};
+document.getElementById("bHome").onclick = () => {
+  if (selected) { selected = null; renderInfo(); paint(); }
+  flyTo(HOME_T.clone(), HOME_T.clone().addScaledVector(HOME_DIR, homeDist()));
+};
+document.getElementById("ctlToggle").onclick = () => document.getElementById("ctl").classList.toggle("collapsed");
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  HOME_T.x = camera.aspect < 1 ? 0 : 1.8;   // on wide screens look a bit ahead so the cab clears the right panel
+}
+addEventListener("resize", resize);
+resize();
+controls.target.copy(HOME_T);
+camera.position.copy(HOME_T).addScaledVector(HOME_DIR, homeDist());
+
+setPant(0.5);
+renderInfo();
+paint();
+applyExplode(0);
+document.getElementById("loading").remove();
+setTimeout(() => { if (!touched) explodeT = 0.6; }, 700);
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (Math.abs(explodeT - explode) > 1e-4) {
+    explode += (explodeT - explode) * Math.min(1, dt * 2.6);
+    if (Math.abs(explodeT - explode) < 1e-3) explode = explodeT;
+    ex.value = explode;
+  }
+  applyExplode(explode);
+  if (tween) {
+    tween.t = Math.min(1, tween.t + dt / 0.8);
+    const k = 1 - Math.pow(1 - tween.t, 3);
+    controls.target.lerpVectors(tween.ft, tween.tt, k);
+    camera.position.lerpVectors(tween.fp, tween.tp, k);
+    if (tween.t >= 1) tween = null;
+  }
+  if (moveEv) {
+    const k = pick(moveEv);
+    if (k !== hovered) { hovered = k; paint(); }
+    if (k) { tip.hidden = false; tip.textContent = PARTS[k].name; tip.style.left = moveEv.clientX + "px"; tip.style.top = moveEv.clientY + "px"; }
+    else tip.hidden = true;
+    canvas.style.cursor = k ? "pointer" : "";
+    moveEv = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

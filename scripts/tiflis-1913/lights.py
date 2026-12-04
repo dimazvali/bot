@@ -13,12 +13,19 @@ m[:int(130*sy),:]=0; m[int(5760*sy):,:]=0; m[:,:int(130*sx)]=0; m[:,int(5760*sx)
 # density of the town: lamps cluster where the town is dense
 dens=cv2.GaussianBlur(m,(0,0),12)
 rng=np.random.default_rng(1913)
-pts=(rng.random((N,N))<0.010*m*(0.4+1.2*dens)).astype(np.float32)*rng.uniform(0.5,1,(N,N)).astype(np.float32)
-core=cv2.GaussianBlur(pts,(0,0),0.8)*5
-halo=cv2.GaussianBlur(pts,(0,0),3.0)*14
-glow=cv2.GaussianBlur(m*dens,(0,0),10)*0.35
-v=np.clip(core+halo+glow,0,1)
-rgb=np.stack([v*255,v*190,v*110],-1).astype(np.uint8)
-cv2.imwrite(OUT+'/lights.jpg',rgb[:,:,::-1],[cv2.IMWRITE_JPEG_QUALITY,80])
-cv2.imwrite(S+'/work/lights_prev.jpg',cv2.resize(rgb[:,:,::-1],(1024,1024)))
-print(pts.sum())
+pts=(rng.random((N,N))<0.006*m*(0.4+1.2*dens)).astype(np.float32)*rng.uniform(0.5,1,(N,N)).astype(np.float32)
+core=cv2.GaussianBlur(pts,(0,0),0.9)*5
+halo=cv2.GaussianBlur(pts,(0,0),2.6)*12
+lampv=np.clip(core+halo,0,1)
+# B = steady glow of the built-up town (dims with the share of lamps lit, never blinks)
+glow=np.clip(cv2.GaussianBlur(m*dens,(0,0),10)*0.30,0,1)
+# G = per-lamp random phase, spread to the nearest lamp so each lamp's halo switches with it;
+# the page samples it unfiltered and bakes the switched lamps into its own mipmapped texture
+from scipy import ndimage as nd
+lamp=pts>0
+ph=np.zeros((N,N),np.float32); ph[lamp]=rng.random(int(lamp.sum()))
+idx=nd.distance_transform_edt(~lamp,return_distances=False,return_indices=True)
+ph=ph[idx[0],idx[1]]
+rgb=np.stack([np.sqrt(lampv)*255,ph*255,np.sqrt(glow)*255],-1).astype(np.uint8)   # sqrt for precision in the dark
+cv2.imwrite(OUT+'/lights.png',rgb[:,:,::-1],[cv2.IMWRITE_PNG_COMPRESSION,9])
+print('lamps',int(lamp.sum()))
