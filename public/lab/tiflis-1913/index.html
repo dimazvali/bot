@@ -44,6 +44,7 @@ h1{margin:10px 0 6px;font-family:Oswald,sans-serif;font-weight:700;font-size:34p
 button{font:inherit;font-size:11px;letter-spacing:.06em;background:transparent;border:1px solid var(--ink);padding:5px 8px;cursor:pointer;color:var(--ink)}
 button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .hint{margin-top:10px;font-size:10px;color:var(--faint);line-height:1.5}
+#paused{position:fixed;left:50%;top:16px;transform:translateX(-50%);font-size:11px;letter-spacing:.08em;background:var(--ink);color:var(--paper);padding:5px 10px;pointer-events:none}
 #probe{position:fixed;pointer-events:none;font-size:11px;background:var(--ink);color:var(--paper);padding:4px 7px;white-space:nowrap;transform:translate(14px,14px)}
 #credit{position:fixed;right:12px;bottom:10px;font-size:10px;color:var(--muted);background:rgba(244,241,234,.8);padding:4px 8px;max-width:60vw;text-align:right}
 #loading{position:fixed;inset:0;display:grid;place-items:center;font-family:Oswald,sans-serif;font-size:20px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
@@ -89,11 +90,12 @@ button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
       <button id="play" aria-pressed="true" data-i18n="play">Сутки ▶</button>
       <button id="now" data-i18n="now">Сейчас</button>
     </div>
-    <div class="hint" data-i18n-html="hint">Тяни — вращать, колесо или щипок — приблизить, правой кнопкой или двумя пальцами — сдвинуть. Высоты показаны под курсором. Точность привязки ±50–80&nbsp;м.</div>
+    <div class="hint" data-i18n-html="hint">Тяни — вращать, колесо или щипок — приблизить, правой кнопкой или двумя пальцами — сдвинуть. Высоты показаны под курсором. Пробел — пауза. Точность привязки ±50–80&nbsp;м.</div>
   </div>
 </section>
 
 <div id="probe" hidden></div>
+<div id="paused" hidden data-i18n="paused">Пауза · пробел — продолжить</div>
 <div id="credit" data-i18n-html="credit">План: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, общественное достояние · Рельеф: Terrarium (SRTM и др.), AWS Open Data · Сверка: © участники OpenStreetMap · Погода: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>
 
 <script>
@@ -105,27 +107,27 @@ const I18N = {
     lede: "«План города Тифлиса», изданный канцелярией наместника на Кавказе в 1913 году. Я привязал его к координатам по Куре и железной дороге и натянул на настоящий рельеф.",
     relief: "Рельеф ×", v_overview: "Общий вид", v_old: "Старый город", v_mtatsminda: "С Мтацминды", v_north: "Вдоль Куры", v_library: "Библиотека",
     spin: "Вращать", time: "Время", w_clear: "Ясно", w_cloudy: "Облачно", w_fog: "Туман", w_rain: "Дождь", play: "Сутки ▶", now: "Сейчас",
-    hint: "Тяни — вращать, колесо или щипок — приблизить, правой кнопкой или двумя пальцами — сдвинуть. Высоты показаны под курсором. Точность привязки ±50–80&nbsp;м.",
+    hint: "Тяни — вращать, колесо или щипок — приблизить, правой кнопкой или двумя пальцами — сдвинуть. Высоты показаны под курсором. Пробел — пауза. Точность привязки ±50–80&nbsp;м.",
     credit: 'План: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, общественное достояние · Рельеф: Terrarium (SRTM и др.), AWS Open Data · Сверка: © участники OpenStreetMap · Погода: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>',
-    collapse: "свернуть", expand: "развернуть", m: "м",
+    collapse: "свернуть", expand: "развернуть", m: "м", paused: "Пауза · пробел — продолжить",
   },
   en: {
     title: "Tiflis 1913D — the old city plan on real terrain", loading: "Unfolding the plan…", h1: "Tiflis<br>1913D",
     lede: "The “Plan of the City of Tiflis”, published by the Viceroy of the Caucasus’s chancellery in 1913. I georeferenced it along the Kura and the railway and draped it over the real terrain.",
     relief: "Relief ×", v_overview: "Overview", v_old: "Old town", v_mtatsminda: "From Mtatsminda", v_north: "Along the Kura", v_library: "Library",
     spin: "Rotate", time: "Time", w_clear: "Clear", w_cloudy: "Cloudy", w_fog: "Fog", w_rain: "Rain", play: "Day ▶", now: "Now",
-    hint: "Drag to rotate, scroll or pinch to zoom, right button or two fingers to pan. Elevation is shown under the cursor. Georeferencing is accurate to ±50–80&nbsp;m.",
+    hint: "Drag to rotate, scroll or pinch to zoom, right button or two fingers to pan. Elevation is shown under the cursor. Space pauses. Georeferencing is accurate to ±50–80&nbsp;m.",
     credit: 'Plan: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, public domain · Terrain: Terrarium (SRTM et al.), AWS Open Data · Checked against © OpenStreetMap contributors · Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>',
-    collapse: "collapse", expand: "expand", m: "m",
+    collapse: "collapse", expand: "expand", m: "m", paused: "Paused · space to resume",
   },
   ka: {
     title: "ტფილისი 1913D — ქალაქის გეგმა რელიეფზე", loading: "გეგმას ვშლით…", h1: "ტფილისი<br>1913D",
     lede: "„ქალაქ ტფილისის გეგმა“, რომელიც 1913 წელს კავკასიის მეფისნაცვლის კანცელარიამ გამოსცა. მტკვრისა და რკინიგზის მიხედვით მივაბი კოორდინატებს და ნამდვილ რელიეფზე გადავჭიმე.",
     relief: "რელიეფი ×", v_overview: "ზოგადი ხედი", v_old: "ძველი ქალაქი", v_mtatsminda: "მთაწმინდიდან", v_north: "მტკვრის გასწვრივ", v_library: "ბიბლიოთეკა",
     spin: "ბრუნვა", time: "დრო", w_clear: "მოწმენდილი", w_cloudy: "ღრუბლიანი", w_fog: "ნისლი", w_rain: "წვიმა", play: "დღე-ღამე ▶", now: "ახლა",
-    hint: "გადაათრიეთ — ბრუნვა, ბორბალი ან თითებით მოჭერა — მიახლოება, მარჯვენა ღილაკი ან ორი თითი — გადაადგილება. კურსორის ქვეშ ჩანს სიმაღლე. მიბმის სიზუსტე ±50–80&nbsp;მ.",
+    hint: "გადაათრიეთ — ბრუნვა, ბორბალი ან თითებით მოჭერა — მიახლოება, მარჯვენა ღილაკი ან ორი თითი — გადაადგილება. კურსორის ქვეშ ჩანს სიმაღლე. Space — პაუზა. მიბმის სიზუსტე ±50–80&nbsp;მ.",
     credit: 'გეგმა: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, საზოგადოებრივი საკუთრება · რელიეფი: Terrarium (SRTM და სხვ.), AWS Open Data · შემოწმებულია: © OpenStreetMap-ის მონაწილეები · ამინდი: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>',
-    collapse: "ჩაკეცვა", expand: "გაშლა", m: "მ",
+    collapse: "ჩაკეცვა", expand: "გაშლა", m: "მ", paused: "პაუზა · გასაგრძელებლად — Space",
   },
 };
 const LANGS = Object.keys(I18N);
@@ -684,9 +686,7 @@ void main(){
     }
     t += ds;
   }
-  vec3 pe = ro + rd * t0;
-  float fade = exp(-t0 / 16000.0);
-  gl_FragColor = vec4(col * fade, (1.0 - T) * fade);
+  gl_FragColor = vec4(col, 1.0 - T);                 // no distance fade: the clouds live over the model only
 }`,
 });
 const cloudBox = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), cloudBoxMat);
@@ -849,12 +849,18 @@ function onFraction(h) {
 }
 const fmtHour = h => { const m = Math.round(((h % 24) + 24) % 24 * 60); return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
 
-function atmoTick(dt) {
+let windK = 2.5;
+let paused = false;                 // space: freeze the clock, the wind, the rain, the lamps and the spin
+function atmoTick(rdt) {
+  const dt = paused ? 0 : rdt;
   if (playing) { hour = (hour + dt * 0.5) % 24; hourIn.value = hour; }     // a day in 48 s
-  const target = WX[wxName], k = 1 - Math.exp(-dt * 1.8);
+  const target = WX[wxName], k = 1 - Math.exp(-rdt * 1.8);   // weather picked while paused still settles
   for (const key in target) wx[key] += (target[key] - wx[key]) * k;
-  U.uCloudOff.value.x += dt * 0.0016; U.uCloudOff.value.y += dt * 0.0007;   // wind from the west
-  U.uWind.value.x += dt * 0.0042; U.uWind.value.z += dt * 0.0016; U.uWind.value.y += dt * 0.0006;
+  // wind from the west; in the day timelapse the clouds race with the clock (crossing the map in ~1 min)
+  windK += ((playing ? 8 : 2.5) - windK) * (1 - Math.exp(-dt * 1.5));
+  const wd = dt * windK;
+  U.uCloudOff.value.x += wd * 0.0016; U.uCloudOff.value.y += wd * 0.0007;
+  U.uWind.value.x += wd * 0.0042; U.uWind.value.z += wd * 0.0016; U.uWind.value.y += wd * 0.0006;
   cloudBoxMat.uniforms.uTime.value += dt;
   U.uLampTime.value += dt * (playing ? 4 : 1);
   lampUniforms.uFlickTime.value += dt;
@@ -978,10 +984,19 @@ exagIn.addEventListener("input", () => {
   applyHeights();
 });
 const spinBtn = document.getElementById("spin");
+let spinOn = true;
 controls.autoRotate = true; controls.autoRotateSpeed = 0.6;
 spinBtn.addEventListener("click", () => {
-  controls.autoRotate = !controls.autoRotate;
-  spinBtn.setAttribute("aria-pressed", controls.autoRotate);
+  spinOn = !spinOn; controls.autoRotate = spinOn && !paused;
+  spinBtn.setAttribute("aria-pressed", spinOn);
+});
+const pausedEl = document.getElementById("paused");
+addEventListener("keydown", e => {
+  if (e.code !== "Space" || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.matches("input[type=text], textarea")) return;
+  e.preventDefault(); if (document.activeElement?.matches("button")) document.activeElement.blur();   // don't press the focused button
+  paused = !paused; pausedEl.hidden = !paused;
+  controls.autoRotate = spinOn && !paused;
+  gtag?.("event", "tiflis1913_pause", { on: paused });
 });
 const panel = document.getElementById("panel"), toggle = document.getElementById("toggle");
 toggle.addEventListener("click", () => {
