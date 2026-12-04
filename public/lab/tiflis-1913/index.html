@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тифлис 1913 в 3D — план города на рельефе</title>
+<meta name="description" content="План города Тифлиса 1913 года, привязанный к координатам и натянутый на реальный рельеф: Мтацминда, Сололаки, Авлабар и ущелье Куры в объёме.">
+<meta property="og:title" content="Тифлис 1913 в 3D">
+<meta property="og:description" content="Старый план города, натянутый на настоящий рельеф Тбилиси.">
+<meta property="og:type" content="website">
+<!-- public/ is also served on other vhosts (e.g. it.dimazvali.com), so pin the canonical address -->
+<link rel="canonical" href="https://dimazvali.com/lab/tiflis-1913/">
+<meta property="og:url" content="https://dimazvali.com/lab/tiflis-1913/">
+<link rel="icon" type="image/x-icon" href="/images/dimazvali/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Lora:ital,wght@0,400;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LDMN4XFB42"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LDMN4XFB42');
+</script>
+<style>
+:root{--paper:#f4f1ea;--ink:#15120f;--muted:#56514a;--faint:#9a948b;--rule:#d8d3c8}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#e9e3d6;color:var(--ink);font-family:'JetBrains Mono',monospace}
+a{color:inherit}
+#scene{position:fixed;inset:0;display:block;touch-action:none}
+.panel{position:fixed;left:20px;top:20px;max-width:340px;background:rgba(244,241,234,.92);border:1px solid var(--ink);padding:16px 18px 14px;backdrop-filter:blur(4px)}
+.crumb{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.08em;color:var(--muted);text-decoration:none}
+.crumb a{text-decoration:none}
+h1{margin:10px 0 6px;font-family:Oswald,sans-serif;font-weight:700;font-size:34px;line-height:.95;text-transform:uppercase}
+.lede{margin:0 0 12px;font-family:Lora,serif;font-size:15px;line-height:1.45;color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.06em;margin-top:8px}
+.row label{min-width:92px;color:var(--muted)}
+.row input[type=range]{flex:1;accent-color:var(--ink)}
+.row output{min-width:30px;text-align:right}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+button{font:inherit;font-size:11px;letter-spacing:.06em;background:transparent;border:1px solid var(--ink);padding:5px 8px;cursor:pointer;color:var(--ink)}
+button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.hint{margin-top:10px;font-size:10px;color:var(--faint);line-height:1.5}
+#probe{position:fixed;pointer-events:none;font-size:11px;background:var(--ink);color:var(--paper);padding:4px 7px;white-space:nowrap;transform:translate(14px,14px)}
+#credit{position:fixed;right:12px;bottom:10px;font-size:10px;color:var(--muted);background:rgba(244,241,234,.8);padding:4px 8px;max-width:60vw;text-align:right}
+#loading{position:fixed;inset:0;display:grid;place-items:center;font-family:Oswald,sans-serif;font-size:20px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.toggle{display:none}
+[hidden]{display:none!important}
+@media (max-width:640px){
+  .panel{left:10px;right:10px;top:10px;max-width:none;padding:12px 14px}
+  h1{font-size:26px}
+  .lede,.hint{display:none}
+  .panel.collapsed .body{display:none}
+  .toggle{display:inline}
+  #credit{max-width:90vw}
+}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="loading">Разворачиваем план…</div>
+
+<section class="panel" id="panel">
+  <div class="crumb"><a href="/lab/">← /lab</a><button class="toggle" id="toggle" aria-expanded="true">свернуть</button></div>
+  <h1>Тифлис<br>1913</h1>
+  <div class="body">
+    <p class="lede">«План города Тифлиса», изданный канцелярией наместника на Кавказе в 1913 году. Я привязал его к координатам по Куре и железной дороге и натянул на настоящий рельеф.</p>
+    <div class="row"><label for="exag">Рельеф ×</label><input id="exag" type="range" min="1" max="5" step="0.1" value="2"><output id="exagOut">2.0</output></div>
+    <div class="btns">
+      <button data-view="overview">Общий вид</button>
+      <button data-view="old">Старый город</button>
+      <button data-view="mtatsminda">С Мтацминды</button>
+      <button data-view="north">Вдоль Куры</button>
+      <button id="spin" aria-pressed="false">Вращать</button>
+    </div>
+    <div class="hint">Тяни — вращать, колесо или щипок — приблизить, правой кнопкой или двумя пальцами — сдвинуть. Высоты показаны под курсором. Точность привязки ±50–80&nbsp;м.</div>
+  </div>
+</section>
+
+<div id="probe" hidden></div>
+<div id="credit">План: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, общественное достояние · Рельеф: Terrarium (SRTM и др.), AWS Open Data · Сверка: © участники OpenStreetMap</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const BASE = "/lab/tiflis-1913/";
+const [meta, hbuf] = await Promise.all([
+  fetch(BASE + "meta.json").then(r => r.json()),
+  fetch(BASE + "height.bin").then(r => r.arrayBuffer()),
+]);
+const G = meta.grid, H16 = new Uint16Array(hbuf);
+const heights = new Float32Array(G * G);
+for (let i = 0; i < heights.length; i++) heights[i] = H16[i] * meta.hScale;
+
+// World units = metres, centred on the map; x east, z south, y up.
+const W = meta.widthM, D = meta.heightM;
+const BASE_Y = meta.hMin - 60;            // bottom of the block
+let exag = 2;
+
+const canvas = document.getElementById("scene");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe9e3d6);
+scene.fog = new THREE.Fog(0xe9e3d6, 14000, 30000);
+
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 10, 60000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.48;
+controls.minDistance = 300;
+controls.maxDistance = 20000;
+
+scene.add(new THREE.HemisphereLight(0xfff8ec, 0x8a7d68, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.9);
+sun.position.set(-4000, 6000, -3000);          // light from the north-west, as on old relief maps
+scene.add(sun);
+
+// ---- terrain
+const geo = new THREE.PlaneGeometry(W, D, G - 1, G - 1);
+geo.rotateX(-Math.PI / 2);                     // plane now lies in XZ, row 0 at z = -D/2 (north)
+const pos = geo.attributes.position;
+const relY = h => (h - meta.hMin) * exag;      // keep the river level fixed when exaggerating
+function applyHeights() {
+  for (let i = 0; i < G * G; i++) pos.setY(i, relY(heights[i]));
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+  buildSkirt();
+}
+const loader = new THREE.TextureLoader();
+const tex2k = await loader.loadAsync(BASE + "map-2k.jpg");
+tex2k.colorSpace = THREE.SRGBColorSpace;
+tex2k.anisotropy = renderer.capabilities.getMaxAnisotropy();
+const mat = new THREE.MeshStandardMaterial({ map: tex2k, roughness: 0.95, metalness: 0 });
+const terrain = new THREE.Mesh(geo, mat);
+scene.add(terrain);
+
+// ---- skirt: the cut sides of the block, so it reads as a model on a table
+const skirtMat = new THREE.MeshStandardMaterial({ color: 0x8c7b62, roughness: 1, side: THREE.DoubleSide });
+let skirt;
+function buildSkirt() {
+  if (skirt) { scene.remove(skirt); skirt.geometry.dispose(); }
+  const bottom = (BASE_Y - meta.hMin) * exag - 40;
+  const verts = [], idx = [];
+  const edge = (getIdx) => {
+    const start = verts.length / 3;
+    for (let k = 0; k < G; k++) {
+      const i = getIdx(k);
+      verts.push(pos.getX(i), pos.getY(i), pos.getZ(i), pos.getX(i), bottom, pos.getZ(i));
+    }
+    for (let k = 0; k < G - 1; k++) {
+      const a = start + k * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  };
+  edge(k => k);                    // north
+  edge(k => (G - 1) * G + k);      // south
+  edge(k => k * G);                // west
+  edge(k => k * G + G - 1);        // east
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  skirt = new THREE.Mesh(g, skirtMat);
+  scene.add(skirt);
+}
+applyHeights();
+
+// table shadow-ish base
+const base = new THREE.Mesh(new THREE.PlaneGeometry(W * 4, D * 4), new THREE.MeshBasicMaterial({ color: 0xded6c5 }));
+base.rotation.x = -Math.PI / 2;
+scene.add(base);
+function placeBase() { base.position.y = (BASE_Y - meta.hMin) * exag - 42; }
+placeBase();
+
+document.getElementById("loading").hidden = true;
+
+// swap in the sharp texture once it arrives
+loader.loadAsync(BASE + "map-4k.jpg").then(t => {
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  mat.map = t; mat.needsUpdate = true; tex2k.dispose();
+}).catch(() => {});
+
+// ---- geo helpers: image pixel <-> lat/lon (similarity fitted on the Kura + railway)
+const X = meta.xf, c = Math.cos(X.th), s_ = Math.sin(X.th);
+function pxToLatLon(x, y) {
+  const a = (x - X.tx) * X.s, b = (y - X.ty) * X.s;
+  const E = c * a + s_ * b, N = s_ * a - c * b;
+  return [X.lat0 + N / X.ky, X.lon0 + E / X.kx];
+}
+function latLonToWorld(lat, lon) {
+  const E = (lon - X.lon0) * X.kx, N = (lat - X.lat0) * X.ky;
+  const px = (c * E + s_ * N) / X.s + X.tx, py = (s_ * E - c * N) / X.s + X.ty;
+  const wx = px / meta.img[0] * W - W / 2, wz = py / meta.img[1] * D - D / 2;
+  return [wx, heightAt(wx, wz), wz];
+}
+function heightAt(wx, wz) {          // terrain elevation (m a.s.l.) at world xz, bilinear
+  const gx = (wx / W + 0.5) * (G - 1), gz = (wz / D + 0.5) * (G - 1);
+  const x0 = Math.max(0, Math.min(G - 2, Math.floor(gx))), z0 = Math.max(0, Math.min(G - 2, Math.floor(gz)));
+  const fx = gx - x0, fz = gz - z0, h = (i, j) => heights[j * G + i];
+  return h(x0, z0) * (1 - fx) * (1 - fz) + h(x0 + 1, z0) * fx * (1 - fz) + h(x0, z0 + 1) * (1 - fx) * fz + h(x0 + 1, z0 + 1) * fx * fz;
+}
+
+// ---- camera presets (targets by real coordinates)
+const VIEWS = {
+  overview:   { target: [41.700, 44.812], from: [0, 7200, 6500] },
+  old:        { target: [41.6905, 44.8075], from: [900, 1300, 1700] },
+  mtatsminda: { target: [41.6935, 44.808], eye: [41.6925, 44.7880], lift: 380 },
+  north:      { target: [41.705, 44.800], eye: [41.672, 44.835], lift: 900 },
+};
+let tween = null;
+function goTo(name) {
+  const v = VIEWS[name];
+  const [tx, , tz] = latLonToWorld(...v.target);
+  const ty = relY(heightAt(tx, tz));
+  let eye;
+  if (v.eye) {
+    const [ex, , ez] = latLonToWorld(...v.eye);
+    eye = new THREE.Vector3(ex, relY(heightAt(ex, ez)) + v.lift, ez);
+  } else eye = new THREE.Vector3(tx + v.from[0], ty + v.from[1], tz + v.from[2]);
+  tween = { t: 0, p0: camera.position.clone(), p1: eye, q0: controls.target.clone(), q1: new THREE.Vector3(tx, ty, tz) };
+  gtag?.("event", "tiflis1913_view", { view: name });
+}
+document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => goTo(b.dataset.view)));
+{ const [tx, , tz] = latLonToWorld(...VIEWS.overview.target);
+  controls.target.set(tx, 0, tz); camera.position.set(tx, 9000, tz + 8000); }
+const startView = location.hash.slice(1);
+goTo(VIEWS[startView] ? startView : "overview");
+
+// ---- controls UI
+const exagIn = document.getElementById("exag"), exagOut = document.getElementById("exagOut");
+exagIn.addEventListener("input", () => {
+  exag = +exagIn.value; exagOut.textContent = exag.toFixed(1);
+  applyHeights(); placeBase();
+});
+const spinBtn = document.getElementById("spin");
+spinBtn.addEventListener("click", () => {
+  controls.autoRotate = !controls.autoRotate;
+  controls.autoRotateSpeed = 0.6;
+  spinBtn.setAttribute("aria-pressed", controls.autoRotate);
+});
+const panel = document.getElementById("panel"), toggle = document.getElementById("toggle");
+toggle.addEventListener("click", () => {
+  const c = panel.classList.toggle("collapsed");
+  toggle.textContent = c ? "развернуть" : "свернуть"; toggle.setAttribute("aria-expanded", !c);
+});
+
+// ---- elevation probe
+const probe = document.getElementById("probe"), ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let probeQueued = null;
+canvas.addEventListener("pointermove", e => { if (e.pointerType === "mouse") probeQueued = e; });
+canvas.addEventListener("pointerleave", () => { probe.hidden = true; probeQueued = null; });
+function runProbe() {
+  const e = probeQueued; probeQueued = null; if (!e) return;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObject(terrain)[0];
+  if (!hit) { probe.hidden = true; return; }
+  const px = (hit.point.x / W + 0.5) * meta.img[0], py = (hit.point.z / D + 0.5) * meta.img[1];
+  const [lat, lon] = pxToLatLon(px, py);
+  probe.textContent = `${Math.round(heightAt(hit.point.x, hit.point.z))} м · ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+  probe.style.left = e.clientX + "px"; probe.style.top = e.clientY + "px"; probe.hidden = false;
+}
+
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta();
+  if (tween) {
+    tween.t = Math.min(1, tween.t + dt / 1.6);
+    const k = tween.t < .5 ? 4 * tween.t ** 3 : 1 - (-2 * tween.t + 2) ** 3 / 2;
+    camera.position.lerpVectors(tween.p0, tween.p1, k);
+    controls.target.lerpVectors(tween.q0, tween.q1, k);
+    if (tween.t >= 1) tween = null;
+  }
+  controls.update();
+  runProbe();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
