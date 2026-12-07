@@ -466,7 +466,7 @@ $("allBtn").addEventListener("click", () => {
   const on = $("all").classList.toggle("on"); $("allBtn").setAttribute("aria-pressed", on); renderChips();
 });
 
-fetch("/lab/toponyms/data.json?v=3").then(r => r.json()).then(d => {
+fetch("/lab/toponyms/data.json?v=4").then(r => r.json()).then(d => {
   DATA = d;
   drawBase();
   // shuffled, unseen words first; a shared ?w= link starts on its word

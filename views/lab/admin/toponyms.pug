@@ -1,0 +1,141 @@
+include _layout.pug
+
++labAdmin({ title: 'Что в имени — админка', nav: 'review', brand: brand, site: '/lab/toponyms/', admins: false })
+  style.
+    .tp { display: grid; grid-template-columns: minmax(320px, 400px) 1fr; height: calc(100vh - 49px); }
+    .tp-left { border-right: 1px solid var(--line); overflow-y: auto; }
+    .tp-right { overflow-y: auto; padding: 14px 18px 40px; }
+    h2 { font-family: Oswald, sans-serif; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; margin: 14px 12px 8px; }
+    h2 small { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); letter-spacing: 0; text-transform: none; }
+    .sg { margin: 0 12px 8px; border: 1px solid var(--line); padding: 8px 10px; background: #fff; }
+    .sg .k { font-size: 11px; color: var(--muted); }
+    .sg .k b { color: var(--ink); }
+    .sg .tx { margin: 6px 0; white-space: pre-wrap; }
+    .sg .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+    .sg button, .pl button { padding: 3px 8px; border: 1px solid var(--ink); background: none; font-size: 12px; }
+    .sg button.solid, .pl button.solid { background: var(--ink); color: var(--paper); }
+    .empty { margin: 0 12px; color: var(--faint); }
+    input.filter { margin: 0 12px 6px; width: calc(100% - 24px); padding: 6px 8px; }
+    .words { list-style: none; margin: 0; padding: 0 0 20px; }
+    .words li { padding: 5px 12px; cursor: pointer; display: flex; gap: 8px; }
+    .words li:hover { background: rgba(0,0,0,.04); }
+    .words li[aria-selected=true] { background: rgba(0,0,0,.09); }
+    .words .n { margin-left: auto; color: var(--faint); font-size: 12px; }
+    .words .n.cut { color: var(--bad); }
+    .head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+    .head h1 { font-family: Oswald, sans-serif; margin: 0; font-size: 26px; }
+    .head a { font-size: 12px; color: var(--muted); }
+    .pl { border-bottom: 1px solid var(--line); padding: 10px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+    .pl.focus { background: #fff6d6; }
+    .pl.ex { opacity: .5; }
+    .pl .nm { grid-column: 1 / 3; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+    .pl .nm b { font-size: 16px; }
+    .pl .nm .c { color: var(--faint); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+    .pl .nm .orig { color: var(--muted); font-size: 11px; }
+    .pl .nm label { margin: 0 0 0 auto; display: flex; gap: 5px; align-items: center; color: var(--ink); font-size: 12px; }
+    .pl input[type=text] { padding: 5px 8px; }
+    .pl .acts { grid-column: 1 / 3; display: flex; gap: 6px; align-items: center; }
+    .pl .msg { font-size: 12px; color: var(--muted); }
+    .pl .msg.bad { color: var(--bad); }
+    .hint { color: var(--muted); max-width: 640px; }
+    @media (max-width: 760px) { .tp { grid-template-columns: 1fr; height: auto; } .tp-left { border-right: 0; } }
+  .tp
+    .tp-left
+      h2 Сообщения #[small#sgCount]
+      #sgs
+      h2 Слова #[small#stats]
+      input.filter#filter(type='text' placeholder='Поиск: волк, ცხვარი…')
+      ul.words#words
+    .tp-right#right
+      p.hint Выберите слово слева или откройте его из сообщения. Для каждого места можно поправить перевод (русский и английский вместе; оба пустых — убрать перевод) или убрать место из слова, если корень совпал случайно. Правки видны на сайте сразу, без пересборки; «вернуть исходный» возвращает перевод из glosses.js.
+  script.
+    (function () {
+      var BASE = !{JSON.stringify(base)};
+      var KIND = { error: '🐞 ошибка', gloss: '✍️ перевод', missing: '📍 ещё место' };
+      var CAT = { town: 'город', village: 'село', district: 'район', locality: 'урочище', peak: 'вершина', ridge: 'хребет', pass: 'перевал',
+        river: 'река', waterfall: 'водопад', lake: 'озеро', glacier: 'ледник', spring: 'родник', cave: 'пещера', gorge: 'ущелье' };
+      var $ = function (id) { return document.getElementById(id); };
+      var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+      var slug = function (en) { return en.toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z]+/g, '-').replace(/^-|-$/g, ''); };
+      var api = function (p, body) {
+        return fetch(BASE + '/api/' + p, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
+          .then(function (r) { if (r.status === 401) location.href = BASE + '/login'; return r.json().then(function (j) { if (!r.ok) throw j; return j; }); });
+      };
+      var STATE = null, CUR = null;
+
+      function loadState() {
+        return api('state').then(function (s) { STATE = s; drawSuggestions(); drawWords(); });
+      }
+      function drawSuggestions() {
+        var list = STATE.suggestions;
+        $('sgCount').textContent = list.length ? '· ' + list.length + ' новых' : '';
+        $('sgs').innerHTML = list.length ? list.map(function (s) {
+          return '<div class="sg" data-id="' + esc(s.id) + '"><div class="k"><b>' + KIND[s.kind] + '</b> · ' + esc(s.word) + ' (' + esc(s.wordRu) + ')' +
+            (s.place ? ' · <b>' + esc(s.place) + '</b>' : '') + (s.currentGloss ? ' · сейчас «' + esc(s.currentGloss[0]) + '»' : '') +
+            ' · ' + esc((s.createdAt || '').slice(0, 10)) + (s.lang ? ' · ' + esc(s.lang.toUpperCase()) : '') + '</div>' +
+            '<div class="tx">' + esc(s.text) + '</div>' + (s.contact ? '<div class="k">Контакт: ' + esc(s.contact) + '</div>' : '') +
+            '<div class="acts"><button data-open>Открыть слово</button><button class="solid" data-st="applied">Готово</button><button data-st="dismissed">Отклонить</button></div></div>';
+        }).join('') : '<p class="empty">Новых нет.</p>';
+        $('sgs').querySelectorAll('.sg').forEach(function (el) {
+          var s = list.find(function (x) { return x.id === el.dataset.id; });
+          el.querySelector('[data-open]').onclick = function () { openWord(s.word, s.place); };
+          el.querySelectorAll('[data-st]').forEach(function (b) {
+            b.onclick = function () {
+              b.disabled = true;
+              api('suggestions/' + encodeURIComponent(s.id), { status: b.dataset.st }).then(loadState).catch(function () { b.disabled = false; alert('Не получилось'); });
+            };
+          });
+        });
+      }
+      function drawWords() {
+        $('stats').textContent = '· ' + STATE.words.length + ' · правок перевода ' + STATE.edited + ' · исключено ' + STATE.excluded;
+        var q = $('filter').value.trim().toLowerCase();
+        $('words').innerHTML = STATE.words.filter(function (w) {
+          return !q || w.ka.indexOf(q) >= 0 || w.ru.toLowerCase().indexOf(q) >= 0 || w.en.toLowerCase().indexOf(q) >= 0;
+        }).sort(function (a, b) { return a.ru.localeCompare(b.ru, 'ru'); }).map(function (w) {
+          return '<li data-ka="' + esc(w.ka) + '"' + (CUR && CUR.word.ka === w.ka ? ' aria-selected="true"' : '') + '><span>' + esc(w.ru) + '</span><span>' + esc(w.ka) + '</span>' +
+            '<span class="n' + (w.n < w.total ? ' cut' : '') + '">' + (w.n < w.total ? w.n + '/' + w.total : w.n) + '</span></li>';
+        }).join('');
+        $('words').querySelectorAll('li').forEach(function (li) { li.onclick = function () { openWord(li.dataset.ka); }; });
+      }
+      $('filter').oninput = drawWords;
+
+      function openWord(ka, focusPlace) {
+        return api('word?ka=' + encodeURIComponent(ka)).then(function (d) {
+          CUR = d; drawWords(); drawWord(focusPlace);
+        });
+      }
+      function drawWord(focusPlace) {
+        var w = CUR.word;
+        $('right').innerHTML = '<div class="head"><h1>' + esc(w.ru) + ' · ' + esc(w.ka) + '</h1>' +
+          '<a href="/lab/toponyms/?w=' + slug(w.en) + '" target="_blank">на сайте ↗</a></div>' +
+          CUR.places.map(function (p, i) {
+            return '<div class="pl' + (p.excluded ? ' ex' : '') + (p.ka === focusPlace ? ' focus' : '') + '" data-i="' + i + '">' +
+              '<div class="nm"><b>' + esc(p.ka) + '</b><span class="c">' + esc(CAT[p.cat] || p.cat) + '</span>' +
+              '<a class="orig" href="https://www.openstreetmap.org/#map=14/' + p.lat + '/' + p.lon + '" target="_blank">карта ↗</a>' +
+              (p.edited ? '<span class="orig">правка' + (p.baseGloss ? ' · исходный: «' + esc(p.baseGloss[0]) + '»' : '') + '</span>' : '') +
+              '<label><input type="checkbox" data-ex' + (p.excluded ? ' checked' : '') + '> убрать из слова</label></div>' +
+              '<input type="text" data-ru placeholder="Перевод по-русски" value="' + esc(p.gloss ? p.gloss[0] : '') + '">' +
+              '<input type="text" data-en placeholder="English translation" value="' + esc(p.gloss ? p.gloss[1] : '') + '">' +
+              '<div class="acts"><button class="solid" data-save>Сохранить перевод</button>' +
+              (p.edited ? '<button data-reset>Вернуть исходный</button>' : '') + '<span class="msg"></span></div></div>';
+          }).join('');
+        $('right').querySelectorAll('.pl').forEach(function (el) {
+          var p = CUR.places[el.dataset.i], msg = el.querySelector('.msg');
+          var done = function (r) { msg.className = 'msg'; msg.textContent = 'Сохранено'; return openWord(CUR.word.ka, p.ka).then(loadState); };
+          var fail = function (e) { msg.className = 'msg bad'; msg.textContent = e && e.error === 'both' ? 'Нужны оба перевода — или оба пустые' : 'Не получилось'; };
+          el.querySelector('[data-save]').onclick = function () {
+            api('gloss', { place: p.ka, ru: el.querySelector('[data-ru]').value, en: el.querySelector('[data-en]').value }).then(done, fail);
+          };
+          var reset = el.querySelector('[data-reset]');
+          if (reset) reset.onclick = function () { api('gloss', { place: p.ka, reset: true }).then(done, fail); };
+          el.querySelector('[data-ex]').onchange = function (e) {
+            api('exclude', { word: CUR.word.ka, place: p.ka, excluded: e.target.checked }).then(done, fail);
+          };
+        });
+        var f = $('right').querySelector('.pl.focus');
+        if (f) f.scrollIntoView({ block: 'center' });
+      }
+
+      loadState();
+    })();

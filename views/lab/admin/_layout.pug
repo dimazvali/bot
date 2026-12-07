@@ -1,5 +1,6 @@
 //- Page shell for the /lab admin screens (paper & ink, like the lab pages themselves).
-//- +labAdmin({ title, bare, nav: 'review' | 'admins' })
+//- +labAdmin({ title, bare, nav: 'review' | 'admins', brand, site, admins })
+//-   brand/site: header title and the "site" link (default: Чьи улицы); admins: false hides the admins tab
 mixin labAdmin(opts)
   - opts = opts || {}
   doctype html
@@ -37,11 +38,11 @@ mixin labAdmin(opts)
     body
       if !opts.bare
         header.bar
-          a.brand(href=base + '/') Чьи улицы · админка
+          a.brand(href=base + '/')= opts.brand || 'Чьи улицы · админка'
           a.nav(href=base + '/' aria-current=(opts.nav === 'review' ? 'page' : false)) Проверка
-          if isSuperadmin || opts.nav === 'admins'
+          if opts.admins !== false && (isSuperadmin || opts.nav === 'admins')
             a.nav(href=base + '/admins' aria-current=(opts.nav === 'admins' ? 'page' : false)) Админы
-          a.nav(href='/lab/streets/' target='_blank') Сайт ↗
+          a.nav(href=opts.site || '/lab/streets/' target='_blank') Сайт ↗
           span.nav= (typeof adminName !== 'undefined' && adminName) ? adminName : ''
           a.nav(href=base + '/logout') Выйти
       block

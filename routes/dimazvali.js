@@ -1666,15 +1666,35 @@ router.get(['/lab/ktm-5/', '/lab/ktm-5/index.html'], (req, res) => {
 // (lib/lab-toponyms-page.js); the word pages go to the sitemap too
 var labToponymsPage = require('../lib/lab-toponyms-page');
 var labToponymsHtml = fs.readFileSync(path.join(__dirname, '../public/lab/toponyms/index.html'), 'utf8');
-var labToponymsData = JSON.parse(fs.readFileSync(path.join(__dirname, '../public/lab/toponyms/data.json'), 'utf8'));
-var labToponymsP = labToponymsPage.create(labToponymsData);
+// what is served is the pipeline's data.json with the admins' edits on top (lib/lab-toponyms-admin.js):
+// the page heads, the data.json route and the suggestion checks all use the served copy
+var labToponymsAdmin = require('../lib/lab-toponyms-admin');
+var labToponymsBase = JSON.parse(fs.readFileSync(path.join(__dirname, '../public/lab/toponyms/data.json'), 'utf8'));
+var labToponymsEdits = labToponymsAdmin.emptyEdits();
+var labToponymsP, labToponyms, labToponymsJson;
+function labToponymsUse() {
+    var data = labToponymsAdmin.applyEdits(labToponymsBase, labToponymsEdits);
+    labToponymsP = labToponymsPage.create(data);
+    labToponyms = require('../lib/lab-toponyms').create({ data: data, db: fb });
+    labToponymsJson = JSON.stringify(data);
+}
+function labToponymsRefresh() {
+    return labToponymsAdmin.create(fb).loadEdits().then(function (e) { labToponymsEdits = e; labToponymsUse(); });
+}
+labToponymsUse();
+labToponymsRefresh().catch(function (e) { console.error('[lab-toponyms] edits:', e.message); });
 Array.prototype.push.apply(SITEMAP_PATHS, labToponymsP.sitemapPaths());
 router.get(['/lab/toponyms/', '/lab/toponyms/index.html'], (req, res) => {
     res.vary('Accept-Language');
     res.type('html').send(labToponymsP.render(labToponymsHtml, labToponymsPage.lang(req), typeof req.query.w === 'string' ? req.query.w : null));
 });
+router.get('/lab/toponyms/data.json', (req, res) => {
+    res.set('Cache-Control', 'public, max-age=300');
+    res.type('application/json').send(labToponymsJson);
+});
+router.use('/lab/toponyms/admin', require('./lab-toponyms-admin')({
+    db: fb, base: labToponymsBase, getEdits: function () { return labToponymsEdits; }, refresh: labToponymsRefresh }));
 // visitors' notes: a wrong match, a better translation, a missing place — stored and sent to Telegram
-var labToponyms = require('../lib/lab-toponyms').create({ data: labToponymsData, db: fb });
 var labToponymsHits = new Map();
 var LAB_TOPONYMS_KIND = { error: '🐞 ошибка', gloss: '✍️ перевод', missing: '📍 ещё место' };
 router.post('/lab/toponyms/suggest', express.json({ limit: '4kb' }), async (req, res, next) => {

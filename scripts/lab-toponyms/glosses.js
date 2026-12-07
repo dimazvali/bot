@@ -1,7 +1,8 @@
 // Literal translations of the names worth reading aloud, [ru, en], keyed by the Georgian name as it
 // appears in the data. Only transparent compounds: a name whose make-up is doubtful stays untranslated.
-// Perfect-tense ჭამია / ყლაპია = "has (apparently) eaten / swallowed". წვერი is both "beard" and
-// "summit" — translated as the beard on purpose (the page explains it on the "beard" card).
+// Perfect-tense ჭამია / ყლაპია = "has (apparently) eaten / swallowed". წვერი is "beard" and, in place names,
+// "summit": names are translated with the summit (the "beard" card's note tells the joke).
+// Admins can override any of these at /lab/toponyms/admin/ (Firestore lab_toponyms_edits).
 module.exports = {
   // wolf, bear, pig, horse, ox, sheep, deer…
   'მგლის საწოლი': ['Волчья постель', "Wolf's Bed"],
@@ -26,8 +27,8 @@ module.exports = {
   'არჩვების ტბა': ['Озеро серн', 'Lake of the Chamois'],
   'გველის მთა': ['Змеиная гора', 'Snake Mountain'],
   'გველეთი': ['Змеиное', 'Snakeland'],
-  'არწივისწვერი': ['Орлиная борода', "Eagle's Beard"],
-  'საარწივიწვერი': ['Борода орлиного места', "Eagle-Place Beard"],
+  'არწივისწვერი': ['Орлиная вершина', 'Eagle Peak'],
+  'საარწივიწვერი': ['Орлиная вершина', 'Eagle Peak'],
   'არწივის უღელტეხილი': ['Орлиный перевал', 'Eagle Pass'],
   'საყვავისტყე': ['Вороний лес', 'Crow Forest'],
   'ყვავების გორა': ['Вороний холм', "Crows' Hill"],
@@ -47,7 +48,7 @@ module.exports = {
   'მსხალგორი': ['Грушевый холм', 'Pear Hill'],
   'ტყემლებისმთა': ['Гора алыч', 'Sour Plum Mountain'],
   'თხილნარი': ['Орешник', 'Hazel Grove'],
-  'კაკლიანი წვერი': ['Ореховая борода', 'Walnut Beard'],
+  'კაკლიანი წვერი': ['Ореховая вершина', 'Walnut Peak'],
   'ჭინჭრიანი': ['Крапивное', 'Nettlefield'],
   'ვარდისუბანი': ['Розовый квартал', 'Rose Quarter'],
   'ყველდაბა': ['Сыр-городок', 'Cheesetown'],
@@ -61,7 +62,7 @@ module.exports = {
   // things
   'ტახტისძირი': ['Подножие трона', 'Foot of the Throne'],
   'ჯამსარეცხელასწყალი': ['Вода для мытья мисок', 'Bowl-Washing Water'],
-  'შავჩოხასწვერი': ['Борода Чёрной чохи', "Black Chokha's Beard"],
+  'შავჩოხასწვერი': ['Вершина Чёрной чохи', 'Black Chokha Peak'],
   'შავნაბადა': ['Чёрная бурка', 'Black Felt Cloak'],
   'საწოლგორა': ['Холм-кровать', 'Bed Hill'],
   'ბუხრის გამოქვაბული': ['Каминная пещера', 'Fireplace Cave'],
@@ -85,15 +86,15 @@ module.exports = {
   'ცხრაკუდაანი': ['Девятихвостое', 'Nine-Tailed'],
   'კუდნისლა': ['Туманный хвост', 'Fog Tail'],
   'კუდები': ['Хвосты', 'Tails'],
-  'ვაცისწვერი': ['Козлиная борода', "Billy Goat's Beard"],
-  'ტბისწვერი': ['Борода озера', "Lake's Beard"],
-  'ქარის წვერი': ['Борода ветра', "Wind's Beard"],
-  'ორწვერი': ['Двубородый', 'Two-Bearded'],
-  'ფიცრისწვერი': ['Борода доски', "Plank's Beard"],
-  'გუდაწვერი': ['Борода бурдюка', 'Wineskin Beard'],
-  'მყინვარწვერი': ['Ледяная борода (это Казбек)', 'Ice Beard (that is Kazbek)'],
-  'დასავლეთ მყინვარწვერი': ['Западная ледяная борода', 'Western Ice Beard'],
-  'წვერმაღალა': ['Высокобородая', 'High-Bearded'],
+  'ვაცისწვერი': ['Козлиная вершина', 'Billy Goat Peak'],
+  'ტბისწვერი': ['Озёрная вершина', 'Lake Peak'],
+  'ქარის წვერი': ['Вершина ветра', 'Wind Peak'],
+  'ორწვერი': ['Двуглавая', 'Twin-Peaked'],
+  'ფიცრისწვერი': ['Дощатая вершина', 'Plank Peak'],
+  'გუდაწვერი': ['Вершина бурдюка', 'Wineskin Peak'],
+  'მყინვარწვერი': ['Ледяная вершина (это Казбек)', 'Ice Peak (that is Kazbek)'],
+  'დასავლეთ მყინვარწვერი': ['Западная ледяная вершина', 'Western Ice Peak'],
+  'წვერმაღალა': ['Высоковершинная', 'High-Peaked'],
   'მზისგული': ['Сердце солнца', 'Heart of the Sun'],
   // weather
   'ნისლიანი უღელტეხილი': ['Туманный перевал', 'Foggy Pass'],
