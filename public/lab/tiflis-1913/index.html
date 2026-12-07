@@ -57,7 +57,7 @@ button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .ld .note{font-size:11px;letter-spacing:.06em;color:var(--faint);min-height:1.5em}
 .toggle{display:none}
 .lang{display:flex;gap:4px;margin-left:auto;margin-right:8px}
-.lang button{padding:1px 5px;font-size:10px}
+.crumb button{box-sizing:border-box;height:20px;padding:0 6px;font-size:10px;line-height:18px}
 .crumb{align-items:center}
 [hidden]{display:none!important}
 @media (max-width:640px){
@@ -116,7 +116,7 @@ const I18N = {
     spin: "Вращать", time: "Время", w_clear: "Ясно", w_cloudy: "Облачно", w_fog: "Туман", w_rain: "Дождь", play: "Сутки ▶", now: "Сейчас",
     hint: "Тяни — вращать, колесо или щипок — приблизить, правой кнопкой или двумя пальцами — сдвинуть. Высоты показаны под курсором. Пробел — пауза. Точность привязки ±50–80&nbsp;м.",
     credit: 'План: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, общественное достояние · Рельеф: Terrarium (SRTM и др.), AWS Open Data · Сверка: © участники OpenStreetMap · Погода: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>',
-    collapse: "свернуть", expand: "развернуть", m: "м", paused: "Пауза · пробел — продолжить",
+    collapse: "свернуть", expand: "настройки", m: "м", paused: "Пауза · пробел — продолжить",
     mb: "МБ", s_relief: "Строим рельеф…", s_clouds: "Собираем облака…", s_scene: "Готовим сцену…", err: "Не загрузилось — обновите страницу",
   },
   en: {
@@ -126,7 +126,7 @@ const I18N = {
     spin: "Rotate", time: "Time", w_clear: "Clear", w_cloudy: "Cloudy", w_fog: "Fog", w_rain: "Rain", play: "Day ▶", now: "Now",
     hint: "Drag to rotate, scroll or pinch to zoom, right button or two fingers to pan. Elevation is shown under the cursor. Space pauses. Georeferencing is accurate to ±50–80&nbsp;m.",
     credit: 'Plan: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, public domain · Terrain: Terrarium (SRTM et al.), AWS Open Data · Checked against © OpenStreetMap contributors · Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>',
-    collapse: "collapse", expand: "expand", m: "m", paused: "Paused · space to resume",
+    collapse: "collapse", expand: "settings", m: "m", paused: "Paused · space to resume",
     mb: "MB", s_relief: "Building the relief…", s_clouds: "Gathering clouds…", s_scene: "Preparing the scene…", err: "Failed to load — please reload the page",
   },
   ka: {
@@ -136,7 +136,7 @@ const I18N = {
     spin: "ბრუნვა", time: "დრო", w_clear: "მოწმენდილი", w_cloudy: "ღრუბლიანი", w_fog: "ნისლი", w_rain: "წვიმა", play: "დღე-ღამე ▶", now: "ახლა",
     hint: "გადაათრიეთ — ბრუნვა, ბორბალი ან თითებით მოჭერა — მიახლოება, მარჯვენა ღილაკი ან ორი თითი — გადაადგილება. კურსორის ქვეშ ჩანს სიმაღლე. Space — პაუზა. მიბმის სიზუსტე ±50–80&nbsp;მ.",
     credit: 'გეგმა: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, საზოგადოებრივი საკუთრება · რელიეფი: Terrarium (SRTM და სხვ.), AWS Open Data · შემოწმებულია: © OpenStreetMap-ის მონაწილეები · ამინდი: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>',
-    collapse: "ჩაკეცვა", expand: "გაშლა", m: "მ", paused: "პაუზა · გასაგრძელებლად — Space",
+    collapse: "ჩაკეცვა", expand: "პარამეტრები", m: "მ", paused: "პაუზა · გასაგრძელებლად — Space",
     mb: "მბ", s_relief: "რელიეფს ვაგებთ…", s_clouds: "ღრუბლებს ვაგროვებთ…", s_scene: "სცენას ვამზადებთ…", err: "ვერ ჩაიტვირთა — განაახლეთ გვერდი",
   },
 };
