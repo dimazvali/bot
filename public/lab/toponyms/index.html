@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- public/ is also served on other vhosts (e.g. it.dimazvali.com), so pin the canonical address.
+     On dimazvali.com the server swaps this block for the visitor's language (lib/lab-toponyms-page.js). -->
+<!--META-->
+<title>Что в имени — грузинские топонимы</title>
+<meta name="description" content="Игра про грузинские названия: выпадает слово — волк, сыр, бурка, девять, — а на карте загораются сёла, горы, реки и перевалы Грузии, в названиях которых оно спрятано.">
+<meta property="og:title" content="Что в имени">
+<meta property="og:description" content="Где в Грузии живут волк, сыр и бурка: слова, спрятанные в названиях сёл, гор и рек.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://dimazvali.com/lab/toponyms/">
+<meta property="og:url" content="https://dimazvali.com/lab/toponyms/">
+<!--/META-->
+<meta property="og:image" content="https://dimazvali.com/lab/thumbs/toponyms.webp">
+<link rel="icon" type="image/x-icon" href="/images/dimazvali/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Georgian:wght@400;700&display=swap" rel="stylesheet">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LDMN4XFB42"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  (function(){try{var m=/[?&]notrack=([01])/.exec(location.search);if(m)document.cookie='ga_optout='+(m[1]==='1'?'1; max-age=315360000':'; max-age=0')+'; path=/; domain=dimazvali.com';if(!/(^|\.)dimazvali\.com$/.test(location.hostname)||/(^|; )ga_optout=1/.test(document.cookie))window['ga-disable-G-LDMN4XFB42']=true;}catch(e){}})();
+  gtag('config', 'G-LDMN4XFB42');
+</script>
+<style>
+:root{--paper:#f4f1ea;--ink:#15120f;--muted:#56514a;--faint:#9a948b;--rule:#d8d3c8;--accent:#b5341f;--land:#e7e1d3;--water:#7f9bb0}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:'JetBrains Mono',monospace}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--ink);cursor:pointer;padding:6px 12px}
+button:hover{background:var(--ink);color:var(--paper)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.ka{font-family:'Noto Sans Georgian',sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+header{display:flex;align-items:center;gap:14px;padding:18px 0 14px;border-bottom:1px solid var(--ink);font-size:11px;letter-spacing:.08em;color:var(--muted)}
+header .lang{display:flex;gap:4px;margin-left:auto}
+header .lang button{padding:1px 6px;font-size:10px}
+h1{font-family:Oswald,sans-serif;font-weight:700;font-size:clamp(30px,4.4vw,52px);line-height:1;letter-spacing:.01em;text-transform:uppercase;margin:26px 0 8px}
+.intro{max-width:720px;margin:0 0 22px;font-size:13px;line-height:1.6;color:var(--muted)}
+
+/* the card: a word, then (opened) its Georgian form, the map and the list */
+.stage{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--ink);background:#fbf9f4;min-height:420px}
+.word{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:46px 20px;cursor:pointer;text-align:center;user-select:none;position:relative}
+.word:focus-visible{outline:2px solid var(--accent);outline-offset:-6px}
+.word .w{font-family:Oswald,sans-serif;font-weight:700;font-size:clamp(46px,9vw,120px);line-height:.95;text-transform:uppercase;letter-spacing:.01em}
+.word .hint{font-size:12px;letter-spacing:.06em;color:var(--faint)}
+.word .kaw{font-size:clamp(22px,3vw,34px);font-weight:700;display:none}
+.word .kaw mark{background:none;color:var(--accent)}
+.word .note{display:none;max-width:520px;font-size:12px;line-height:1.5;color:var(--muted)}
+.opened .word{cursor:default;padding:26px 20px 18px;border-bottom:1px solid var(--rule)}
+.opened .word .w{font-size:clamp(34px,5.5vw,64px)}
+.opened .word .hint{display:none}
+.opened .word .kaw,.opened .word .note.on{display:block}
+.reveal{display:none;grid-template-columns:minmax(0,1.35fr) minmax(280px,1fr);min-height:0}
+.opened .reveal{display:grid}
+.map{position:relative;border-right:1px solid var(--rule);padding:14px}
+.map svg{display:block;width:100%;height:auto}
+.map .land{fill:var(--land);stroke:var(--ink);stroke-width:1.1;stroke-linejoin:round}
+.map .river{fill:none;stroke:var(--water);stroke-width:1;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+.map .city circle{fill:var(--ink)}
+.map .city text{font-size:11px;fill:var(--muted);font-family:'JetBrains Mono',monospace}
+.map .dot{fill:var(--accent);stroke:#fbf9f4;stroke-width:1.5;cursor:pointer;transition:r .15s}
+.map .dot.hot{stroke:var(--ink);stroke-width:2}
+.map .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--paper);font-size:12px;padding:5px 8px;white-space:nowrap;transform:translate(-50%,-130%);display:none}
+.list{padding:14px 18px 18px;max-height:520px;overflow:auto}
+.count{font-size:11px;letter-spacing:.08em;color:var(--muted);margin-bottom:8px;text-transform:uppercase}
+.list ol{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 6px;border-bottom:1px dotted var(--rule);cursor:default}
+.list li:hover,.list li.hot{background:#f1ebde}
+.list .n{font-size:16px;font-weight:700}
+.list .n mark{background:none;color:var(--accent)}
+.list .t{font-size:12px;color:var(--muted)}
+.list .g{font-size:13px;font-style:italic;color:var(--ink);font-family:Georgia,'Times New Roman',serif}
+.list .c{grid-row:1/span 3;grid-column:2;align-self:center;font-size:10px;letter-spacing:.06em;color:var(--faint);text-transform:uppercase;text-align:right}
+.list .fix{margin-top:6px;padding:0 6px;font-size:13px;line-height:20px;border-color:var(--rule);color:var(--faint)}
+.list .fix:hover,.list .fix[aria-expanded="true"]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.list .more{margin:14px 0 0;padding:6px 10px;font-size:12px;border-style:dashed}
+.fb{margin:10px 0 4px;padding:12px;border:1px solid var(--ink);background:var(--paper);display:flex;flex-direction:column;gap:8px}
+.fb[hidden],.fb [hidden]{display:none}
+.list li.fbli{display:block;padding:0 0 6px;border-bottom:1px dotted var(--rule)}
+.list li.fbli:hover{background:none}
+.fb .kinds{display:flex;gap:6px;flex-wrap:wrap}
+.fb .kinds button{padding:3px 8px;font-size:12px}
+.fb .cur{font-size:12px;color:var(--muted)}
+.fb .cur:empty{display:none}
+.fb textarea,.fb input{font:inherit;font-size:13px;padding:7px 8px;border:1px solid var(--rule);background:#fff;color:var(--ink);width:100%;resize:vertical}
+.fb textarea:focus,.fb input:focus{outline:none;border-color:var(--ink)}
+.fb .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fb .row button{padding:5px 12px;font-size:12px}
+.fb .msg{font-size:12px;color:var(--muted)}
+.fb .msg.bad{color:var(--accent)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0 0}
+.bar .next{font-family:Oswald,sans-serif;font-weight:500;font-size:16px;letter-spacing:.04em;padding:8px 18px;text-transform:uppercase}
+.bar .prog{font-size:11px;color:var(--faint);letter-spacing:.06em}
+.bar .sp{flex:1}
+.all{display:none;margin:16px 0 0;padding:14px 0 0;border-top:1px solid var(--rule)}
+.all.on{display:block}
+.all .chips{display:flex;flex-wrap:wrap;gap:6px}
+.all button{padding:3px 8px;font-size:12px}
+.all button.seen{color:var(--faint);border-color:var(--rule)}
+.more{margin:40px 0 0;padding-top:16px;border-top:1px solid var(--ink)}
+footer{margin:28px 0 0;border-top:1px solid var(--ink);padding:14px 0 24px;font-size:11px;line-height:1.6;color:var(--faint)}
+footer p{margin:0 0 6px;max-width:820px}
+@media (max-width:760px){
+  .wrap{padding:0 14px}
+  .reveal{grid-template-columns:minmax(0,1fr)}
+  .map{border-right:0;border-bottom:1px solid var(--rule);padding:8px}
+  .list{max-height:none}
+  .word{padding:36px 14px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="/lab/" data-i18n="crumb">← лаборатория</a>
+    <span class="lang" role="group"><button data-lang="ru" aria-pressed="true">RU</button><button data-lang="en" aria-pressed="false">EN</button><button data-lang="ka" aria-pressed="false">KA</button></span>
+  </header>
+  <h1 data-i18n="h1">Что в имени</h1>
+  <p class="intro" data-i18n="intro">Грузинские названия часто складываются из самых обычных слов: волк, сыр, бурка, девять. Выпадает слово — откройте его и посмотрите, какие сёла, горы, реки и перевалы Грузии носят его в имени.</p>
+
+  <section class="stage" id="stage">
+    <div class="word" id="word" tabindex="0" role="button">
+      <div class="w" id="w"></div>
+      <div class="kaw ka" id="kaw"></div>
+      <div class="note" id="note"></div>
+      <div class="hint" id="hint" data-i18n="hint">нажмите, чтобы узнать, где оно спряталось</div>
+    </div>
+    <div class="reveal">
+      <div class="map" id="map"><div class="tip" id="tip"></div></div>
+      <div class="list"><div class="count" id="count"></div><ol id="list"></ol>
+        <button class="more" id="missing" data-i18n="missing">Знаете ещё место с этим словом?</button>
+        <form class="fb" id="fb" hidden>
+          <div class="kinds" id="fbKinds"><button type="button" data-kind="error" data-i18n="kError">Нашли ошибку</button><button type="button" data-kind="gloss" data-i18n="kGloss">Предложить перевод</button></div>
+          <div class="cur" id="fbCur"></div>
+          <textarea id="fbText" rows="3" maxlength="500" required></textarea>
+          <input id="fbContact" maxlength="100" autocomplete="email">
+          <div class="row"><button type="submit" id="fbSend" data-i18n="send">Отправить</button><button type="button" id="fbCancel" data-i18n="cancel">Отмена</button><span class="msg" id="fbMsg" role="status"></span></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <div class="bar">
+    <button class="next" id="next" data-i18n="next">Ещё слово →</button>
+    <span class="prog" id="prog"></span>
+    <span class="sp"></span>
+    <button id="allBtn" aria-pressed="false" data-i18n="all">все слова</button>
+  </div>
+  <div class="all" id="all"><div class="chips" id="chips"></div></div>
+
+  <section class="more" data-lab-more></section>
+
+  <footer>
+    <p data-i18n="fine">Слова ищутся по совпадению букв, а не по словарю, поэтому буквы иногда совпадают случайно: в «მარცხენა» («левый») сидит «ცხენ» («конь»), хотя к коням это слово отношения не имеет. Такие случаи вычищены вручную, но что-то могло проскочить, а у некоторых названий история может оказаться другой.</p>
+    <p data-i18n-html="src">Данные: <a href="https://www.openstreetmap.org/copyright">© участники OpenStreetMap</a> (ODbL) и <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0).</p>
+  </footer>
+</div>
+
+<script>
+const UI18N = {
+  ru: {
+    title: "Что в имени — грузинские топонимы", crumb: "← лаборатория", h1: "Что в имени",
+    intro: "Грузинские названия часто складываются из самых обычных слов: волк, сыр, бурка, девять. Выпадает слово — откройте его и посмотрите, какие сёла, горы, реки и перевалы Грузии носят его в имени.",
+    hint: "нажмите, чтобы узнать, где оно спряталось", next: "Ещё слово →", all: "все слова",
+    missing: "Знаете ещё место с этим словом?", fixTitle: "Нашли ошибку или знаете перевод?",
+    kError: "Нашли ошибку", kGloss: "Предложить перевод", send: "Отправить", cancel: "Отмена",
+    phError: "Что не так? Например: название не от этого слова или точка не на месте",
+    phGloss: "Как бы вы перевели это название?", phMissing: "Название и где это: район, ближайшее село",
+    phContact: "Как с вами связаться (необязательно)", curGloss: "Сейчас:",
+    sent: "Спасибо! Прочитаем и поправим.", empty: "Напишите хотя бы пару слов", rate: "Слишком много сообщений, попробуйте через несколько минут", fail: "Не получилось отправить, попробуйте позже",
+    fine: "Слова ищутся по совпадению букв, а не по словарю, поэтому буквы иногда совпадают случайно: в «მარცხენა» («левый») сидит «ცხენ» («конь»), хотя к коням это слово отношения не имеет. Такие случаи вычищены вручную, но что-то могло проскочить, а у некоторых названий история может оказаться другой.",
+    src: 'Данные: <a href="https://www.openstreetmap.org/copyright">© участники OpenStreetMap</a> (ODbL) и <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0).',
+    places: n => n + " " + plural(n, ["место", "места", "мест"]) + " в Грузии",
+    seen: (a, b) => "открыто " + a + " из " + b, tbilisi: "Тбилиси",
+    cat: { town: "город", village: "село", district: "район", locality: "урочище", peak: "вершина", ridge: "хребет", pass: "перевал",
+      river: "река", waterfall: "водопад", lake: "озеро", glacier: "ледник", spring: "родник", cave: "пещера", gorge: "ущелье" },
+  },
+  en: {
+    title: "What's in a name — Georgian place names", crumb: "← lab", h1: "What's in a name",
+    intro: "Georgian place names are often built from the plainest words: wolf, cheese, felt cloak, nine. Draw a word, open it, and see which villages, peaks, rivers and passes of Georgia carry it in their names.",
+    hint: "tap to see where it hides", next: "Another word →", all: "all words",
+    missing: "Know another place with this word?", fixTitle: "Spotted a mistake or know a translation?",
+    kError: "Spotted a mistake", kGloss: "Suggest a translation", send: "Send", cancel: "Cancel",
+    phError: "What's wrong? E.g. the name doesn't come from this word, or the dot is in the wrong place",
+    phGloss: "How would you translate this name?", phMissing: "The name and where it is: district, nearest village",
+    phContact: "How to reach you (optional)", curGloss: "Now:",
+    sent: "Thank you! We'll read it and fix it.", empty: "Write at least a couple of words", rate: "Too many messages, try again in a few minutes", fail: "Couldn't send it, please try later",
+    fine: "Words are matched by their letters, not by a dictionary, so sometimes the letters meet by chance: მარცხენა (“left”) contains ცხენ (“horse”) but has nothing to do with horses. Such cases were weeded out by hand, but a few may have slipped through, and some names may have a different story.",
+    src: 'Data: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> (ODbL) and <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0).',
+    places: n => n + (n === 1 ? " place" : " places") + " in Georgia",
+    seen: (a, b) => a + " of " + b + " opened", tbilisi: "Tbilisi",
+    cat: { town: "town", village: "village", district: "district", locality: "locality", peak: "peak", ridge: "ridge", pass: "pass",
+      river: "river", waterfall: "waterfall", lake: "lake", glacier: "glacier", spring: "spring", cave: "cave", gorge: "gorge" },
+  },
+  ka: {
+    title: "რა არის სახელში — ქართული ტოპონიმები", crumb: "← ლაბორატორია", h1: "რა არის სახელში",
+    intro: "ქართული გეოგრაფიული სახელები ხშირად სულ ჩვეულებრივი სიტყვებისგან შედგება: მგელი, ყველი, ნაბადი, ცხრა. ამოგივარდებათ სიტყვა — გახსენით და ნახეთ, საქართველოს რომელ სოფლებს, მთებს, მდინარეებსა და უღელტეხილებს აქვთ ის სახელში.",
+    hint: "დააჭირეთ და ნახეთ, სად იმალება", next: "კიდევ სიტყვა →", all: "ყველა სიტყვა",
+    missing: "იცით კიდევ ადგილი ამ სიტყვით?", fixTitle: "იპოვეთ შეცდომა ან იცით თარგმანი?",
+    kError: "ვიპოვე შეცდომა", kGloss: "თარგმანის შეთავაზება", send: "გაგზავნა", cancel: "გაუქმება",
+    phError: "რა არის არასწორი? მაგ.: სახელი ამ სიტყვიდან არ მოდის ან წერტილი სხვაგანაა",
+    phGloss: "როგორ თარგმნიდით ამ სახელს?", phMissing: "სახელი და სად არის: მუნიციპალიტეტი, უახლოესი სოფელი",
+    phContact: "როგორ დაგიკავშირდეთ (არასავალდებულო)", curGloss: "ახლა:",
+    sent: "გმადლობთ! წავიკითხავთ და გავასწორებთ.", empty: "დაწერეთ ერთი-ორი სიტყვა მაინც", rate: "ძალიან ბევრი შეტყობინებაა, სცადეთ რამდენიმე წუთში", fail: "ვერ გაიგზავნა, სცადეთ მოგვიანებით",
+    fine: "სიტყვები ასოების დამთხვევით იძებნება და არა ლექსიკონით, ამიტომ ასოები ზოგჯერ შემთხვევით ემთხვევა: „მარცხენაში“ „ცხენი“ ზის, თუმცა ცხენთან კავშირი არ აქვს. ასეთი შემთხვევები ხელით გავფილტრეთ, მაგრამ რაღაც შეიძლება გამოგვრჩა, ზოგი სახელის ისტორია კი სხვა აღმოჩნდეს.",
+    src: 'მონაცემები: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-ის მონაწილეები</a> (ODbL) და <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0).',
+    places: n => n + " ადგილი საქართველოში",
+    seen: (a, b) => "გახსნილია " + a + " / " + b, tbilisi: "თბილისი",
+    cat: { town: "ქალაქი", village: "სოფელი", district: "უბანი", locality: "ადგილი", peak: "მწვერვალი", ridge: "ქედი", pass: "უღელტეხილი",
+      river: "მდინარე", waterfall: "ჩანჩქერი", lake: "ტბა", glacier: "მყინვარი", spring: "წყარო", cave: "მღვიმე", gorge: "ხეობა" },
+  },
+};
+function plural(n, f) { const a = n % 10, b = n % 100; return f[a === 1 && b !== 11 ? 0 : a >= 2 && a <= 4 && (b < 10 || b >= 20) ? 1 : 2]; }
+const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
+let LANG = [new URLSearchParams(location.search).get("lang"), lsGet("toponyms-lang"), document.documentElement.lang].find(l => l in UI18N) || "ru";
+
+// Georgian → Latin (national system, apostrophes dropped) and → Cyrillic (the usual Russian practice)
+const TR = {
+  en: { ა:"a",ბ:"b",გ:"g",დ:"d",ე:"e",ვ:"v",ზ:"z",თ:"t",ი:"i",კ:"k",ლ:"l",მ:"m",ნ:"n",ო:"o",პ:"p",ჟ:"zh",რ:"r",ს:"s",ტ:"t",უ:"u",ფ:"p",ქ:"k",ღ:"gh",ყ:"q",შ:"sh",ჩ:"ch",ც:"ts",ძ:"dz",წ:"ts",ჭ:"ch",ხ:"kh",ჯ:"j",ჰ:"h" },
+  ru: { ა:"а",ბ:"б",გ:"г",დ:"д",ე:"е",ვ:"в",ზ:"з",თ:"т",ი:"и",კ:"к",ლ:"л",მ:"м",ნ:"н",ო:"о",პ:"п",ჟ:"ж",რ:"р",ს:"с",ტ:"т",უ:"у",ფ:"п",ქ:"к",ღ:"г",ყ:"к",შ:"ш",ჩ:"ч",ც:"ц",ძ:"дз",წ:"ц",ჭ:"ч",ხ:"х",ჯ:"дж",ჰ:"х" },
+};
+function translit(s, lang) {
+  const m = TR[lang];
+  return s.split(/(\s+|-)/).map(w => {
+    const out = [...w].map(ch => m[ch] ?? ch).join("");
+    return out.charAt(0).toUpperCase() + out.slice(1);
+  }).join("");
+}
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function marked(name, re) {
+  const m = re.exec(name);
+  if (!m || !m[0]) return esc(name);
+  return esc(name.slice(0, m.index)) + "<mark>" + esc(m[0]) + "</mark>" + esc(name.slice(m.index + m[0].length));
+}
+
+const $ = id => document.getElementById(id);
+let DATA = null, order = [], pos = -1, cur = null, opened = false;
+const seen = new Set((lsGet("toponyms-seen") || "").split(",").filter(Boolean));
+const slug = e => e.en.toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
+
+// ── map: equirectangular, squeezed by cos(42°) ──
+const K = 150, CX = Math.cos(42 * Math.PI / 180);
+let X0, Y0, W, H;
+const px = (lon, lat) => [(lon - X0) * CX * K, (Y0 - lat) * K];
+const path = pts => pts.map((p, i) => (i ? "L" : "M") + px(p[0], p[1]).map(v => v.toFixed(1)).join(" ")).join("");
+function drawBase() {
+  const all = DATA.land.flat();
+  X0 = Math.min(...all.map(p => p[0])) - 0.08; const x1 = Math.max(...all.map(p => p[0])) + 0.08;
+  Y0 = Math.max(...all.map(p => p[1])) + 0.08; const y1 = Math.min(...all.map(p => p[1])) - 0.08;
+  W = (x1 - X0) * CX * K; H = (Y0 - y1) * K;
+  const tb = px(44.793, 41.715);
+  $("map").insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img">
+    ${DATA.land.map(r => `<path class="land" d="${path(r)}Z"/>`).join("")}
+    <g>${DATA.rivers.map(l => `<path class="river" d="${path(l)}"/>`).join("")}</g>
+    <g class="city"><circle cx="${tb[0].toFixed(1)}" cy="${tb[1].toFixed(1)}" r="3"/><text id="tbl" x="${(tb[0] + 6).toFixed(1)}" y="${(tb[1] + 4).toFixed(1)}"></text></g>
+    <g id="dots"></g></svg>`);
+}
+
+// places of one word, the same name nearby folded into one row
+function rows(entry) {
+  const by = new Map();
+  for (const i of entry.hits) {
+    const [ka, ru, en, cat, lon, lat, gloss] = DATA.places[i];
+    if (!by.has(ka)) by.set(ka, { ka, ru, en, gloss, cats: new Set(), pts: [] });
+    const r = by.get(ka); r.cats.add(cat); r.pts.push([lon, lat, cat]); r.ru = r.ru || ru; r.en = r.en || en;
+  }
+  const rank = c => ["town", "village", "district", "peak", "ridge", "pass", "glacier", "river", "waterfall", "lake", "spring", "cave", "gorge", "locality"].indexOf(c);
+  // the ones with a literal translation first: they are the point of the game
+  return [...by.values()].sort((a, b) => !!b.gloss - !!a.gloss || rank([...a.cats][0]) - rank([...b.cats][0]) || a.ka.localeCompare(b.ka, "ka"));
+}
+// OSM's own Russian/English names are kept only when they look like a transliteration of this very name
+// (same first letters): some are another place's name or carry a "Гора …" prefix
+const local = (r, lang) => {
+  const own = lang === "ru" ? r.ru : r.en, tr = translit(r.ka, lang);
+  return own && !/[\/(]/.test(own) && own.slice(0, 2).toLowerCase() === tr.slice(0, 2).toLowerCase() ? own : tr;
+};
+
+// literal translation of a name, for Russian and English readers (Georgian readers see it in the name itself)
+const gloss = r => r.gloss && LANG !== "ka" ? (LANG === "ru" ? "«" + r.gloss[0] + "»" : "“" + r.gloss[1] + "”") : "";
+
+function show(i, push) {
+  pos = i; cur = DATA.deck[order[i]]; opened = false;
+  $("stage").classList.remove("opened");
+  renderWord();
+  if (push !== false) {
+    const u = new URL(location.href); u.searchParams.set("w", slug(cur)); history.replaceState(null, "", u);
+  }
+}
+function renderWord() {
+  if (!cur) return;
+  const t = UI18N[LANG];
+  $("w").textContent = LANG === "ka" ? cur.ka : cur[LANG];
+  // the same title the server gives a word page (lib/lab-toponyms-page.js)
+  const word = LANG === "ka" ? cur.ka : cur[LANG].charAt(0).toUpperCase() + cur[LANG].slice(1);
+  document.title = word + { ru: " в грузинских названиях — ", en: " in Georgian place names — ", ka: " ქართულ გეოგრაფიულ სახელებში — " }[LANG] + t.h1;
+  $("w").classList.toggle("ka", LANG === "ka");
+  $("kaw").innerHTML = LANG === "ka" ? esc(cur.ru + " · " + cur.en) : marked(cur.ka, new RegExp(cur.re.replace(/\^|\$/g, "")));
+  $("kaw").classList.toggle("ka", LANG !== "ka");
+  const note = cur.note && cur.note[LANG];
+  $("note").textContent = note || ""; $("note").classList.toggle("on", !!note);
+  $("prog").textContent = t.seen(seen.size, DATA.deck.length);
+  $("tbl").textContent = t.tbilisi;
+  if (opened) renderReveal();
+  renderChips();
+}
+function open() {
+  if (opened || !cur) return;
+  opened = true; $("stage").classList.add("opened");
+  if (!seen.has(cur.ka)) { seen.add(cur.ka); lsSet("toponyms-seen", [...seen].join(",")); }
+  renderWord();
+  window.gtag?.("event", "toponyms_open", { word: cur.en });
+}
+function renderReveal() {
+  const t = UI18N[LANG], re = new RegExp(cur.re), list = rows(cur);
+  closeForm();   // the form may sit inside the list that is about to be redrawn
+  LIST = list;
+  $("count").textContent = t.places(cur.hits.length);
+  $("list").innerHTML = list.map((r, k) => `<li data-k="${k}">
+    <span class="n ka">${marked(r.ka, re)}</span>
+    <span class="c">${[...r.cats].map(c => t.cat[c]).join(" · ")}${r.pts.length > 1 ? " ×" + r.pts.length : ""}<br><button class="fix" data-k="${k}" title="${esc(t.fixTitle)}" aria-label="${esc(t.fixTitle)}">✎</button></span>
+    <span class="t">${LANG === "ka" ? esc(translit(r.ka, "en")) : esc(local(r, LANG))}</span>
+    ${gloss(r) ? `<span class="g">${esc(gloss(r))}</span>` : ""}</li>`).join("");
+  $("dots").innerHTML = list.flatMap((r, k) => r.pts.map(p => {
+    const [x, y] = px(p[0], p[1]);
+    return `<circle class="dot" data-k="${k}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${list.length > 30 ? 4.5 : 6}"/>`;
+  })).join("");
+  const svg = $("map").querySelector("svg"), tip = $("tip");
+  const hot = (k, on) => {
+    $("list").querySelectorAll(`li[data-k="${k}"]`).forEach(el => el.classList.toggle("hot", on));
+    $("dots").querySelectorAll(`.dot[data-k="${k}"]`).forEach(el => { el.classList.toggle("hot", on); if (on) el.parentNode.appendChild(el); });
+  };
+  // the popup over a dot (a row with several places points at its first dot), kept inside the map box
+  const showTip = (k, d) => {
+    const r = list[k];
+    hot(k, true);
+    if (!d) return;
+    const b = svg.getBoundingClientRect(), m = $("map").getBoundingClientRect(), s = b.width / W;
+    tip.innerHTML = `<span class="ka">${esc(r.ka)}</span>${LANG === "ka" ? "" : " · " + esc(local(r, LANG))}${gloss(r) ? " · " + esc(gloss(r)) : ""}`;
+    tip.style.display = "block";
+    const half = tip.offsetWidth / 2, x = b.left - m.left + d.cx.baseVal.value * s;
+    tip.style.left = Math.max(half + 4, Math.min(m.width - half - 4, x)) + "px";
+    tip.style.top = (b.top - m.top + d.cy.baseVal.value * s) + "px";
+  };
+  const hideTip = k => { hot(k, false); tip.style.display = "none"; };
+  $("list").querySelectorAll("li").forEach(li => {
+    const k = li.dataset.k;
+    li.onmouseenter = () => showTip(k, $("dots").querySelector(`.dot[data-k="${k}"]`));
+    li.onmouseleave = () => hideTip(k);
+  });
+  $("dots").querySelectorAll(".dot").forEach(d => {
+    const k = d.dataset.k;
+    const enter = () => showTip(k, d);
+    const leave = () => hideTip(k);
+    d.onmouseenter = enter; d.onmouseleave = leave;
+    d.onclick = e => {
+      e.stopPropagation(); enter();
+      const li = $("list").querySelector(`li[data-k="${k}"]`); li && li.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    };
+  });
+}
+// ── "spotted a mistake / suggest a translation / another place": one form, moved under its row ──
+let LIST = [], FORM = null;   // FORM: { kind, row (or null for a missing place), k }
+function closeForm() {
+  const f = $("fb");
+  if (f.parentNode.tagName === "LI") { const li = f.parentNode; $("missing").after(f); li.remove(); }
+  f.hidden = true; FORM = null;
+  document.querySelectorAll(".fix[aria-expanded]").forEach(b => b.removeAttribute("aria-expanded"));
+}
+function setKind(kind) {
+  const t = UI18N[LANG], r = FORM.row;
+  FORM.kind = kind;
+  $("fbKinds").hidden = !r;
+  $("fbKinds").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.kind === kind));
+  $("fbText").placeholder = kind === "gloss" ? t.phGloss : kind === "missing" ? t.phMissing : t.phError;
+  $("fbCur").textContent = kind === "gloss" && r && gloss(r) ? t.curGloss + " " + gloss(r) : "";
+}
+function openForm(kind, k) {
+  const was = FORM && FORM.k === k && k != null;
+  closeForm();
+  if (was) return;   // a second click on the same ✎ closes it
+  const f = $("fb"), t = UI18N[LANG];
+  FORM = { kind, row: k == null ? null : LIST[k], k };
+  if (k != null) {
+    const li = document.createElement("li"); li.className = "fbli";
+    $("list").querySelector(`li[data-k="${k}"]`).after(li); li.appendChild(f);
+    $("list").querySelector(`.fix[data-k="${k}"]`).setAttribute("aria-expanded", "true");
+  }
+  $("fbContact").placeholder = t.phContact;
+  $("fbMsg").textContent = ""; $("fbMsg").className = "msg";
+  $("fbSend").disabled = false;
+  setKind(kind);
+  f.hidden = false;
+  $("fbText").focus({ preventScroll: true });
+  f.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+$("list").addEventListener("click", e => {
+  const b = e.target.closest(".fix"); if (!b) return;
+  const r = LIST[b.dataset.k];
+  openForm(r.gloss ? "gloss" : "error", b.dataset.k);
+});
+$("missing").addEventListener("click", () => FORM && FORM.kind === "missing" ? closeForm() : openForm("missing", null));
+$("fbKinds").addEventListener("click", e => { const b = e.target.closest("[data-kind]"); if (b && FORM) setKind(b.dataset.kind); });
+$("fbCancel").addEventListener("click", closeForm);
+$("fb").addEventListener("submit", async e => {
+  e.preventDefault();
+  const t = UI18N[LANG], msg = $("fbMsg"), text = $("fbText").value.trim();
+  if (text.length < 3) { msg.textContent = t.empty; msg.className = "msg bad"; return; }
+  $("fbSend").disabled = true; msg.textContent = "…"; msg.className = "msg";
+  try {
+    const r = await fetch("/lab/toponyms/suggest", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: FORM.kind, word: cur.ka, place: FORM.row ? FORM.row.ka : null, text, contact: $("fbContact").value.trim(), lang: LANG }) });
+    if (!r.ok) throw r.status;
+    msg.textContent = t.sent;
+    $("fbText").value = "";
+    window.gtag?.("event", "toponyms_suggest", { kind: FORM.kind, word: cur.en });
+    setTimeout(() => { if (msg.textContent === t.sent) closeForm(); }, 2500);
+  } catch (status) {
+    msg.textContent = status === 429 ? t.rate : t.fail; msg.className = "msg bad";
+    $("fbSend").disabled = false;
+  }
+});
+
+function renderChips() {
+  if (!$("all").classList.contains("on")) return;
+  const name = e => LANG === "ka" ? e.ka : e[LANG];
+  const idx = DATA.deck.map((e, i) => i).sort((a, b) => name(DATA.deck[a]).localeCompare(name(DATA.deck[b]), LANG));
+  $("chips").innerHTML = idx.map(i => {
+    const e = DATA.deck[i];
+    return `<button data-i="${i}" class="${LANG === "ka" ? "ka " : ""}${seen.has(e.ka) ? "seen" : ""}">${esc(name(e))}</button>`;
+  }).join("");
+  $("chips").querySelectorAll("button").forEach(b => b.onclick = () => {
+    const at = order.indexOf(+b.dataset.i); show(at); open(); $("stage").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
+
+function applyUI() {
+  const t = UI18N[LANG];
+  document.documentElement.lang = LANG;
+  document.title = t.title;
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t[el.dataset.i18n]; });
+  document.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML = t[el.dataset.i18nHtml]; });
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === LANG));
+  document.body.classList.toggle("ka", LANG === "ka");
+  renderWord();
+}
+document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => {
+  LANG = b.dataset.lang; lsSet("toponyms-lang", LANG); applyUI();
+  const u = new URL(location.href); u.searchParams.set("lang", LANG); history.replaceState(null, "", u);
+  window.gtag?.("event", "toponyms_lang", { lang: LANG });
+}));
+
+$("word").addEventListener("click", open);
+$("word").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+$("next").addEventListener("click", () => show((pos + 1) % order.length));
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight" && !e.target.closest("input,textarea")) show((pos + 1) % order.length);
+});
+$("allBtn").addEventListener("click", () => {
+  const on = $("all").classList.toggle("on"); $("allBtn").setAttribute("aria-pressed", on); renderChips();
+});
+
+fetch("/lab/toponyms/data.json?v=3").then(r => r.json()).then(d => {
+  DATA = d;
+  drawBase();
+  // shuffled, unseen words first; a shared ?w= link starts on its word
+  const idx = d.deck.map((e, i) => i);
+  for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  order = idx.filter(i => !seen.has(d.deck[i].ka)).concat(idx.filter(i => seen.has(d.deck[i].ka)));
+  const want = new URLSearchParams(location.search).get("w");
+  const wi = want ? d.deck.findIndex(e => slug(e) === want) : -1;
+  if (wi >= 0) { order.splice(order.indexOf(wi), 1); order.unshift(wi); }
+  applyUI();
+  show(0, wi >= 0);
+  if (wi >= 0) open();
+});
+</script>
+<script src="/lab/more.js?v=2" defer></script>
+</body>
+</html>

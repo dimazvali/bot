@@ -1644,6 +1644,7 @@ router.get(`/robots.txt`, (req, res) => {
 // game lives on it.dimazvali.com and is listed in that host's sitemap.
 var SITEMAP_PATHS = ['/', '/lab/', '/lab/twins/', '/lab/mosaic/', '/lab/underground/', '/lab/ktm-5/', '/lab/tiflis-1913/',
     '/lab/tiflis-1913/?lang=en', '/lab/tiflis-1913/?lang=ka', '/lab/ktm-5/?lang=en', '/lab/ktm-5/?lang=ka'];
+// /lab/toponyms/ and its word pages are appended below, where that page is set up
 
 // "Тифлис 1913D": the static page with its <head> in the visitor's language (lib/lab-tiflis-page.js)
 var labTiflisPage = require('../lib/lab-tiflis-page');
@@ -1659,6 +1660,41 @@ var labKtm5Html = fs.readFileSync(path.join(__dirname, '../public/lab/ktm-5/inde
 router.get(['/lab/ktm-5/', '/lab/ktm-5/index.html'], (req, res) => {
     res.vary('Accept-Language');
     res.type('html').send(labKtm5Page.render(labKtm5Html, labKtm5Page.lang(req)));
+});
+
+// "Что в имени" (Georgian place names): same scheme, plus a head of its own for every word page ?w=<slug>
+// (lib/lab-toponyms-page.js); the word pages go to the sitemap too
+var labToponymsPage = require('../lib/lab-toponyms-page');
+var labToponymsHtml = fs.readFileSync(path.join(__dirname, '../public/lab/toponyms/index.html'), 'utf8');
+var labToponymsData = JSON.parse(fs.readFileSync(path.join(__dirname, '../public/lab/toponyms/data.json'), 'utf8'));
+var labToponymsP = labToponymsPage.create(labToponymsData);
+Array.prototype.push.apply(SITEMAP_PATHS, labToponymsP.sitemapPaths());
+router.get(['/lab/toponyms/', '/lab/toponyms/index.html'], (req, res) => {
+    res.vary('Accept-Language');
+    res.type('html').send(labToponymsP.render(labToponymsHtml, labToponymsPage.lang(req), typeof req.query.w === 'string' ? req.query.w : null));
+});
+// visitors' notes: a wrong match, a better translation, a missing place — stored and sent to Telegram
+var labToponyms = require('../lib/lab-toponyms').create({ data: labToponymsData, db: fb });
+var labToponymsHits = new Map();
+var LAB_TOPONYMS_KIND = { error: '🐞 ошибка', gloss: '✍️ перевод', missing: '📍 ещё место' };
+router.post('/lab/toponyms/suggest', express.json({ limit: '4kb' }), async (req, res, next) => {
+    try {
+        if (!labRate(labToponymsHits, req.ip, 10, 10 * 60 * 1000)) return res.status(429).json({ error: 'rate' });
+        var r = await labToponyms.suggest(req.body);
+        if (r.error) return res.status(400).json(r);
+        res.json({ ok: true });
+        if (labProd(req)) {
+            var row = r.row;
+            labTg.sendTelegram('<b>🗺 Что в имени: ' + LAB_TOPONYMS_KIND[row.kind] + '</b>\n'
+                + 'Слово: ' + labEsc(row.word) + ' (' + labEsc(row.wordRu) + ')\n'
+                + (row.place ? 'Место: ' + labEsc(row.place) + '\n' : '')
+                + (row.currentGloss ? 'Сейчас: «' + labEsc(row.currentGloss[0]) + '»\n' : '')
+                + '«' + labEsc(row.text) + '»\n'
+                + (row.contact ? 'Контакт: ' + labEsc(row.contact) + '\n' : '')
+                + (row.lang || '').toUpperCase())
+                .catch(function (err) { console.error('[lab-toponyms] tg:', err && err.message); });
+        }
+    } catch (e) { next(e); }
 });
 router.get(`/sitemap.xml`, (req, res) => {
     res.set('Content-Type', 'application/xml');
