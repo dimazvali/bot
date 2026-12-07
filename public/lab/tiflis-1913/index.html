@@ -23,6 +23,7 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
+  (function(){try{var m=/[?&]notrack=([01])/.exec(location.search);if(m)document.cookie='ga_optout='+(m[1]==='1'?'1; max-age=315360000':'; max-age=0')+'; path=/; domain=dimazvali.com';if(!/(^|\.)dimazvali\.com$/.test(location.hostname)||/(^|; )ga_optout=1/.test(document.cookie))window['ga-disable-G-LDMN4XFB42']=true;}catch(e){}})();
   gtag('config', 'G-LDMN4XFB42');
 </script>
 <style>
@@ -47,7 +48,13 @@ button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #paused{position:fixed;left:50%;top:16px;transform:translateX(-50%);font-size:11px;letter-spacing:.08em;background:var(--ink);color:var(--paper);padding:5px 10px;pointer-events:none}
 #probe{position:fixed;pointer-events:none;font-size:11px;background:var(--ink);color:var(--paper);padding:4px 7px;white-space:nowrap;transform:translate(14px,14px)}
 #credit{position:fixed;right:12px;bottom:10px;font-size:10px;color:var(--muted);background:rgba(244,241,234,.8);padding:4px 8px;max-width:60vw;text-align:right}
-#loading{position:fixed;inset:0;display:grid;place-items:center;font-family:Oswald,sans-serif;font-size:20px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+#loading{position:fixed;inset:0;display:grid;place-items:center;z-index:5;background:#e9e3d6;transition:opacity .6s}
+#loading.out{opacity:0;pointer-events:none}
+.ld{width:min(280px,70vw);text-align:center}
+.ld .lbl{font-family:Oswald,sans-serif;font-size:20px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.ld .bar{height:2px;margin:14px 0 8px;background:var(--rule);overflow:hidden}
+.ld .bar i{display:block;height:100%;background:var(--ink);transform-origin:0 50%;transform:scaleX(0);transition:transform .25s}
+.ld .note{font-size:11px;letter-spacing:.06em;color:var(--faint);min-height:1.5em}
 .toggle{display:none}
 .lang{display:flex;gap:4px;margin-left:auto;margin-right:8px}
 .lang button{padding:1px 5px;font-size:10px}
@@ -65,7 +72,7 @@ button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 </head>
 <body>
 <canvas id="scene"></canvas>
-<div id="loading" data-i18n="loading">Разворачиваем план…</div>
+<div id="loading"><div class="ld"><div class="lbl" data-i18n="loading">Разворачиваем план…</div><div class="bar"><i id="ldBar"></i></div><div class="note" id="ldNote">&nbsp;</div></div></div>
 
 <section class="panel" id="panel">
   <div class="crumb"><a href="/lab/">← /lab</a><span class="lang" role="group"><button data-lang="ru" aria-pressed="true">RU</button><button data-lang="en" aria-pressed="false">EN</button><button data-lang="ka" aria-pressed="false">KA</button></span><button class="toggle" id="toggle" aria-expanded="true">свернуть</button></div>
@@ -110,6 +117,7 @@ const I18N = {
     hint: "Тяни — вращать, колесо или щипок — приблизить, правой кнопкой или двумя пальцами — сдвинуть. Высоты показаны под курсором. Пробел — пауза. Точность привязки ±50–80&nbsp;м.",
     credit: 'План: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, общественное достояние · Рельеф: Terrarium (SRTM и др.), AWS Open Data · Сверка: © участники OpenStreetMap · Погода: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>',
     collapse: "свернуть", expand: "развернуть", m: "м", paused: "Пауза · пробел — продолжить",
+    mb: "МБ", s_relief: "Строим рельеф…", s_clouds: "Собираем облака…", s_scene: "Готовим сцену…", err: "Не загрузилось — обновите страницу",
   },
   en: {
     title: "Tiflis 1913D — the old city plan on real terrain", loading: "Unfolding the plan…", h1: "Tiflis<br>1913D",
@@ -119,6 +127,7 @@ const I18N = {
     hint: "Drag to rotate, scroll or pinch to zoom, right button or two fingers to pan. Elevation is shown under the cursor. Space pauses. Georeferencing is accurate to ±50–80&nbsp;m.",
     credit: 'Plan: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, public domain · Terrain: Terrarium (SRTM et al.), AWS Open Data · Checked against © OpenStreetMap contributors · Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>',
     collapse: "collapse", expand: "expand", m: "m", paused: "Paused · space to resume",
+    mb: "MB", s_relief: "Building the relief…", s_clouds: "Gathering clouds…", s_scene: "Preparing the scene…", err: "Failed to load — please reload the page",
   },
   ka: {
     title: "ტფილისი 1913D — ქალაქის გეგმა რელიეფზე", loading: "გეგმას ვშლით…", h1: "ტფილისი<br>1913D",
@@ -128,6 +137,7 @@ const I18N = {
     hint: "გადაათრიეთ — ბრუნვა, ბორბალი ან თითებით მოჭერა — მიახლოება, მარჯვენა ღილაკი ან ორი თითი — გადაადგილება. კურსორის ქვეშ ჩანს სიმაღლე. Space — პაუზა. მიბმის სიზუსტე ±50–80&nbsp;მ.",
     credit: 'გეგმა: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, საზოგადოებრივი საკუთრება · რელიეფი: Terrarium (SRTM და სხვ.), AWS Open Data · შემოწმებულია: © OpenStreetMap-ის მონაწილეები · ამინდი: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>',
     collapse: "ჩაკეცვა", expand: "გაშლა", m: "მ", paused: "პაუზა · გასაგრძელებლად — Space",
+    mb: "მბ", s_relief: "რელიეფს ვაგებთ…", s_clouds: "ღრუბლებს ვაგროვებთ…", s_scene: "სცენას ვამზადებთ…", err: "ვერ ჩაიტვირთა — განაახლეთ გვერდი",
   },
 };
 const LANGS = Object.keys(I18N);
@@ -150,7 +160,85 @@ document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click"
   const u = new URL(location.href); u.searchParams.set("lang", lang); history.replaceState(null, "", u);
   window.gtag?.("event", "tiflis1913_lang", { lang });
 }));
+// phones: start with the settings folded so the map is visible
+if (matchMedia("(max-width:640px)").matches) {
+  document.getElementById("panel").classList.add("collapsed");
+  document.getElementById("toggle").setAttribute("aria-expanded", "false");
+}
 applyLang();
+
+// ---- loader with real progress: the heavy files are fetched here, before the module (and three.js) arrive,
+// byte by byte; the module picks them up from PRE. Downloads fill 85% of the bar, building the scene the rest.
+const LOAD = (() => {
+  const box = document.getElementById("loading"), bar = document.getElementById("ldBar"), note = document.getElementById("ldNote");
+  const files = [];
+  let stage = null, built = 0, failed = false;
+  function paint() {
+    if (failed) return;
+    let got = 0, tot = 0;
+    for (const f of files) { got += Math.min(f.got, f.total); tot += f.total; }
+    const p = (tot ? got / tot : 0) * 0.85 + built * 0.15;
+    bar.style.transform = "scaleX(" + p.toFixed(3) + ")";
+    note.textContent = stage ? t(stage)
+      : Math.round(p * 100) + "% · " + (got / 1048576).toFixed(1) + " / " + (tot / 1048576).toFixed(1) + " " + t("mb");
+  }
+  function fail() { failed = true; bar.style.transform = "scaleX(0)"; note.textContent = t("err"); }
+  function track(total) { const f = { got: 0, total }; files.push(f); return f; }
+  async function get(url, size) {          // size: the expected bytes, used when the server sends no length
+    const f = track(size);
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(r.status + " " + url);
+      const len = +r.headers.get("content-length");
+      if (len && !r.headers.get("content-encoding")) { f.total = len; paint(); }
+      if (!r.body || !r.body.getReader) { const b = await r.arrayBuffer(); f.got = f.total; paint(); return b; }
+      const rd = r.body.getReader(), parts = [];
+      let n = 0;
+      for (;;) {
+        const { done, value } = await rd.read();
+        if (done) break;
+        parts.push(value); n += value.length; f.got = n; paint();
+      }
+      f.got = f.total = n; paint();
+      const out = new Uint8Array(n);
+      let o = 0;
+      for (const p of parts) { out.set(p, o); o += p.length; }
+      return out.buffer;
+    } catch (e) { fail(); throw e; }
+  }
+  // three.js is loaded by the module itself; count it done when the browser reports it
+  const lib = track(340000);
+  try {
+    new PerformanceObserver(l => {
+      for (const e of l.getEntries()) if (/three\.module\.js/.test(e.name)) { lib.got = lib.total; paint(); }
+    }).observe({ type: "resource", buffered: true });
+  } catch { /* no observer: it is marked done when the module starts */ }
+  paint();
+  return {
+    get,
+    fail,
+    async step(name, frac) {               // a build stage; waits for a paint so the label shows before heavy work
+      lib.got = lib.total; stage = name; built = frac; paint();
+      await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+    },
+    done() { built = 1; paint(); box.classList.add("out"); setTimeout(() => { box.hidden = true; }, 700); },
+  };
+})();
+const PRE = {
+  meta: LOAD.get("/lab/tiflis-1913/meta.json", 400),
+  // heights: row deltas, gzipped (209 KB instead of 526); browsers without DecompressionStream get the raw file
+  height: "DecompressionStream" in window
+    ? LOAD.get("/lab/tiflis-1913/height.delta.gz", 208529).then(async b => {
+        const raw = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+        const d = new Int16Array(raw), h = new Uint16Array(d.length), G = Math.round(Math.sqrt(d.length));
+        for (let y = 0; y < G; y++) { let acc = 0; for (let x = 0; x < G; x++) { acc += d[y * G + x]; h[y * G + x] = acc; } }
+        return h.buffer;
+      })
+    : LOAD.get("/lab/tiflis-1913/height.bin", 526338),
+  map: LOAD.get("/lab/tiflis-1913/map-2k.webp", 889818),
+  lights: LOAD.get("/lab/tiflis-1913/lights-streets.webp", 1046458),   // lossless: the phase channel must stay exact
+};
+addEventListener("unhandledrejection", () => { if (!document.getElementById("loading").hidden) LOAD.fail(); });
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -158,10 +246,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 const BASE = "/lab/tiflis-1913/";
-const [meta, hbuf] = await Promise.all([
-  fetch(BASE + "meta.json").then(r => r.json()),
-  fetch(BASE + "height.bin").then(r => r.arrayBuffer()),
-]);
+const [meta, hbuf] = await Promise.all([PRE.meta.then(b => JSON.parse(new TextDecoder().decode(b))), PRE.height]);
+await LOAD.step("s_relief", 0.1);
 const G = meta.grid, H16 = new Uint16Array(hbuf);
 const heights = new Float32Array(G * G);
 for (let i = 0; i < heights.length; i++) heights[i] = H16[i] * meta.hScale;
@@ -211,7 +297,12 @@ function applyHeights() {
   if (typeof atmoHeights === "function") atmoHeights();
 }
 const loader = new THREE.TextureLoader();
-const tex2k = await loader.loadAsync(BASE + "map-2k.jpg");
+// images already downloaded by the loader (PRE) -> textures via blob URLs
+async function preTex(p, type) {
+  const u = URL.createObjectURL(new Blob([await p], { type }));
+  try { return await loader.loadAsync(u); } finally { URL.revokeObjectURL(u); }
+}
+const tex2k = await preTex(PRE.map, "image/webp");
 tex2k.colorSpace = THREE.SRGBColorSpace;
 tex2k.anisotropy = renderer.capabilities.getMaxAnisotropy();
 const mat = new THREE.MeshStandardMaterial({ map: tex2k, roughness: 0.95, metalness: 0 });
@@ -482,6 +573,7 @@ function makeNoiseTexture(N = 512) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
   return t;
 }
+await LOAD.step("s_clouds", 0.35);
 const noiseTex = makeNoiseTexture();             // 2D: large-scale cloud clustering + wisps of valley fog
 const CLOUD_SCALE = 1 / 5200;
 
@@ -569,7 +661,7 @@ float cloudDensity(vec3 p, bool detail){
 // The phase must never be filtered (averaged phases switch at random and the town turns to static),
 // so each frame the switched lamps are baked at full resolution into lampRT, and only that gets mipmapped.
 // street lamps along the plan's own 1913 streets (scripts/tiflis-1913/lights_streets.py)
-const lightsTex = await loader.loadAsync(BASE + "lights-streets.png");
+const lightsTex = await preTex(PRE.lights, "image/webp");
 lightsTex.colorSpace = THREE.NoColorSpace;
 lightsTex.minFilter = lightsTex.magFilter = THREE.NearestFilter; lightsTex.generateMipmaps = false;
 const lampRT = new THREE.WebGLRenderTarget(lightsTex.image.width, lightsTex.image.height,
@@ -917,10 +1009,8 @@ atmoReady = true;
 atmoHeights();
 setHour(hour);
 
-document.getElementById("loading").hidden = true;
-
-// swap in the sharp texture once it arrives
-loader.loadAsync(BASE + "map-4k.jpg").then(t => {
+// swap in the sharp texture once it arrives (phones too: they zoom in); after the loader, so it doesn't delay the start
+if (renderer.capabilities.maxTextureSize >= 4096) loader.loadAsync(BASE + "map-4k.webp").then(t => {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   mat.map = t; mat.needsUpdate = true; tex2k.dispose();
@@ -1026,7 +1116,9 @@ addEventListener("resize", () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 
+await LOAD.step("s_scene", 0.75);
 const clock = new THREE.Clock();
+let firstFrame = true;
 renderer.setAnimationLoop(() => {
   const dt = clock.getDelta();
   if (tween) {
@@ -1041,6 +1133,7 @@ renderer.setAnimationLoop(() => {
   constrainCamera();
   runProbe();
   renderFrame();
+  if (firstFrame) { firstFrame = false; LOAD.done(); }   // shaders compile on this first frame
 });
 </script>
 </body>

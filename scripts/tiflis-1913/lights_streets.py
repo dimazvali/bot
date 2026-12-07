@@ -4,7 +4,7 @@ Streets on this plan are the paper gaps between the pink blocks: non-built pixel
 block that lie inside the town (the blocks closed over ~45 m), so open fields around lone buildings don't count. Lamps are scattered along those streets ~25 m apart (thinner on the outskirts);
 the street itself glows, and a little of that light spills onto the house fronts.
 
-Output lights-streets.png (2048²):  R = sqrt(lamp core + halo)  — switched per lamp by the page
+Output lights-streets.webp (2048², lossless: the phase channel must stay exact):  R = sqrt(lamp core + halo)  — switched per lamp by the page
                             G = per-lamp phase/rank, spread to the nearest lamp
                             B = sqrt(steady glow: lit streets + spill onto the blocks)
 usage: python lights.py <dir with dl_map/tbilisi1913.jpg> <out dir>
@@ -85,5 +85,6 @@ ph = np.zeros((N, N), np.float32); ph[lamp] = rng.random(int(lamp.sum()))
 idx = nd.distance_transform_edt(~lamp, return_distances=False, return_indices=True)
 ph = ph[idx[0], idx[1]]
 rgb = np.stack([np.sqrt(lampv) * 255, ph * 255, np.sqrt(glow) * 255], -1).astype(np.uint8)
-cv2.imwrite(OUT + '/lights-streets.png', rgb[:, :, ::-1], [cv2.IMWRITE_PNG_COMPRESSION, 9])
+from PIL import Image
+Image.fromarray(np.ascontiguousarray(rgb)).save(OUT + '/lights-streets.webp', 'WEBP', lossless=True, quality=100, method=6)
 print('lamps', len(lamps), 'street px', int(street.sum()))

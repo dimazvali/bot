@@ -63,11 +63,16 @@ html(data-theme='light' lang=lang || 'ru')
         (function () {
           try { document.documentElement.setAttribute('data-focus-theme', localStorage.getItem('photo-focus-theme') === 'light' ? 'light' : 'dark'); } catch (e) {}
         }());
+    //- the owner is not counted in GA: a signed-in admin gets the opt-out cookie for all of *.dimazvali.com
+    if isAdmin
+      script.
+        try { document.cookie = 'ga_optout=1; max-age=315360000; path=/; domain=dimazvali.com'; } catch (e) {}
     script(async src='https://www.googletagmanager.com/gtag/js?id=G-LDMN4XFB42')
     script.
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
+      (function(){try{var m=/[?&]notrack=([01])/.exec(location.search);if(m)document.cookie='ga_optout='+(m[1]==='1'?'1; max-age=315360000':'; max-age=0')+'; path=/; domain=dimazvali.com';if(!/(^|\.)dimazvali\.com$/.test(location.hostname)||/(^|; )ga_optout=1/.test(document.cookie))window['ga-disable-G-LDMN4XFB42']=true;}catch(e){}})();
       gtag('config', 'G-LDMN4XFB42');
     //- custom GA4 events (window.photoTrack); the owner's own clicks are not counted
     if isAdmin
