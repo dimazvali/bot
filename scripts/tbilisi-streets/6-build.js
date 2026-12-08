@@ -4,7 +4,8 @@
 //   <geom.json>  — named Tbilisi highways with geometry (0-pbf2geom.js output, Overpass `out tags geom` shape)
 //   data/tbilisi-streets/dict.json — curated "name base → category/person" dictionary (5-dict.js output)
 //   data/tbilisi-streets/ka-labels.json — optional, Georgian names of the Wikidata people (7-ka-labels.js output)
-// Usage: node scripts/tbilisi-streets/6-build.js <geom.json> data/tbilisi-streets/dict.json public/lab/streets/data.json [data/tbilisi-streets/ka-labels.json]
+//   --wiki=data/tbilisi-streets/wiki-links.json — optional, Wikipedia titles (8-wiki-links.js output)
+// Usage: node scripts/tbilisi-streets/6-build.js <geom.json> data/tbilisi-streets/dict.json public/lab/streets/data.json [data/tbilisi-streets/ka-labels.json] [--wiki=...]
 // St Petersburg (same format, Russian street names, no Georgian):
 //        node scripts/tbilisi-streets/6-build.js --city=spb <geom.json> data/spb-streets/dict.json public/lab/streets/data-spb.json
 'use strict';
@@ -14,6 +15,9 @@ const [geomPath, dictPath, out, kaPath] = process.argv.slice(2).filter(a => !a.s
 const ways = JSON.parse(fs.readFileSync(geomPath, 'utf8')).elements;
 const dict = JSON.parse(fs.readFileSync(dictPath, 'utf8'));
 const kaLabels = kaPath ? JSON.parse(fs.readFileSync(kaPath, 'utf8')) : {};
+// --wiki=data/<city>-streets/wiki-links.json — Wikipedia titles [ka, ru, en] per Wikidata id (8-wiki-links.js cache)
+const wikiArg = process.argv.find(a => a.startsWith('--wiki='));
+const wiki = wikiArg ? JSON.parse(fs.readFileSync(wikiArg.slice(7), 'utf8')) : {};
 
 // order = legend order; `person` (unknown occupation) and non-people go last
 const CATS = ['writers', 'royals', 'science', 'military', 'politics', 'stage', 'artists', 'music', 'sport', 'person',
@@ -87,11 +91,11 @@ const data = {
   v: 1, q: Q, lat0: LAT0, lon0: LON0, bbox: [minX, minY, maxX, maxY],
   cats: CATS,
   km: Object.fromEntries(CATS.map(c => [c, Math.round((km[c] || 0) * 10) / 10])),
-  // [catIdx, flags(1 foreign, 2 female, 4 heuristic guess), person ru, person en, street ru, street en, street ka, born, wikidata, person ka]
+  // [catIdx, flags(1 foreign, 2 female, 4 heuristic guess), person ru, person en, street ru, street en, street ka, born, wikidata, person ka, wikipedia [ka, ru, en]]
   names: names.map(({ base, d }) => {
     const sn = streetNames.get(base);
     return [CATS.indexOf(d.cat), (d.foreign ? 1 : 0) | (d.female ? 2 : 0) | (d.auto ? 4 : 0),
-      (SPB ? ruName(d.ru) : d.ru) || null, d.en || null, top(sn.ru), top(sn.en) || (SPB && d.streetEn) || null, top(sn.ka), d.born || null, d.wd || null, (d.wd && kaLabels[d.wd]) || null];
+      (SPB ? ruName(d.ru) : d.ru) || null, d.en || null, top(sn.ru), top(sn.en) || (SPB && d.streetEn) || null, top(sn.ka), d.born || null, d.wd || null, (d.wd && kaLabels[d.wd]) || null, (d.wd && wiki[d.wd]) || null];
   }),
   ways: outWays,
 };

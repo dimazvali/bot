@@ -56,7 +56,7 @@
       lead: 'Все именованные улицы города, разложенные по тем, в честь кого они названы. Нажмите на категорию, чтобы увидеть её Тбилиси, или на улицу — чтобы узнать, кто это.',
       total: '{km} км улиц с именами', people: 'Люди', things: 'Не люди', all: 'Весь Тбилиси',
       cityOf: 'Тбилиси {x}', share: '{p}% улиц · {km} км', foreign: 'Иностранцы', female: 'Женщины',
-      foreignTag: 'иностранец', femaleTag: 'женщина', guessTag: 'догадка', born: 'род. {y}', wiki: 'Wikidata →', allProjects: 'все проекты',
+      foreignTag: 'иностранец', femaleTag: 'женщина', guessTag: 'догадка', born: 'род. {y}', wiki: 'Wikidata →', wikipedia: 'Википедия', allProjects: 'все проекты',
       note: 'Данные: OpenStreetMap (ODbL) и Wikidata. Профессии определены автоматически и вычитаны вручную у самых длинных улиц — ошибки возможны. «Не знаем, кто это» — люди без статьи в грузинской Википедии; часто это погибшие в войнах 1990-х и 2008 года.',
       hint: 'колесо — масштаб, перетаскивание — сдвиг',
       round: 'Вопрос {n} из {t}', ask: 'В честь кого названа эта улица?', next: 'Дальше', finish: 'Итог',
@@ -82,7 +82,7 @@
       lead: 'Every named street in the city, split by who it is named after. Tap a category to see its Tbilisi, or a street to see who it is.',
       total: '{km} km of named streets', people: 'People', things: 'Not people', all: 'All of Tbilisi',
       cityOf: '{x} Tbilisi', share: '{p}% of streets · {km} km', foreign: 'Foreigners', female: 'Women',
-      foreignTag: 'foreigner', femaleTag: 'woman', guessTag: 'guess', born: 'b. {y}', wiki: 'Wikidata →', allProjects: 'all projects',
+      foreignTag: 'foreigner', femaleTag: 'woman', guessTag: 'guess', born: 'b. {y}', wiki: 'Wikidata →', wikipedia: 'Wikipedia', allProjects: 'all projects',
       note: 'Data: OpenStreetMap (ODbL) and Wikidata. Occupations were matched automatically and hand-checked for the longest streets — mistakes are possible. “People we don’t know yet” have no Georgian Wikipedia article; many died in the wars of the 1990s and 2008.',
       hint: 'wheel to zoom, drag to pan',
       round: 'Question {n} of {t}', ask: 'Who is this street named after?', next: 'Next', finish: 'Result',
@@ -108,7 +108,7 @@
       lead: 'ქალაქის ყველა სახელიანი ქუჩა, დალაგებული იმის მიხედვით, ვის სახელს ატარებს. დააჭირეთ კატეგორიას, რომ ნახოთ მისი თბილისი, ან ქუჩას — რომ გაიგოთ, ვინ არის.',
       total: '{km} კმ სახელიანი ქუჩა', people: 'ადამიანები', things: 'არა ადამიანები', all: 'მთელი თბილისი',
       cityOf: '{x} თბილისი', share: 'ქუჩების {p}% · {km} კმ', foreign: 'უცხოელები', female: 'ქალები',
-      foreignTag: 'უცხოელი', femaleTag: 'ქალი', guessTag: 'ვარაუდი', born: 'დაბ. {y}', wiki: 'Wikidata →', allProjects: 'ყველა პროექტი',
+      foreignTag: 'უცხოელი', femaleTag: 'ქალი', guessTag: 'ვარაუდი', born: 'დაბ. {y}', wiki: 'Wikidata →', wikipedia: 'ვიკიპედია', allProjects: 'ყველა პროექტი',
       note: 'მონაცემები: OpenStreetMap (ODbL) და Wikidata. პროფესიები ავტომატურად განისაზღვრა და ყველაზე გრძელ ქუჩებზე ხელით შემოწმდა — შეცდომები შესაძლებელია. „არ ვიცით, ვინ არის“ — ადამიანები, რომლებზეც ქართულ ვიკიპედიაში სტატია არ არის; ხშირად ესენი 1990-იანი წლებისა და 2008 წლის ომებში დაღუპულები არიან.',
       hint: 'ბორბალი — მასშტაბი, გადათრევა — გადაადგილება',
       round: 'კითხვა {n} / {t}', ask: 'ვის სახელს ატარებს ეს ქუჩა?', next: 'შემდეგი', finish: 'შედეგი',
@@ -223,7 +223,7 @@
     D = data; CATS = data.cats;
     names = data.names.map(function (r, i) {
       return { idx: i, cat: CATS[r[0]], foreign: !!(r[1] & 1), female: !!(r[1] & 2), guess: !!(r[1] & 4),
-        pru: r[2], pen: r[3], sru: r[4], sen: r[5], ska: r[6], born: r[7], wd: r[8], pka: r[9] || null, ways: [], len: 0,
+        pru: r[2], pen: r[3], sru: r[4], sen: r[5], ska: r[6], born: r[7], wd: r[8], pka: r[9] || null, wp: r[10] || null, ways: [], len: 0,
         bbox: [Infinity, Infinity, -Infinity, -Infinity] };
     });
     data.ways.forEach(function (w) {
@@ -486,8 +486,50 @@
     var who = personName(nm), extra = [];
     if (nm.born) extra.push(fill(t('born'), { y: nm.born < 0 ? -nm.born + t('bc') : nm.born }));
     var h = who ? '<div class="who">' + esc(who) + (extra.length ? ' <span class="muted">· ' + extra.join(' · ') + '</span>' : '') + '</div>' : '';
-    if (nm.wd) h += '<div class="who"><a href="https://www.wikidata.org/wiki/' + esc(nm.wd) + '" target="_blank" rel="noopener">' + t('wiki') + '</a></div>';
+    var wl = wikiLink(nm);
+    if (wl && wl.api) h += '<div class="wp-sum" hidden></div>';
+    if (wl) h += '<div class="who"><a href="' + esc(wl.href) + '" target="_blank" rel="noopener">' + esc(wl.text) + '</a></div>';
     return h;
+  }
+  // Wikipedia in the visitor's language, else another one we have, else Wikidata
+  var WP_ORDER = { ka: ['ka', 'en', 'ru'], ru: ['ru', 'en', 'ka'], en: ['en', 'ru', 'ka'] };
+  var WP_IDX = { ka: 0, ru: 1, en: 2 };
+  function wikiLink(nm) {
+    if (nm.wp) {
+      var order = WP_ORDER[lang] || WP_ORDER.en;
+      for (var i = 0; i < order.length; i++) {
+        var l = order[i], title = nm.wp[WP_IDX[l]];
+        if (title) {
+          var enc = encodeURIComponent(title.replace(/ /g, '_'));
+          return { href: 'https://' + l + '.wikipedia.org/wiki/' + enc, api: 'https://' + l + '.wikipedia.org/api/rest_v1/page/summary/' + enc,
+            text: t('wikipedia') + (l === lang ? '' : ' (' + l + ')') + ' →' };
+        }
+      }
+    }
+    return nm.wd ? { href: 'https://www.wikidata.org/wiki/' + nm.wd, text: t('wiki') } : null;
+  }
+  // the article's lead, fetched when the card opens (too big to ship in data.json)
+  var wpCache = {};
+  function shortLead(s) {
+    s = (s || '').replace(/́/g, '').replace(/\s*\([^()]*\)/g, '').replace(/\s+/g, ' ').trim(); // drop "(1837–1907)"-style asides
+    var parts = s.match(/[^.!?。]+[.!?。]+(\s|$)/g) || [s], out = '';
+    for (var i = 0; i < parts.length && (out.length < 120 || i < 1); i++) out += parts[i];
+    out = out.trim();
+    return out.length > 320 ? out.slice(0, 300).replace(/\s+\S*$/, '') + '…' : out;
+  }
+  function loadSummary(nm, box) {
+    var wl = wikiLink(nm);
+    if (!box || !wl || !wl.api) return;
+    var show = function (d) {
+      if (!d || st.sel !== nm || !box.isConnected) return;
+      var text = shortLead(d.extract);
+      if (!text) return;
+      box.innerHTML = (d.thumbnail ? '<img src="' + esc(d.thumbnail.source) + '" alt="" loading="lazy">' : '') + esc(text);
+      box.hidden = false;
+    };
+    if (wl.api in wpCache) return show(wpCache[wl.api]);
+    fetch(wl.api).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      .then(function (d) { wpCache[wl.api] = d; show(d); });
   }
   // the small line above a street name: Georgian, or (in the Georgian version) the Latin name
   // (Petersburg has no Georgian names: the other language's name instead)
@@ -509,6 +551,7 @@
       '<button class="sg-open' + (unknown ? ' strong' : '') + '">' + (unknown ? t('suggestUnknown') : t('suggestFix')) + '</button>' +
       '<div class="sg" hidden></div>';
     el.hidden = false;
+    loadSummary(nm, el.querySelector('.wp-sum'));
     el.querySelector('.x').onclick = function () { st.sel = null; el.hidden = true; draw(); };
     el.querySelector('.sg-open').onclick = function () { openSuggest(nm, el.querySelector('.sg'), this); };
   }
@@ -953,7 +996,7 @@
 
   applyLang();
   resize();
-  fetch(CITY_BOOT.data || '/lab/streets/data.json?v=2').then(function (r) { return r.json(); }).then(function (data) {
+  fetch(CITY_BOOT.data || '/lab/streets/data.json?v=3').then(function (r) { return r.json(); }).then(function (data) {
     decode(data);
     applyView(BOOT.slug);
     fit(D.bbox, 12, false);

@@ -20,7 +20,7 @@
     artists: '#d0307a', music: '#13998a', sport: '#2f9e44', person: '#8d877d', georgia: '#b39b7d', world: '#5f7281',
     dates: '#7a4e3a', ideas: '#9aa3a8', nature: '#8fae5a', service: '#cbc5b8', church: '#0e7c86', owners: '#a0522d', absent: '#e2ddd2',
   };
-  var DATA_URL = { tbilisi: '/lab/streets/data.json?v=2', spb: '/lab/streets/data-spb.json?v=1', spb1914: '/lab/streets/data-spb-1914.json?v=1' };
+  var DATA_URL = { tbilisi: '/lab/streets/data.json?v=3', spb: '/lab/streets/data-spb.json?v=2', spb1914: '/lab/streets/data-spb-1914.json?v=1' };
   var PUBLIC = { tbilisi: '/lab/streets/', spb: '/lab/streets/spb/', spb1914: '/lab/streets/spb/1914/' };
   var STATUS_RU = { ok: 'ок', bad: 'не ок', later: 'отложено' };
 

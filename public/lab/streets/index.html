@@ -88,6 +88,9 @@
     .card .ka { font-family: 'Noto Sans Georgian', sans-serif; font-size: 12px; color: var(--muted); }
     .card .street { font-family: Oswald, sans-serif; font-size: 20px; line-height: 1.15; margin: 2px 0 6px; }
     .card .who { line-height: 1.5; }
+    .card .wp-sum { font-size: 13px; line-height: 1.45; margin: 6px 0 4px; }
+    .card .wp-sum::after { content: ''; display: block; clear: both; }
+    .card .wp-sum img { float: right; width: 56px; height: 56px; object-fit: cover; margin: 2px 0 4px 10px; border: 1px solid var(--ink); }
     .tag { display: inline-block; padding: 1px 6px; margin: 6px 4px 0 0; font-size: 11px; color: #fff; }
     .card .x { position: absolute; top: 6px; right: 8px; font-size: 16px; color: var(--muted); }
     .hint { position: absolute; right: 16px; top: 12px; color: var(--faint); font-size: 11px; pointer-events: none; }
@@ -157,7 +160,7 @@
     </main>
   </div>
   <!--VIEW-->
-  <script src="/lab/streets/app.js?v=9"></script>
+  <script src="/lab/streets/app.js?v=10"></script>
 <script src="/lab/more.js?v=2" defer data-pos="bc"></script>
 </body>
 </html>
