@@ -60,6 +60,14 @@ button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .crumb button{box-sizing:border-box;height:20px;padding:0 6px;font-size:10px;line-height:18px}
 .crumb{align-items:center}
 [hidden]{display:none!important}
+.panel.plain .atmo{display:none}
+.plainOnly{display:none}
+.panel.plain .plainOnly{display:inline-block}
+body.story .panel,body.story #credit,body.story #probe,body.story #paused{display:none!important}
+body.story #scene{visibility:hidden}
+#storyOut{position:fixed;top:0;left:50%;height:100vh;width:calc(100vh * 9 / 16);transform:translateX(-50%);box-shadow:0 0 40px rgba(0,0,0,.25)}
+#storyUI{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:11px;color:var(--muted)}
+#storyUI button{background:var(--paper)}
 @media (max-width:640px){
   .panel{left:10px;right:10px;top:10px;max-width:none;padding:12px 14px}
   h1{font-size:26px}
@@ -80,6 +88,7 @@ button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
   <div class="body">
     <p class="lede" data-i18n="lede">«План города Тифлиса», изданный канцелярией наместника на Кавказе в 1913 году. Я привязал его к координатам по Куре и железной дороге и натянул на настоящий рельеф.</p>
     <div class="row"><label for="exag" data-i18n="relief">Рельеф ×</label><input id="exag" type="range" min="1" max="5" step="0.1" value="2"><output id="exagOut">2.0</output></div>
+    <div class="btns"><button data-style="smooth" aria-pressed="true" data-i18n="st_smooth">Гладкий</button><button data-style="steps" aria-pressed="false" data-i18n="st_steps">Ступени</button><button data-style="paper" aria-pressed="false" data-i18n="st_paper">Бумага</button><button id="explode" class="plainOnly" aria-pressed="false" data-i18n="explode">Разнести</button></div>
     <div class="btns">
       <button data-view="overview" data-i18n="v_overview">Общий вид</button>
       <button data-view="old" data-i18n="v_old">Старый город</button>
@@ -88,8 +97,8 @@ button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
       <button data-view="library" data-i18n="v_library">Библиотека</button>
       <button id="spin" aria-pressed="true" data-i18n="spin">Вращать</button>
     </div>
-    <div class="row"><label for="hour" data-i18n="time">Время</label><input id="hour" type="range" min="0" max="24" step="0.05" value="15"><output id="hourOut">15:00</output></div>
-    <div class="btns">
+    <div class="row atmo"><label for="hour" data-i18n="time">Время</label><input id="hour" type="range" min="0" max="24" step="0.05" value="15"><output id="hourOut">15:00</output></div>
+    <div class="btns atmo">
       <button data-wx="clear" aria-pressed="false" data-i18n="w_clear">Ясно</button>
       <button data-wx="cloudy" aria-pressed="true" data-i18n="w_cloudy">Облачно</button>
       <button data-wx="fog" aria-pressed="false" data-i18n="w_fog">Туман</button>
@@ -117,6 +126,8 @@ const I18N = {
     hint: "Тяни — вращать, колесо или щипок — приблизить, правой кнопкой или двумя пальцами — сдвинуть. Высоты показаны под курсором. Пробел — пауза. Точность привязки ±50–80&nbsp;м.",
     credit: 'План: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, общественное достояние · Рельеф: Terrarium (SRTM и др.), AWS Open Data · Сверка: © участники OpenStreetMap · Погода: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>',
     collapse: "свернуть", expand: "настройки", m: "м", paused: "Пауза · пробел — продолжить",
+    st_smooth: "Гладкий", st_steps: "Ступени", st_paper: "Бумага", explode: "Разнести",
+    story_sub: "План города 1913 года на настоящем рельефе", story_rec: "● Записать mp4", story_nocodec: "Нужен Chrome или Edge",
     mb: "МБ", s_relief: "Строим рельеф…", s_clouds: "Собираем облака…", s_scene: "Готовим сцену…", err: "Не загрузилось — обновите страницу",
   },
   en: {
@@ -127,6 +138,8 @@ const I18N = {
     hint: "Drag to rotate, scroll or pinch to zoom, right button or two fingers to pan. Elevation is shown under the cursor. Space pauses. Georeferencing is accurate to ±50–80&nbsp;m.",
     credit: 'Plan: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, public domain · Terrain: Terrarium (SRTM et al.), AWS Open Data · Checked against © OpenStreetMap contributors · Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>',
     collapse: "collapse", expand: "settings", m: "m", paused: "Paused · space to resume",
+    st_smooth: "Smooth", st_steps: "Terraces", st_paper: "Paper", explode: "Explode",
+    story_sub: "The 1913 city plan on the real terrain", story_rec: "● Record mp4", story_nocodec: "Needs Chrome or Edge",
     mb: "MB", s_relief: "Building the relief…", s_clouds: "Gathering clouds…", s_scene: "Preparing the scene…", err: "Failed to load — please reload the page",
   },
   ka: {
@@ -137,6 +150,8 @@ const I18N = {
     hint: "გადაათრიეთ — ბრუნვა, ბორბალი ან თითებით მოჭერა — მიახლოება, მარჯვენა ღილაკი ან ორი თითი — გადაადგილება. კურსორის ქვეშ ჩანს სიმაღლე. Space — პაუზა. მიბმის სიზუსტე ±50–80&nbsp;მ.",
     credit: 'გეგმა: <a href="https://commons.wikimedia.org/wiki/File:Map_of_Tbilisi_1913.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, საზოგადოებრივი საკუთრება · რელიეფი: Terrarium (SRTM და სხვ.), AWS Open Data · შემოწმებულია: © OpenStreetMap-ის მონაწილეები · ამინდი: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>',
     collapse: "ჩაკეცვა", expand: "პარამეტრები", m: "მ", paused: "პაუზა · გასაგრძელებლად — Space",
+    st_smooth: "გლუვი", st_steps: "საფეხურები", st_paper: "ქაღალდი", explode: "დაშლა",
+    story_sub: "ქალაქის 1913 წლის გეგმა ნამდვილ რელიეფზე", story_rec: "● ჩაწერა mp4", story_nocodec: "საჭიროა Chrome ან Edge",
     mb: "მბ", s_relief: "რელიეფს ვაგებთ…", s_clouds: "ღრუბლებს ვაგროვებთ…", s_scene: "სცენას ვამზადებთ…", err: "ვერ ჩაიტვირთა — განაახლეთ გვერდი",
   },
 };
@@ -246,6 +261,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 const BASE = "/lab/tiflis-1913/";
+const STORY = new URLSearchParams(location.search).has("story");   // ?story: 9:16 promo clip, see the end
 const [meta, hbuf] = await Promise.all([PRE.meta.then(b => JSON.parse(new TextDecoder().decode(b))), PRE.height]);
 await LOAD.step("s_relief", 0.1);
 const G = meta.grid, H16 = new Uint16Array(hbuf);
@@ -727,6 +743,15 @@ uniform float uShadowK, uValley, uFogDepth, uLampTime, uOnFrac; uniform vec3 uSu
   gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogCol, clamp(vf, 0.0, 0.96)); }`);
 };
 
+// terraces and paper are "just the relief": plain materials, no cloud shadows, valley fog or lamps.
+// Paper: per-layer tint (vertex colour) with the plan printed faintly over it.
+const stepsMat = new THREE.MeshStandardMaterial({ map: mat.map, vertexColors: true, roughness: 0.95, metalness: 0 });
+const paperMat = new THREE.MeshStandardMaterial({ map: mat.map, vertexColors: true, roughness: 1, metalness: 0 });
+paperMat.onBeforeCompile = sh => {
+  sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>",
+    `{ vec3 ink = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= mix(vec3(1.0), min(ink / 0.82, vec3(1.0)), 0.45); }`);
+};
+
 // ---- volumetric clouds: ray-marched in a slab above the relief, rendered at half resolution
 const cloudScene = new THREE.Scene();
 const depthTerrain = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ colorWrite: false }));
@@ -875,6 +900,7 @@ const WX = {
   cloudy: { cover: 0.52, overcast: 0.5,  valley: 0.0,  rain: 0, fogNear: 11000, fogFar: 28000 },
   fog:    { cover: 0.30, overcast: 0.55, valley: 0.95, rain: 0, fogNear: 2500,  fogFar: 13000 },
   rain:   { cover: 0.86, overcast: 0.88, valley: 0.3,  rain: 1, fogNear: 2500,  fogFar: 15000 },
+  plain:  { cover: 0,    overcast: 0.0,  valley: 0.0,  rain: 0, fogNear: 60000, fogFar: 90000 },   // terraces / paper: just the relief
 };
 let wxName = "clear";
 const wx = { ...WX.clear };
@@ -909,6 +935,7 @@ function applyAtmosphere() {
   hemi.groundColor.copy(lerpC(PALETTE.gndNight, PALETTE.gndDay, day));
   hemi.intensity = THREE.MathUtils.lerp(0.55, 1.25, day) * (1 + 0.2 * oc) * (1 - 0.3 * wx.rain);
 
+  if (wxName === "plain") { hemi.intensity *= 0.55; sun.intensity *= 1.35; }   // terraces / paper: deeper step shadows
   let bg = lerpC(PALETTE.bgNight, PALETTE.bgDay, day);
   bg = lerpC(bg, PALETTE.bgDusk, dusk * 0.85 * (1 - oc));
   bg = lerpC(bg, lerpC(PALETTE.bgGreyNight, PALETTE.bgGrey, day), oc * 0.85);
@@ -1010,10 +1037,11 @@ atmoHeights();
 setHour(hour);
 
 // swap in the sharp texture once it arrives (phones too: they zoom in); after the loader, so it doesn't delay the start
-if (renderer.capabilities.maxTextureSize >= 4096) loader.loadAsync(BASE + "map-4k.webp").then(t => {
+const hires = renderer.capabilities.maxTextureSize < 4096 ? Promise.resolve() : loader.loadAsync(BASE + "map-4k.webp").then(t => {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   mat.map = t; mat.needsUpdate = true; tex2k.dispose();
+  paperMat.map = stepsMat.map = t; paperMat.needsUpdate = stepsMat.needsUpdate = true;
 }).catch(() => {});
 
 // ---- geo helpers: image pixel <-> lat/lon (similarity fitted on the Kura + railway)
@@ -1072,7 +1100,144 @@ const exagIn = document.getElementById("exag"), exagOut = document.getElementByI
 exagIn.addEventListener("input", () => {
   exag = +exagIn.value; exagOut.textContent = exag.toFixed(1);
   applyHeights();
+  syncRelief();
 });
+
+// ---- relief styles. Smooth: the plan draped on the DEM. Terraces and paper: the relief cut along contours
+// into slabs stacked on each other (d3-contour -> THREE.Shape -> ExtrudeGeometry). Terraces carry the plan on
+// every step; paper is tinted sheets with the plan printed over them, the sun's shadow map doing the cut-paper look.
+const STYLES = { steps: { step: 20 }, paper: { step: 30 } };
+const PAPER = ["#cdd8d4", "#ece6d2", "#f0dcaa", "#eec386", "#e3a26a", "#d08255", "#b5694c", "#935a47", "#6f5243"];
+let reliefStyle = "smooth", d3c = null;
+const layerSets = {};
+const sideMats = {
+  steps: new THREE.MeshStandardMaterial({ color: 0xe0cba3, roughness: 0.9 }),   // light plywood edges
+  paper: new THREE.MeshStandardMaterial({ color: 0xf3eee3, roughness: 1 }),
+};
+function blurredHeights() {                  // a light blur so the cut lines come out smooth, not pixel-stepped
+  let a = Float64Array.from(heights), b = new Float64Array(a.length);
+  for (let pass = 0; pass < 2; pass++) {
+    for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+      const i = y * G + x; b[i] = (a[i] * 2 + a[y * G + Math.max(0, x - 1)] + a[y * G + Math.min(G - 1, x + 1)]) / 4;
+    }
+    for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+      const i = y * G + x; a[i] = (b[i] * 2 + b[Math.max(0, y - 1) * G + x] + b[Math.min(G - 1, y + 1) * G + x]) / 4;
+    }
+  }
+  return a;
+}
+const ringArea = r => { let s = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) s += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return s / 2; };
+function slabGeometry(shapes, y0, depth, tint) {
+  const g = new THREE.ExtrudeGeometry(shapes, { depth, bevelEnabled: false, curveSegments: 1 });
+  g.rotateX(-Math.PI / 2);                   // shape (x, y) -> world (x, z = -y), extruded upwards
+  g.translate(0, y0, 0);
+  const P = g.attributes.position, uv = g.attributes.uv, col = new Float32Array(P.count * 3);
+  const c = new THREE.Color(tint);
+  for (let i = 0; i < P.count; i++) { uv.setXY(i, P.getX(i) / W + 0.5, 0.5 - P.getZ(i) / D); col.set([c.r, c.g, c.b], i * 3); }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  return g;
+}
+async function buildLayers(style) {
+  d3c ??= await import("https://cdn.jsdelivr.net/npm/d3-contour@4/+esm");
+  const step = STYLES[style].step, capM = style === "paper" ? paperMat : stepsMat, sideM = sideMats[style];
+  const levels = [];
+  for (let L = meta.hMin + step; L < meta.hMax; L += step) levels.push(L);
+  const polys = d3c.contours().size([G, G]).smooth(true).thresholds(levels)(blurredHeights());
+  const tintAt = style === "steps"
+    ? k => new THREE.Color().setScalar(0.72 + 0.3 * k / Math.max(1, levels.length))   // lower steps a shade darker
+    : k => {
+    const f = k / Math.max(1, levels.length) * (PAPER.length - 1), i = Math.min(PAPER.length - 2, Math.floor(f));
+    return new THREE.Color(PAPER[i]).lerp(new THREE.Color(PAPER[i + 1]), f - i);
+  };
+  const root = new THREE.Group(), lift = new THREE.Group();
+  root.add(lift);
+  const add = (parent, g) => { const m = new THREE.Mesh(g, [capM, sideM]); m.castShadow = m.receiveShadow = true; parent.add(m); };
+  // the base: table top up to river level, the whole sheet (not exaggerated)
+  const rect = new THREE.Shape([[-W / 2, -D / 2], [W / 2, -D / 2], [W / 2, D / 2], [-W / 2, D / 2]].map(([x, y]) => new THREE.Vector2(x, y)));
+  add(root, slabGeometry([rect], TABLE_Y, -TABLE_Y, tintAt(0)));
+  const toV = r => { const pts = r.map(([x, y]) => new THREE.Vector2(x / G * W - W / 2, -(y / G * D - D / 2)));
+    if (pts.length > 1 && pts[0].equals(pts[pts.length - 1])) pts.pop(); return pts; };
+  polys.forEach((mp, k) => {
+    const shapes = [];
+    for (const poly of mp.coordinates) {
+      if (Math.abs(ringArea(poly[0])) < 6) continue;          // crumbs under ~6 grid cells
+      const sh = new THREE.Shape(toV(poly[0]));
+      for (const hole of poly.slice(1)) if (Math.abs(ringArea(hole)) >= 6) sh.holes.push(new THREE.Path(toV(hole)));
+      shapes.push(sh);
+    }
+    if (shapes.length) add(lift, slabGeometry(shapes, levels[k] - step - meta.hMin, step, tintAt(k + 1)));
+  });
+  scene.add(root);
+  return { root, lift };
+}
+function syncRelief() {
+  const smoothOn = reliefStyle === "smooth";
+  terrain.visible = smoothOn; if (skirt) skirt.visible = smoothOn;
+  for (const k in layerSets) { layerSets[k].root.visible = k === reliefStyle; layerSets[k].lift.scale.y = exag; }
+}
+let atmoSaved = null;                          // weather, hour and clock to restore when going back to smooth
+async function setReliefStyle(name) {
+  if (!(name === "smooth" || STYLES[name])) return;
+  reliefStyle = name;
+  const plain = name !== "smooth";
+  if (plain && !atmoSaved) {
+    atmoSaved = { wxName, hour, playing };
+    setWeather("plain", true); setPlaying(false); setHour(10.5);   // a clear morning sun: long, readable shadows
+  } else if (!plain && atmoSaved) {
+    setWeather(atmoSaved.wxName, true); setHour(atmoSaved.hour); setPlaying(atmoSaved.playing); atmoSaved = null;
+  }
+  panel.classList.toggle("plain", plain);
+  document.querySelectorAll("[data-style]").forEach(b => b.setAttribute("aria-pressed", b.dataset.style === name));
+  if (name !== "smooth" && !layerSets[name]) {
+    const b = document.querySelector(`[data-style="${name}"]`); b.textContent = "…";
+    try { layerSets[name] = await buildLayers(name); } finally { b.textContent = t("st_" + name); }
+  }
+  if (plain) { const set = layerSets[name]; set.t = 0; set.anim = true; updateLayers(0); }   // assemble from the bottom up
+  syncRelief();
+}
+// assembly: the slabs drop in one after another, bottom first; "explode" lifts each one by its index
+const DROP = 650, FALL = 0.75;
+const gapOf = name => STYLES[name].step * 1.6;          // explode gap, unexaggerated metres
+let explode = 0, explodeTarget = 0;
+const easeOut = u => 1 - (1 - u) ** 3;
+function updateLayers(dt) {
+  const set = layerSets[reliefStyle]; if (!set) return;
+  explode += (explodeTarget - explode) * (1 - Math.exp(-dt * 3.5));
+  const ms = set.lift.children, stagger = Math.min(0.09, 1.8 / ms.length);
+  if (set.anim) set.t += dt;
+  ms.forEach((m, k) => {
+    let drop = 0;
+    if (set.anim) {
+      const t0 = k * stagger;
+      m.visible = set.t >= t0;
+      drop = DROP * (1 - easeOut(THREE.MathUtils.clamp((set.t - t0) / FALL, 0, 1)));
+    }
+    m.position.y = drop + explode * (k + 1) * gapOf(reliefStyle);
+  });
+  if (set.anim && set.t > ms.length * stagger + FALL) set.anim = false;
+}
+const explodeBtn = document.getElementById("explode");
+function setExplode(on, fly = true) {
+  explodeTarget = on ? 1 : 0; explodeBtn.setAttribute("aria-pressed", on);
+  const set = layerSets[reliefStyle];
+  if (!on || !fly || !set) return;
+  // step back and look at the stack from the side, aimed at its middle, keeping the current bearing
+  const n = set.lift.children.length, mid = (n * (STYLES[reliefStyle].step + gapOf(reliefStyle)) * exag) / 2;
+  const q1 = new THREE.Vector3(controls.target.x * 0.5, mid, controls.target.z * 0.5);
+  const dir = camera.position.clone().sub(controls.target); dir.y = 0;
+  if (dir.lengthSq() < 1) dir.set(0, 0, 1);
+  dir.normalize();
+  const dist = Math.max(8500, camera.position.distanceTo(controls.target)), el = THREE.MathUtils.degToRad(22);
+  const p1 = q1.clone().addScaledVector(dir, dist * Math.cos(el)); p1.y += dist * Math.sin(el);
+  tween = { t: 0, p0: camera.position.clone(), p1, q0: controls.target.clone(), q1 };
+}
+explodeBtn.addEventListener("click", () => {
+  setExplode(!explodeTarget); gtag?.("event", "tiflis1913_explode", { on: !!explodeTarget });
+});
+document.querySelectorAll("[data-style]").forEach(b => b.addEventListener("click", () => {
+  setReliefStyle(b.dataset.style); gtag?.("event", "tiflis1913_style", { style: b.dataset.style });
+}));
+
 const spinBtn = document.getElementById("spin");
 let spinOn = true;
 controls.autoRotate = true; controls.autoRotateSpeed = 0.6;
@@ -1112,10 +1277,13 @@ function runProbe() {
 }
 
 addEventListener("resize", () => {
+  if (STORY) return;
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
 
+const hashStyle = hashParts.find(p => STYLES[p]); if (hashStyle) await setReliefStyle(hashStyle);   // #steps, #paper
+if (hashStyle && hashParts.includes("explode")) { explode = 1; setExplode(true); tween.p0 = tween.p1; tween.q0 = tween.q1; }                    // #paper,explode
 await LOAD.step("s_scene", 0.75);
 const clock = new THREE.Clock();
 let firstFrame = true;
@@ -1132,9 +1300,149 @@ renderer.setAnimationLoop(() => {
   controls.update();
   constrainCamera();
   runProbe();
+  updateLayers(Math.min(dt, 0.1));
   renderFrame();
   if (firstFrame) { firstFrame = false; LOAD.done(); }   // shaders compile on this first frame
 });
+
+// =====================================================================
+// ---- ?story: a 9:16 promo clip straight from the model. The preview loops in real time;
+// "record" renders every frame at a fixed step and encodes an H.264 mp4 (WebCodecs + mp4-muxer).
+// =====================================================================
+if (STORY) {
+  const SW = 1080, SH = 1920, FPS = 30, DUR = 16;
+  document.body.classList.add("story");
+  renderer.setPixelRatio(1); renderer.setSize(SW, SH, false); sizeCloudRT();
+  camera.aspect = SW / SH; camera.updateProjectionMatrix();
+  controls.enabled = false; controls.autoRotate = false; tween = null;
+  setPlaying(false); setWeather("cloudy", true);
+
+  const out = document.createElement("canvas"); out.width = SW; out.height = SH; out.id = "storyOut";
+  document.body.appendChild(out);
+  const ctx = out.getContext("2d");
+  const ui = document.createElement("div"); ui.id = "storyUI";
+  ui.innerHTML = `<span id="storyMsg"></span><button id="storyRec"></button>`;
+  document.body.appendChild(ui);
+  const msg = ui.querySelector("#storyMsg"), recBtn = ui.querySelector("#storyRec");
+  recBtn.textContent = t("story_rec");
+
+  // the clip follows the real sun: find today's sunset and time the dusk around it
+  let sunset = 18;
+  for (let h = 12; h < 23; h += 0.02) if (THREE.MathUtils.radToDeg(sunAngles(h, date).el) < 0) { sunset = h; break; }
+  const at = (lat, lon) => { const [x, , z] = latLonToWorld(lat, lon); return new THREE.Vector3(x, relY(heightAt(x, z)), z); };
+  const tA = at(...VIEWS.overview.target), tB = at(...VIEWS.old.target);
+  // key: time (s), orbit target, distance, elevation and azimuth (deg; 0 = looking north from the south), hour
+  const K = [
+    { s: 0,  tg: tA, d: 11000, el: 50, az: -30, h: sunset - 2.3 },
+    { s: 5,  tg: tA, d: 5800,  el: 44, az: -8,  h: sunset - 0.5 },
+    { s: 11, tg: tB, d: 2150,  el: 33, az: 28,  h: sunset + 0.9 },
+    { s: 16, tg: tB, d: 2550,  el: 35, az: 52,  h: sunset + 1.4 },
+  ];
+  const cr = (a, b, c, d, u) => 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u);
+  function keyAt(tt) {
+    let i = 0; while (i < K.length - 2 && tt > K[i + 1].s) i++;
+    const k0 = K[Math.max(0, i - 1)], k1 = K[i], k2 = K[i + 1], k3 = K[Math.min(K.length - 1, i + 2)];
+    const u = THREE.MathUtils.clamp((tt - k1.s) / (k2.s - k1.s), 0, 1);
+    const f = key => cr(k0[key], k1[key], k2[key], k3[key], u);
+    const tg = new THREE.Vector3(cr(k0.tg.x, k1.tg.x, k2.tg.x, k3.tg.x, u), cr(k0.tg.y, k1.tg.y, k2.tg.y, k3.tg.y, u), cr(k0.tg.z, k1.tg.z, k2.tg.z, k3.tg.z, u));
+    return { tg, d: f("d"), el: f("el"), az: f("az"), h: f("h") };
+  }
+  function step(tt, dt) {
+    const k = keyAt(tt), el = THREE.MathUtils.degToRad(k.el), az = THREE.MathUtils.degToRad(k.az);
+    controls.target.copy(k.tg);
+    camera.position.set(k.tg.x + k.d * Math.cos(el) * Math.sin(az), k.tg.y + k.d * Math.sin(el), k.tg.z + k.d * Math.cos(el) * Math.cos(az));
+    camera.position.y = Math.max(camera.position.y, relY(heightAt(camera.position.x, camera.position.z)) + 200);
+    camera.lookAt(k.tg);
+    hour = k.h; windK = 6;                 // clouds drift briskly, as in the day timelapse
+    atmoTick(dt);
+  }
+  function resetSim() {
+    U.uCloudOff.value.set(0, 0); U.uWind.value.set(0, 0, 0); U.uLampTime.value = 0; lampUniforms.uFlickTime.value = 0;
+    cloudBoxMat.uniforms.uTime.value = 0; setWeather("cloudy", true);
+  }
+
+  // overlays: the title over the daylit paper at the start (ink), the address over the night at the end (paper)
+  const fade = (tt, a, b, f = 0.7) => Math.min(smooth(a, a + f, tt), 1 - smooth(b - f, b, tt));
+  const titleLines = t("h1").split("<br>").map(s => s.toUpperCase());
+  function wrap(text, maxW) {
+    const words = text.split(" "), lines = [""];
+    for (const w of words) { const tryL = (lines[lines.length - 1] + " " + w).trim(); if (ctx.measureText(tryL).width > maxW && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = tryL; }
+    return lines;
+  }
+  function compose(tt) {
+    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+    ctx.drawImage(renderer.domElement, 0, 0);
+    ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    const a1 = fade(tt, 0.3, 4.6);
+    if (a1 > 0) {
+      ctx.globalAlpha = a1; ctx.fillStyle = "#15120f"; ctx.shadowColor = "rgba(244,241,234,.95)"; ctx.shadowBlur = 36;
+      ctx.font = "700 168px Oswald, 'Noto Sans Georgian', sans-serif";
+      titleLines.forEach((l, i) => ctx.fillText(l, SW / 2, 420 + i * 158));
+      ctx.font = "italic 46px Lora, serif"; ctx.shadowBlur = 22;
+      wrap(t("story_sub"), 860).forEach((l, i) => ctx.fillText(l, SW / 2, 660 + i * 60));
+    }
+    const a2 = fade(tt, 12.3, DUR + 1);
+    if (a2 > 0) {
+      ctx.globalAlpha = a2; ctx.fillStyle = "#f4f1ea"; ctx.shadowColor = "rgba(10,12,20,.9)"; ctx.shadowBlur = 30;
+      ctx.font = "700 132px Oswald, 'Noto Sans Georgian', sans-serif";
+      titleLines.forEach((l, i) => ctx.fillText(l, SW / 2, 1270 + i * 124));
+      ctx.font = "500 40px 'JetBrains Mono', monospace";
+      ctx.fillText("dimazvali.com/lab/tiflis-1913", SW / 2, 1520);
+    }
+    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  }
+
+  const hv = new URLSearchParams(location.search).get("story"), HOLD = hv && isFinite(+hv) ? +hv : null;
+  let pt = 0, last = performance.now(), firstStory = true;
+  function preview() {
+    const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
+    pt += dt; if (pt >= DUR) { pt = 0; resetSim(); }
+    if (HOLD !== null) pt = HOLD;            // ?story=8: hold the preview at second 8, to check a moment
+    step(pt, dt); renderFrame(); compose(pt);
+    if (firstStory) { firstStory = false; LOAD.done(); }
+  }
+  resetSim();
+  renderer.setAnimationLoop(preview);
+
+  recBtn.addEventListener("click", async () => {
+    if (!("VideoEncoder" in window)) { msg.textContent = t("story_nocodec"); return; }
+    recBtn.disabled = true; msg.textContent = "…";
+    try {
+      await hires;
+      await Promise.all(["700 100px Oswald", "italic 40px Lora", "500 40px 'JetBrains Mono'"].map(f => document.fonts.load(f)));
+      const { Muxer, ArrayBufferTarget } = await import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/+esm");
+      let cfg = null;
+      for (const codec of ["avc1.640034", "avc1.640033", "avc1.4d0034", "avc1.42003e"]) {
+        const c = { codec, width: SW, height: SH, bitrate: 20e6, framerate: FPS, avc: { format: "avc" } };
+        if ((await VideoEncoder.isConfigSupported(c)).supported) { cfg = c; break; }
+      }
+      if (!cfg) throw new Error("no H.264 encoder");
+      const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: "avc", width: SW, height: SH, frameRate: FPS }, fastStart: "in-memory" });
+      let encErr = null;
+      const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { encErr = e; } });
+      enc.configure(cfg);
+      renderer.setAnimationLoop(null);
+      resetSim();
+      const N = DUR * FPS;
+      for (let i = 0; i < N; i++) {
+        if (encErr) throw encErr;
+        step(i / FPS, 1 / FPS); renderFrame(); compose(i / FPS);
+        const fr = new VideoFrame(out, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+        enc.encode(fr, { keyFrame: i % (FPS * 2) === 0 }); fr.close();
+        while (enc.encodeQueueSize > 4) await new Promise(r => setTimeout(r, 4));
+        if (i % 6 === 0) { msg.textContent = Math.round(i / N * 100) + "%"; await new Promise(r => setTimeout(r)); }
+      }
+      await enc.flush(); muxer.finalize();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([muxer.target.buffer], { type: "video/mp4" }));
+      a.download = `tiflis-1913-story-${lang}.mp4`; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      msg.textContent = "✓";
+    } catch (e) { console.error(e); msg.textContent = String(e.message || e); }
+    recBtn.disabled = false; pt = 0; last = performance.now(); resetSim();
+    renderer.setAnimationLoop(preview);
+  });
+}
 </script>
 </body>
 </html>
