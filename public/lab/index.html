@@ -56,6 +56,18 @@
     .item p { margin: 10px 0 0; font-family: Lora, serif; font-size: 16px; line-height: 1.55; color: var(--muted); max-width: 480px; }
     .item:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; }
 
+    /* CV banner, the same as on it.dimazvali.com: the lab gets traffic from the side projects, point it at the CV quest */
+    .cv-banner { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: clamp(28px, 4vw, 48px);
+      padding: clamp(20px, 3vw, 32px) clamp(20px, 3vw, 36px); background: var(--ink); color: var(--paper); transition: background .2s; }
+    .cv-banner:hover { background: #2c2722; }
+    .cv-banner-text { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .cv-banner-eyebrow { font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: var(--faint); }
+    .cv-banner-title { font-family: Oswald, sans-serif; font-weight: 700; font-size: clamp(22px, 3.4vw, 38px); line-height: 1.1; }
+    .cv-banner-desc { font-family: Lora, serif; font-size: clamp(15px, 1.5vw, 18px); color: var(--line); }
+    .cv-banner-arrow { flex: none; font-family: Oswald, sans-serif; font-size: clamp(36px, 5vw, 60px); line-height: 1; transition: transform .2s; }
+    .cv-banner:hover .cv-banner-arrow { transform: translateX(6px); }
+    @media (prefers-reduced-motion: reduce) { .cv-banner, .cv-banner-arrow { transition: none; } }
+
     footer { border-top: 1px solid var(--rule); }
     footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-top: 16px; padding-bottom: 20px; font-size: 11px; letter-spacing: .08em; color: var(--faint); }
 
@@ -74,6 +86,15 @@
       <h1>Лаборатория</h1>
       <p class="intro">Карты, игры и прочие эксперименты — про Тбилиси и&nbsp;не только.</p>
     </section>
+
+    <a class="cv-banner" href="https://it.dimazvali.com/cv" onclick="if (window.gtag) gtag('event', 'cv_banner_click', { from: 'lab_index' });">
+      <span class="cv-banner-text">
+        <span class="cv-banner-eyebrow">Резюме-квест</span>
+        <span class="cv-banner-title">Кто вам нужен? Бриф обо мне за&nbsp;три вопроса</span>
+        <span class="cv-banner-desc">Продукт, delivery, разработка, медиа, ивенты или фото — выберите своё.</span>
+      </span>
+      <span class="cv-banner-arrow">→</span>
+    </a>
 
     <div class="bar"><h2>Проекты</h2><i></i><span>10 проектов</span></div>
 
