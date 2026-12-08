@@ -1643,7 +1643,9 @@ router.get(`/robots.txt`, (req, res) => {
 // sitemap with every view and language (above in robots.txt). Same-host URLs only: the blackout
 // game lives on it.dimazvali.com and is listed in that host's sitemap.
 var SITEMAP_PATHS = ['/', '/lab/', '/lab/twins/', '/lab/mosaic/', '/lab/underground/', '/lab/ktm-5/', '/lab/tiflis-1913/',
-    '/lab/tiflis-1913/?lang=en', '/lab/tiflis-1913/?lang=ka', '/lab/ktm-5/?lang=en', '/lab/ktm-5/?lang=ka'];
+    '/lab/tiflis-1913/?lang=en', '/lab/tiflis-1913/?lang=ka', '/lab/ktm-5/?lang=en', '/lab/ktm-5/?lang=ka', '/lab/tv-tower/', '/lab/tv-tower/?lang=en',
+    '/lab/mountains/', '/lab/mountains/?lang=en', '/lab/mountains/?lang=ka'];
+// hidden for now, put back with its card in lab/index.html and more.js: '/lab/wine/', '/lab/wine/?lang=en'
 // /lab/toponyms/ and its word pages are appended below, where that page is set up
 
 // "Тифлис 1913D": the static page with its <head> in the visitor's language (lib/lab-tiflis-page.js)
@@ -1652,6 +1654,14 @@ var labTiflisHtml = fs.readFileSync(path.join(__dirname, '../public/lab/tiflis-1
 router.get(['/lab/tiflis-1913/', '/lab/tiflis-1913/index.html'], (req, res) => {
     res.vary('Accept-Language');
     res.type('html').send(labTiflisPage.render(labTiflisHtml, labTiflisPage.lang(req)));
+});
+
+// "Горы Грузии": same scheme, <head> in the visitor's language (lib/lab-mountains-page.js)
+var labMountainsPage = require('../lib/lab-mountains-page');
+var labMountainsHtml = fs.readFileSync(path.join(__dirname, '../public/lab/mountains/index.html'), 'utf8');
+router.get(['/lab/mountains/', '/lab/mountains/index.html'], (req, res) => {
+    res.vary('Accept-Language');
+    res.type('html').send(labMountainsPage.render(labMountainsHtml, labMountainsPage.lang(req)));
 });
 
 // "КТМ-5 в разобранном виде": same scheme, <head> in the visitor's language (lib/lab-ktm5-page.js)

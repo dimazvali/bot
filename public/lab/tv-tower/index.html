@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тбилисская телебашня в разобранном виде</title>
+<meta name="description" content="Интерактивная взрыв-схема тбилисской телебашни на Мтацминде (1972, 274,5 м): ствол, подкосы, канатные раскосы, операторская, антенная мачта, антенны и подсветка — зачем нужна и как устроена каждая часть.">
+<meta property="og:title" content="Тбилисская телебашня в разобранном виде">
+<meta property="og:description" content="274,5 метра стали на Мтацминде: разберите башню на ствол, подкосы, канаты и мачту и включите ночную подсветку.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://dimazvali.com/lab/tv-tower/">
+<meta property="og:url" content="https://dimazvali.com/lab/tv-tower/">
+<meta property="og:image" content="https://dimazvali.com/lab/thumbs/tv-tower.webp">
+<link rel="icon" type="image/x-icon" href="/images/dimazvali/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Lora:ital,wght@0,400;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LDMN4XFB42"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  (function(){try{var m=/[?&]notrack=([01])/.exec(location.search);if(m)document.cookie='ga_optout='+(m[1]==='1'?'1; max-age=315360000':'; max-age=0')+'; path=/; domain=dimazvali.com';if(!/(^|\.)dimazvali\.com$/.test(location.hostname)||/(^|; )ga_optout=1/.test(document.cookie))window['ga-disable-G-LDMN4XFB42']=true;}catch(e){}})();
+  gtag('config', 'G-LDMN4XFB42');
+</script>
+<style>
+:root{--paper:#f4f1ea;--ink:#15120f;--muted:#56514a;--faint:#9a948b;--rule:#d8d3c8}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#e9e3d6;color:var(--ink);font-family:'JetBrains Mono',monospace}
+a{color:inherit}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.panel{position:fixed;background:rgba(244,241,234,.93);border:1px solid var(--ink);backdrop-filter:blur(4px)}
+#ctl{left:20px;top:20px;width:330px;padding:16px 18px 14px}
+.crumb{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.08em;color:var(--muted)}
+.crumb a{text-decoration:none}
+.lang{display:flex;gap:4px;margin-left:auto;margin-right:8px}
+.lang button{padding:1px 5px;font-size:10px}
+h1{margin:10px 0 2px;font-family:Oswald,sans-serif;font-weight:700;font-size:40px;line-height:.95;text-transform:uppercase}
+.sub{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.lede{margin:10px 0 10px;font-family:Lora,serif;font-size:15px;line-height:1.45;color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.06em;margin-top:8px}
+.row label{min-width:96px;color:var(--muted)}
+.row input[type=range]{flex:1;accent-color:var(--ink)}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;font-size:11px;letter-spacing:.06em;background:transparent;border:1px solid var(--ink);padding:5px 8px;cursor:pointer;color:var(--ink)}
+button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.hint{margin-top:10px;font-size:10px;color:var(--faint);line-height:1.5}
+#side{right:20px;top:20px;bottom:44px;width:340px;display:flex;flex-direction:column}
+#info{padding:16px 18px 14px;border-bottom:1px solid var(--ink);overflow:auto;max-height:68%}
+#info .k{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+#info h2{margin:6px 0 4px;font-family:Oswald,sans-serif;font-weight:700;font-size:24px;line-height:1.02;text-transform:uppercase}
+#info .code{font-size:11px;color:var(--muted)}
+#info p{margin:8px 0 0;font-family:Lora,serif;font-size:14px;line-height:1.48}
+#info .why{margin:10px 0 0;padding:8px 10px 9px;background:rgba(21,18,15,.06);border-left:2px solid var(--ink);font-family:Lora,serif;font-size:14.5px;line-height:1.45}
+#info .lbl{display:block;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+#info p .lbl{display:inline;margin-right:6px}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0 0;font-size:11px}
+#info dt{color:var(--muted)}
+#info dd{margin:0;text-align:right}
+#info .src{margin-top:10px;font-size:10px;color:var(--faint)}
+#info .close{float:right;border:none;padding:0 2px;font-size:16px;line-height:1}
+#parts{overflow:auto;flex:1;padding:6px 0 10px}
+#parts h3{margin:12px 18px 4px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-weight:400}
+#parts button{display:flex;width:100%;justify-content:space-between;border:none;padding:4px 18px;text-align:left;font-size:12px;letter-spacing:.02em}
+#parts button span{color:var(--faint)}
+#parts button:hover span,#parts button[aria-pressed=true] span{color:var(--paper)}
+#tip{position:fixed;pointer-events:none;font-size:11px;background:var(--ink);color:var(--paper);padding:4px 7px;max-width:300px;transform:translate(14px,14px);line-height:1.4}
+#tip i{display:block;font-style:normal;color:#cfc8bb;font-size:10px;margin-top:2px}
+#credit{position:fixed;right:20px;bottom:10px;font-size:10px;color:var(--muted);background:rgba(244,241,234,.85);padding:4px 8px;max-width:min(760px,70vw);text-align:right;line-height:1.45}
+#loading{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#e9e3d6;font-family:Oswald,sans-serif;font-size:18px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);pointer-events:none;transition:opacity .6s ease}
+#loading.done{opacity:0}
+#loading svg{display:block;width:96px}
+#loading .draw{stroke-dasharray:400;stroke-dashoffset:400;animation:ld-draw 1.4s ease-out forwards}
+#loading .beacon{animation:ld-blink 1s steps(1) infinite}
+@keyframes ld-draw{to{stroke-dashoffset:0}}
+@keyframes ld-blink{50%{opacity:.15}}
+#loading .credit{display:flex;flex-direction:column;align-items:center;gap:6px;text-transform:none;letter-spacing:0}
+#loading .credit b{font-weight:700;font-size:34px;line-height:1;color:var(--ink);text-transform:uppercase}
+#loading .credit span{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.18em;color:var(--muted)}
+#loading .msg{font-size:13px;letter-spacing:.14em;color:var(--faint)}
+@media (prefers-reduced-motion:reduce){#loading .draw{animation:none;stroke-dashoffset:0}#loading .beacon{animation:none}}
+body.night #credit{background:rgba(244,241,234,.75)}
+body.shot .panel,body.shot #credit,body.shot #tip,body.shot #loading,body.shot .lm-pill{display:none!important}
+.toggle{display:none}
+[hidden]{display:none!important}
+@media (max-width:900px){
+  #side{top:auto;left:10px;right:10px;bottom:10px;width:auto;max-height:44vh}
+  #info{max-height:none}
+  #side:not(.sel) #info p,#side:not(.sel) #info dl,#side:not(.sel) #info .src{display:none}
+  #parts{display:none}
+  #side.open #parts{display:block}
+  #credit{display:none}
+  .toggle{display:inline}
+}
+@media (max-width:640px){
+  #ctl{left:10px;right:10px;top:10px;width:auto;padding:12px 14px}
+  h1{font-size:28px}
+  .lede,.hint{display:none}
+  #ctl.collapsed .body{display:none}
+}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="loading" role="status">
+  <svg viewBox="0 0 100 170" aria-hidden="true">
+    <g fill="none" stroke="#15120f" stroke-width="2" stroke-linecap="round">
+      <path class="draw" d="M70 162 V58 L72 12"/>
+      <path class="draw" d="M14 162 L69 58 M34 162 L69 58"/>
+      <path class="draw" d="M30 132 H70 M44 104 H70 M55 82 H70 M14 162 L70 132 M30 132 L70 104 M44 104 L70 82" stroke-width="1"/>
+      <rect class="draw" x="61" y="56" width="18" height="6" fill="#ece2c6"/>
+      <path d="M4 163 H96" stroke="#9a948b"/>
+    </g>
+    <g stroke="#15120f" stroke-width="0"><rect x="70.2" y="22" width="2.4" height="5" fill="#b8352c"/><rect x="70.4" y="32" width="2.2" height="5" fill="#b8352c"/></g>
+    <circle class="beacon" cx="72" cy="9" r="3" fill="#d23a2a"/>
+  </svg>
+  <div class="credit"><b data-i18n="ld_title">Телебашня</b><span data-i18n="ld_place">Мтацминда · 1972 · 274,5 м</span></div>
+  <div class="msg" data-i18n="ld_msg">Монтируем ствол…</div>
+</div>
+
+<div class="panel" id="ctl">
+  <div class="crumb"><a href="/lab/" data-i18n="crumb">← лаборатория</a><span class="lang" role="group"><button data-lang="ru" aria-pressed="true">RU</button><button data-lang="en" aria-pressed="false">EN</button></span><button class="toggle" id="ctlToggle" aria-label="Свернуть">—</button></div>
+  <h1 data-i18n="h1">Телебашня</h1>
+  <div class="sub" data-i18n="sub">тбилисская, в разобранном виде</div>
+  <div class="body">
+    <p class="lede" data-i18n-html="lede">274,5 метра стали на&nbsp;вершине Мтацминды, 1972&nbsp;год. До&nbsp;155&nbsp;м&nbsp;— трёхногая пирамида из&nbsp;ствола и&nbsp;двух подкосов, выше&nbsp;— консольная мачта с&nbsp;антеннами. Диаметры труб и&nbsp;отметки взяты из&nbsp;описания конструкции.</p>
+    <div class="row"><label for="ex" data-i18n="l_ex">Разборка</label><input id="ex" type="range" min="0" max="1" step="0.001" value="0"></div>
+    <div class="btns">
+      <button id="bAsm" data-i18n="b_asm">Собрать</button>
+      <button id="bDis" data-i18n="b_dis">Разобрать</button>
+      <button id="bNight" aria-pressed="false" data-i18n="b_night">Ночь</button>
+      <button id="bDraw" aria-pressed="false" data-i18n="b_draw">Чертёж</button>
+      <button id="bMast" data-i18n="b_mast">Мачта крупно</button>
+      <button id="bHome" data-i18n="b_home">Общий вид</button>
+    </div>
+    <div class="hint" data-i18n-html="hint">Наведите на деталь — название, нажмите — зачем она нужна и&nbsp;как устроена. Вращать — мышью или пальцем, колесо — ближе, Esc — снять выбор.</div>
+  </div>
+</div>
+
+<div class="panel" id="side">
+  <div id="info"></div>
+  <div id="parts"></div>
+</div>
+
+<div id="tip" hidden></div>
+<div id="credit" data-i18n-html="credit"></div>
+
+<script>
+const SRC_LINKS = '<a href="https://griven-russia.com/object.php?id=5" target="_blank" rel="noopener">GRIVEN</a>, ' +
+  '<a href="https://en.wikipedia.org/wiki/Tbilisi_TV_Broadcasting_Tower" target="_blank" rel="noopener">Wikipedia</a>, ' +
+  '<a href="https://koko.ee/projects/architecture/Tbilisi-TV-Tower" target="_blank" rel="noopener">KOKO Architects</a>, ' +
+  '<a href="https://georgia.travel/tbilisi-television-tower-tv-tower" target="_blank" rel="noopener">georgia.travel</a>, ' +
+  '<a href="https://nlevshits.com/tbilisskaya-telebashnya-i-mat-gruziya-chto-u-nih-obshhego/" target="_blank" rel="noopener">Н. Левшиц</a>';
+const UI18N = {
+  ru: {
+    title: "Тбилисская телебашня в разобранном виде", crumb: "← лаборатория", h1: "Телебашня", sub: "тбилисская, в разобранном виде",
+    lede: "274,5 метра стали на&nbsp;вершине Мтацминды, 1972&nbsp;год. До&nbsp;155&nbsp;м&nbsp;— трёхногая пирамида из&nbsp;ствола и&nbsp;двух подкосов, выше&nbsp;— консольная мачта с&nbsp;антеннами. Диаметры труб и&nbsp;отметки взяты из&nbsp;описания конструкции.",
+    l_ex: "Разборка", b_asm: "Собрать", b_dis: "Разобрать", b_night: "Ночь", b_draw: "Чертёж", b_mast: "Мачта крупно", b_home: "Общий вид",
+    hint: "Наведите на деталь — название, нажмите — зачем она нужна и&nbsp;как устроена. Вращать — мышью или пальцем, колесо — ближе, Esc — снять выбор.",
+    credit: "Источники: описание конструкции с bashny.ru в пересказе проекта подсветки (" + SRC_LINKS + "). Модель приблизительная: диаметры труб, отметки 41, 155, 197, 223, 252 и&nbsp;274,5&nbsp;м — по&nbsp;источникам; раскрытие опор, ярусы распорок, размеры помещений и&nbsp;состав антенн — условно.",
+    ld_title: "Телебашня", ld_place: "Мтацминда · 1972 · 274,5 м", ld_msg: "Монтируем ствол…",
+  },
+  en: {
+    title: "The Tbilisi TV tower taken apart", crumb: "← lab", h1: "TV tower", sub: "Tbilisi's, taken apart",
+    lede: "274.5 metres of steel on&nbsp;top of Mtatsminda, 1972. Up&nbsp;to 155&nbsp;m it is a&nbsp;three-legged pyramid of a&nbsp;trunk and two raking legs, above that a&nbsp;cantilevered mast with the antennas. Tube diameters and levels come from a&nbsp;description of the structure.",
+    l_ex: "Take apart", b_asm: "Assemble", b_dis: "Take apart", b_night: "Night", b_draw: "Drawing", b_mast: "Mast close-up", b_home: "Overview",
+    hint: "Hover a part for its name, tap it to see what it is for and how it works. Rotate with the mouse or a finger, scroll to zoom, Esc clears the selection.",
+    credit: "Sources: the structure as described on bashny.ru, quoted by the lighting project (" + SRC_LINKS.replace("Н. Левшиц", "N. Levshits") + "). The model is approximate: tube diameters and the 41, 155, 197, 223, 252 and 274.5&nbsp;m levels follow the sources; the spread of the legs, the strut tiers, the size of the rooms and the antennas are guesswork.",
+    ld_title: "TV tower", ld_place: "Mtatsminda · 1972 · 274.5 m", ld_msg: "Raising the trunk…",
+  },
+};
+const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
+window.TVT_LANG = [new URLSearchParams(location.search).get("lang"), lsGet("tvt-lang"), document.documentElement.lang]
+  .find(l => l in UI18N) || "ru";
+function applyUI() {
+  const t = UI18N[window.TVT_LANG];
+  document.documentElement.lang = window.TVT_LANG;
+  document.title = t.title;
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t[el.dataset.i18n]; });
+  document.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML = t[el.dataset.i18nHtml]; });
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === window.TVT_LANG));
+}
+document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => {
+  window.TVT_LANG = b.dataset.lang; lsSet("tvt-lang", window.TVT_LANG); applyUI();
+  const u = new URL(location.href); u.searchParams.set("lang", window.TVT_LANG); history.replaceState(null, "", u);
+  dispatchEvent(new CustomEvent("tvt-lang", { detail: window.TVT_LANG }));
+  window.gtag?.("event", "tvt_lang", { lang: window.TVT_LANG });
+}));
+applyUI();
+</script>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+
+/* ---------- parts catalogue: why = what it is for, text = how it is built ---------- */
+const PARTS = {};
+const GROUPS = ["Несущая конструкция", "Помещения", "Мачта", "Антенны и огни", "Вне спецификации"];
+function def(key, grp, name, o = {}) { PARTS[key] = { key, grp, name, meshes: [], ...o }; }
+const SRC_B = "bashny.ru (через GRIVEN)";
+
+def("trunk", "Несущая конструкция", "Ствол", { code: "оболочка-труба Ø 4 м", qty: 1, src: SRC_B,
+  why: "Главная вертикаль башни. Несёт собственный вес, помещения и мачту и стоит строго отвесно — антенная мачта продолжает его вверх.",
+  text: "Цилиндрическая стальная оболочка-труба внутренним диаметром 4 м, толщина стенки меняется по высоте от 14 до 32 мм. В модели стыки секций показаны кольцами условно.",
+  specs: [["внутренний диаметр", "4 м"], ["стенка", "14–32 мм"], ["до вершины пирамиды", "155 м"]] });
+def("legs", "Несущая конструкция", "Наклонные пояса-подкосы", { code: "трубы Ø 1,8 м", qty: 2, src: SRC_B,
+  why: "Одна 155-метровая труба со 120-метровой мачтой наверху раскачивалась бы на ветру, как удочка. Два наклонных пояса превращают ствол в трёхногую пирамиду: в плане ствол и подкосы образуют треугольник, и башня держит ветер и землетрясение с любой стороны.",
+  text: "Трубы наружным диаметром 1,8 м, свальцованные из листа толщиной 16–24 мм. Ствол стоит вертикально, а подкосы наклонены к нему и сходятся с ним на отметке 155 м — поэтому пирамида несимметричная. Где стоят их опоры, источники не говорят: раскрытие «ног» в модели приблизительное.",
+  specs: [["наружный диаметр", "1,8 м"], ["лист", "16–24 мм"], ["сходятся со стволом", "на 155 м"]] });
+def("struts", "Несущая конструкция", "Распорки", { code: "трубы Ø 426 мм, на 41 м — Ø 0,92 м", src: SRC_B,
+  why: "Держат ствол и подкосы на расстоянии друг от друга и делят их на короткие панели: длинная сжатая труба теряет устойчивость и выгибается гораздо раньше короткой.",
+  text: "Трубчатые распорки диаметром 426 мм; на отметке 41 м, где кончается нижняя панель, — втрое толще, 0,92 м. Отметки остальных ярусов в модели приблизительные." });
+def("lowDiag", "Несущая конструкция", "Раскосы нижней панели", { code: "трубы Ø 1,8 м", qty: 3, src: SRC_B,
+  why: "Нижняя панель, от земли до 41 м, принимает от ветра и землетрясения наибольшую поперечную силу. Раскосы здесь работают и на растяжение, и на сжатие, поэтому они такие же мощные трубы, как подкосы.",
+  text: "Трубы диаметром 1,8 м. В модели — по одному раскосу в каждой грани пирамиды." });
+def("ropes", "Несущая конструкция", "Канатные раскосы", { code: "канаты закрытого типа Ø 60 и 45 мм", src: SRC_B,
+  why: "Выше 41 м усилия меньше, и вместо труб хватает канатов: они легче и почти не ловят ветер. Канат работает только на растяжение, поэтому их ставят крест-накрест и натягивают заранее — чтобы ни один не провис, откуда бы ни дул ветер.",
+  text: "Стальные канаты закрытого типа диаметром 60 и 45 мм, установлены с предварительным натяжением. Толщина канатов в модели преувеличена, иначе их не видно." });
+def("found", "Несущая конструкция", "Фундаменты", { qty: 3, src: "Википедия",
+  why: "Передать скале Мтацминды вес башни и усилие ветра. Ветер пытается опрокинуть башню, поэтому опоры с наветренной стороны работают не только на сжатие, но и на выдёргивание.",
+  text: "Башня стоит на вершине горы, на высоте 719,2 м над морем. Устройство фундаментов источники не описывают — в модели это условные бетонные блоки." });
+
+def("room41", "Помещения", "Техническое помещение, 41 м", { qty: 1, src: "KOKO Architects, концепция мэрии",
+  why: "На башне два технических помещения. Нижнее встроено между стволом и подкосами на первом ярусе распорок — здесь пирамида ещё широкая, и места хватает.",
+  text: "Треугольный в плане объём — так его описывают архитекторы KOKO, готовившие концепцию реконструкции башни. В городской концепции развития именно на сооружении на отметке 41 м предлагалось разместить туристическую инфраструктуру. Размеры и этажность в модели приблизительные." });
+def("cabin", "Помещения", "Операторская, 155 м", { qty: 1, src: "GRIVEN, KOKO Architects",
+  why: "Второе техническое помещение — круглое, вокруг ствола в вершине пирамиды, там, где сходятся подкосы и начинается мачта: ближе к антеннам на башне места нет.",
+  text: "В проекте подсветки 2015 года эта отметка значится как «пятый уровень (операторская)». Вокруг — балкон; в модели на нём стоят тарелки радиорелейных антенн." });
+
+def("mast", "Мачта", "Консольная антенная мачта", { code: "трубы Ø 3,0 / 2,6 / 1,72 м", qty: 1, src: SRC_B,
+  why: "Поднять антенны как можно выше: УКВ-сигнал распространяется в пределах прямой видимости, и каждый метр над Мтацминдой расширяет зону, где ловится телевизор. Мачта держится только на стволе — это консоль длиной почти 120 м.",
+  text: "От 155 м вверх — трубы внутренними диаметрами 3,0, 2,6 и 1,72 м, поставленные эксцентрично, с общей образующей: с одной стороны мачта идёт ровной вертикалью, с другой сужается уступами. Красно-белая маркировка в модели условная.",
+  specs: [["длина консоли", "≈ 119,5 м"], ["уступы", "197, 223, 252 м"], ["диаметры (внутр.)", "3,0 · 2,6 · 1,72 м"]] });
+def("mastTop", "Мачта", "Верхняя труба", { code: "Ø 0,72 м", qty: 1, src: SRC_B,
+  why: "Чем выше, тем длиннее рычаг до основания мачты и тем опаснее каждый килограмм и каждый квадратный метр под ветром. Поэтому верхушка — самая тонкая и лёгкая.",
+  text: "Труба внутренним диаметром 0,72 м — единственная из четырёх, поставленная не по общей образующей, а соосно. Верх — 274,5 м над горой." });
+
+def("tv", "Антенны и огни", "Телевизионные панельные антенны", { src: "Википедия (Грузинский телерадиоцентр)",
+  why: "Излучать телевизионный сигнал на город и окрестности. Панели на четырёх гранях мачты, сложенные в стопку, дают круговую диаграмму, прижатую к горизонту, — сигнал не тратится на небо.",
+  text: "Башня передаёт телевидение и радио, держит MMDS, пейджинговую и сотовую связь и любительский ретранслятор (оператор — Грузинский телерадиоцентр). Состав и размещение антенн в модели условные." });
+def("fm", "Антенны и огни", "Антенны УКВ-радио", { src: "условно",
+  why: "Радиостанциям тоже нужна высота. Вертикальные диполи по кругу мачты излучают во все стороны.",
+  text: "Ярус дипольных антенн ниже телевизионных панелей. Размещение в модели условное." });
+def("dishes", "Антенны и огни", "Радиорелейные антенны", { src: "условно",
+  why: "Связать башню со студиями и с другими передатчиками без кабеля: параболическое зеркало собирает узкий луч, который летит по прямой до соседней вышки.",
+  text: "Тарелки на балконе операторской и на стволе. Размещение в модели условное." });
+def("cell", "Антенны и огни", "Антенны сотовой связи", { src: "Википедия",
+  why: "Секторные панели: каждая смотрит в свою треть города, втроём они закрывают круг.",
+  text: "Три сектора по три панели на стволе. Размещение в модели условное." });
+def("turnstile", "Антенны и огни", "Турникетная антенна (2017)", { qty: 1, src: "georgia.travel",
+  why: "Скрещённые диполи турникетной антенны излучают одинаково во все стороны по горизонту — то, что нужно передатчику в центре города.",
+  text: "Поставлена в 2017 году, и высота сооружения выросла с 274,5 до 277,5 м — отсюда разнобой в справочниках." });
+def("lights", "Антенны и огни", "Подсветка", { code: "≈ 194 светильника RGBW", src: "GRIVEN",
+  why: "Сделать башню ночным ориентиром и украшением города: на Мтацминде её видно почти отовсюду. Включите «Ночь».",
+  text: "Светодиодная подсветка запущена 23 декабря 2015 года вместо металлогалогенных прожекторов. Светильники стоят на девяти уровнях: у земли и на 41, 77, 95, 113, 155, 197, 223 и 252 м. Концепция — Владимир Голиков (GRIVEN Russia), проект и программирование — Алессандро Педерцани (GRIVEN), монтаж — Grato Light.",
+  specs: [["запуск", "23.12.2015"], ["мощность", "≈ 35 кВт"], ["уровней", "9"], ["светильников", "≈ 194"]] });
+def("obstacle", "Антенны и огни", "Заградительные огни", { src: "условно",
+  why: "Предупредить самолёты и вертолёты: башня на горе поднимается почти на километр над морем — препятствие на подлёте к городу.",
+  text: "Красные огни на уступах мачты и на вершине. Расположение в модели условное." });
+
+def("climber", "Вне спецификации", "Промальпинист", { view: [1, 0.25, 0.55], zoom: 7, code: "в проекте не значится · 1 чел.", src: "GRIVEN",
+  why: "Кто-то должен был повесить почти двести прожекторов на 252-метровую трубу. Лесов на такую высоту не построишь, поэтому подсветку 2015 года монтировали промышленные альпинисты.",
+  text: "Висит у уступа мачты на высоте около 210 м: каска, обвязка, две верёвки — рабочая и страховочная. Вид отсюда — на весь Тбилиси, но смотреть некогда." });
+
+const OVERVIEW = {
+  k: "телевизионная башня", title: "Тбилисская телебашня", code: "Мтацминда · 1972",
+  text: "Отдельно стоящая стальная башня на вершине Мтацминды. До отметки 155 м — трёхгранная несимметричная пирамида: вертикальный ствол и два наклонных пояса-подкоса, связанные распорками и раскосами. Выше — консольная антенная мачта из сужающихся труб. Инженерный проект делали в Киеве, в институте стальных конструкций, с учётом сейсмичности и сложного рельефа. Башня заменила 185-метровую вышку 1955 года — ту разобрали и собрали заново под Гори, на горе Ахалдаба.",
+  specs: [["высота", "274,5 м"], ["с антенной 2017 г.", "277,5 м"], ["основание над морем", "719,2 м"], ["пирамида", "0–155 м"], ["мачта", "155–274,5 м"], ["ствол", "Ø 4 м"], ["подкосы", "Ø 1,8 м"], ["подсветка", "LED, 2015"]],
+  src: "Википедия, bashny.ru, Н. Левшиц"
+};
+
+/* ---------- renderer / scene ---------- */
+const canvas = document.getElementById("scene");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const BG_DAY = 0xe9e3d6, BG_NIGHT = 0x0e1320;
+scene.background = new THREE.Color(BG_DAY);
+const camera = new THREE.PerspectiveCamera(32, 1, 1, 2000);
+const HOME_T = new THREE.Vector3(-14, 168, 0);
+const HOME_DIR = new THREE.Vector3(0.62, 0.2, 0.76).normalize();
+const homeDist = () => 600 * Math.max(1, 0.55 / camera.aspect);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.14;
+controls.maxPolarAngle = Math.PI * 0.52;
+controls.minDistance = 3;
+controls.maxDistance = 1500;
+
+const hemi = new THREE.HemisphereLight(0xfffaf0, 0x8a8070, 1.15);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.7);
+sun.position.set(110, 300, 170);
+sun.target.position.set(-15, 120, 0);
+scene.add(sun.target);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -190, right: 190, top: 190, bottom: -190, near: 10, far: 800 });
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xfff4e0, 0.45);
+fill.position.set(-200, 120, -160);
+scene.add(fill);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.ShadowMaterial({ opacity: 0.16 }));
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+/* ---------- helpers (same kit as /lab/ktm-5/) ---------- */
+const INK = 0x15120f;
+const PAL = { steel: 0xa3a8ab, steel2: 0x7a8287, red: 0xb8352c, white: 0xf1eee6, panel: 0xd6d0c3, concrete: 0xb3ab9e,
+  glassD: 0x4f5f67, rope: 0x55595d, box: 0x56616b, ant: 0xe8e4da, dish: 0xe9e6de, beacon: 0xd23a2a,
+  suit: 0xe0752b, skin: 0xe2b896, helmet: 0xf2efe6, harness: 0x2a2725 };
+const PAPER = new THREE.Color(0xf8f5ee);
+const UP = new THREE.Vector3(0, 1, 0);
+let CUR = null;
+let pickables = [];
+
+function material(color) {
+  const m = new THREE.MeshStandardMaterial({ color: PAL[color], roughness: color === "glassD" ? 0.3 : 0.75,
+    metalness: color.startsWith("steel") || color === "rope" ? 0.35 : 0.04, side: THREE.DoubleSide, transparent: true, opacity: 1 });
+  m.userData = { color: new THREE.Color(PAL[color]), opacity: 1, key: color };
+  return m;
+}
+function M(geom, color, parent, o = {}) {
+  const m = new THREE.Mesh(geom, material(color));
+  m.castShadow = o.shadow !== false;
+  m.receiveShadow = true;
+  m.userData.lines = [];
+  if (o.edges !== false) {
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(geom, o.threshold || 24),
+      new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.55 }));
+    e.raycast = () => {};
+    m.add(e); m.userData.lines.push(e);
+  }
+  m.userData.part = CUR;
+  PARTS[CUR].meshes.push(m);
+  pickables.push(m);
+  parent.add(m);
+  return m;
+}
+function bx(x0, x1, y0, y1, z0, z1, color, parent) {
+  const m = M(new THREE.BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)), color, parent);
+  m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  return m;
+}
+function cylY(r, y0, y1, x, z, color, parent, seg = 32, o = {}) {
+  const m = M(new THREE.CylinderGeometry(o.rTop ?? r, r, y1 - y0, seg, 1, !!o.open), color, parent, { threshold: 30, ...o });
+  m.position.set(x, (y0 + y1) / 2, z);
+  return m;
+}
+const _d = new THREE.Vector3();
+function rod(color, parent, r, a, b, seg = 12) {
+  const g = new THREE.CylinderGeometry(r, r, 1, seg);
+  g.translate(0, 0.5, 0);
+  const m = M(g, color, parent, { threshold: 40 });
+  _d.subVectors(b, a);
+  m.position.copy(a);
+  m.scale.set(1, Math.max(_d.length(), 1e-4), 1);
+  m.quaternion.setFromUnitVectors(UP, _d.normalize());
+  return m;
+}
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+/* explode nodes: position = base + dir * eased(stage) */
+const NODES = [];
+function node(parent, base, dir = [0, 0, 0], stage = 0.5) {
+  const g = new THREE.Group();
+  g.userData = { base: V(...base), dir: V(...dir), stage };
+  g.position.copy(g.userData.base);
+  parent.add(g);
+  NODES.push(g);
+  return g;
+}
+function applyExplode(e) {
+  for (const g of NODES) {
+    let t = (e - g.userData.stage * 0.45) / 0.55;
+    t = Math.min(1, Math.max(0, t));
+    t = t * t * (3 - 2 * t);
+    g.position.copy(g.userData.base).addScaledVector(g.userData.dir, t);
+  }
+}
+
+/* glow sprites for the night lighting: they ride along with their node, not merged, not pickable */
+const glowTex = (() => {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.25, "rgba(255,255,255,.55)"); g.addColorStop(1, "rgba(255,255,255,0)");
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+const GLOWS = [], BEACONS = [];
+function glow(parent, p, size, list, h = 0) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+  s.position.copy(p); s.scale.setScalar(size); s.userData.h = h;
+  if (list === BEACONS) s.material.color.setHex(0xff3020);
+  parent.add(s); list.push(s);
+  return s;
+}
+
+/* ---------- geometry: metres, y up, trunk axis at x = z = 0, ground at y = 0 ---------- */
+const H_APEX = 155, H_TOP = 274.5;
+const R_TRUNK = 2.05;                                     // 4 m bore + wall
+const FOOT_A = V(-46, 0, -27), FOOT_B = V(-46, 0, 27);    // leg feet: not in the sources, a plausible spread
+const TOP_A = V(-1.3, H_APEX, -0.9), TOP_B = V(-1.3, H_APEX, 0.9);
+const legAt = (F, T, y) => F.clone().lerp(T, y / H_APEX);
+const A = y => legAt(FOOT_A, TOP_A, y), B = y => legAt(FOOT_B, TOP_B, y);
+const trunkToward = (p, y) => { const d = V(p.x, 0, p.z).normalize().multiplyScalar(R_TRUNK); return V(d.x, y, d.z); };
+const LEVELS = [41, 77, 95, 113, 134];                    // strut tiers: 41 m is sourced, the rest approximate
+const LIGHT_LEVELS = [0, 41, 77, 95, 113, 155, 197, 223, 252];
+
+const root = new THREE.Group(); scene.add(root);
+const gTrunk = node(root, [0, 0, 0], [0, 0, 0], 0);
+const gLegA = node(root, [0, 0, 0], [-30, 0, -20], 0.25);
+const gLegB = node(root, [0, 0, 0], [-30, 0, 20], 0.25);
+const gStruts = node(root, [0, 0, 0], [-14, 0, 0], 0.45);
+const gRopes = node(root, [0, 0, 0], [-26, 0, 0], 0.6);
+const gRoom = node(root, [0, 0, 0], [-10, -26, 0], 0.55);
+const gCabin = node(root, [0, 0, 0], [26, 0, 0], 0.4);
+const MAST = [  // section: [y0, y1, outer r, centre x] — common generatrix on the +x side, the top tube coaxial with the one below
+  [H_APEX, 197, 1.54, 0], [197, 223, 1.34, 0.2], [223, 252, 0.9, 0.64], [252, H_TOP, 0.4, 0.64]];
+const gMast = MAST.map((_, i) => node(root, [0, 0, 0], [0, 16 * (i + 1), 0], 0.3 + i * 0.08));
+
+/* --- trunk --- */
+CUR = "trunk";
+cylY(R_TRUNK, 0, H_APEX + 0.5, 0, 0, "steel", gTrunk, 40);
+for (let y = 12.5; y < H_APEX; y += 12.5) cylY(R_TRUNK + 0.07, y - 0.2, y + 0.2, 0, 0, "steel2", gTrunk, 40);
+bx(R_TRUNK - 0.1, R_TRUNK + 0.25, 0, 2.4, -0.6, 0.6, "box", gTrunk);            // door at the foot
+
+/* --- legs --- */
+CUR = "legs";
+for (const [g, F, T] of [[gLegA, FOOT_A, TOP_A], [gLegB, FOOT_B, TOP_B]]) {
+  rod("steel", g, 0.9, F, T, 24);
+  const dir = T.clone().sub(F).normalize();
+  for (let y = 15; y < H_APEX - 5; y += 15) { const p = legAt(F, T, y); rod("steel2", g, 0.97, p, p.clone().addScaledVector(dir, 0.35), 24); }
+}
+
+/* --- foundations (static) --- */
+CUR = "found";
+cylY(4.2, -2.5, 0.6, 0, 0, "concrete", root, 24);
+for (const F of [FOOT_A, FOOT_B]) bx(F.x - 3.5, F.x + 3.5, -2.5, 0.8, F.z - 3.5, F.z + 3.5, "concrete", root);
+
+/* --- struts and the lower diagonals --- */
+CUR = "struts";
+for (const y of LEVELS) {
+  const r = y === 41 ? 0.46 : 0.213, a = A(y), b = B(y);
+  rod("steel", gStruts, r, trunkToward(a, y), a);
+  rod("steel", gStruts, r, trunkToward(b, y), b);
+  rod("steel", gStruts, r, a, b);
+}
+CUR = "lowDiag";
+rod("steel", gStruts, 0.9, FOOT_A, trunkToward(A(41), 41), 20);
+rod("steel", gStruts, 0.9, FOOT_B, trunkToward(B(41), 41), 20);
+rod("steel", gStruts, 0.9, FOOT_A, B(41), 20);
+
+/* --- rope crosses in every face of every panel above 41 m --- */
+CUR = "ropes";
+{
+  const tiers = [...LEVELS, H_APEX - 3];
+  for (let i = 0; i < tiers.length - 1; i++) {
+    const y0 = tiers[i], y1 = tiers[i + 1];
+    const faces = [[p => trunkToward(A(p), p), A], [p => trunkToward(B(p), p), B], [A, B]];
+    for (const [P, Q] of faces) {
+      rod("rope", gRopes, 0.06, P(y0), Q(y1), 6);
+      rod("rope", gRopes, 0.06, Q(y0), P(y1), 6);
+    }
+  }
+}
+
+/* --- triangular technical room at 41 m --- */
+CUR = "room41";
+{
+  const pts = [V(0, 0, 0), A(41), B(41)];
+  const c = pts.reduce((s, p) => s.add(p), V(0, 0, 0)).multiplyScalar(1 / 3);
+  const tri = k => { const sh = new THREE.Shape(); pts.forEach((p, i) => { const q = c.clone().lerp(p, k); i ? sh.lineTo(q.x, -q.z) : sh.moveTo(q.x, -q.z); }); sh.closePath(); return sh; };
+  const slab = (k, y0, y1, color) => {
+    const g = new THREE.ExtrudeGeometry(tri(k), { depth: y1 - y0, bevelEnabled: false });
+    g.rotateX(-Math.PI / 2); g.translate(0, y0, 0);
+    return M(g, color, gRoom);
+  };
+  slab(0.86, 40.5, 41.4, "concrete");
+  slab(0.82, 41.4, 48.2, "panel");
+  slab(0.823, 43.6, 45.6, "glassD");
+  slab(0.84, 48.2, 48.8, "concrete");
+}
+
+/* --- operator room at 155 m with a balcony --- */
+CUR = "cabin";
+cylY(8.4, H_APEX - 0.6, H_APEX, 0, 0, "concrete", gCabin, 48);
+cylY(6.6, H_APEX, H_APEX + 5.2, 0, 0, "panel", gCabin, 48);
+cylY(6.64, H_APEX + 1.8, H_APEX + 3.8, 0, 0, "glassD", gCabin, 48, { open: true, edges: false });
+cylY(7.0, H_APEX + 5.2, H_APEX + 5.8, 0, 0, "concrete", gCabin, 48);
+{ const rail = M(new THREE.TorusGeometry(8.3, 0.05, 6, 64).rotateX(Math.PI / 2), "steel2", gCabin, { edges: false }); rail.position.y = H_APEX + 1.1; }
+for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; rod("steel2", gCabin, 0.04, V(Math.cos(a) * 8.3, H_APEX, Math.sin(a) * 8.3), V(Math.cos(a) * 8.3, H_APEX + 1.1, Math.sin(a) * 8.3), 4); }
+
+/* --- the mast: eccentric tubes, red/white bands from 197 m up --- */
+MAST.forEach(([y0, y1, r, x], i) => {
+  const g = gMast[i];
+  CUR = i === 3 ? "mastTop" : "mast";
+  if (i === 0) cylY(r, y0, y1, x, 0, "steel", g, 32);
+  else {
+    const n = Math.max(2, Math.round((y1 - y0) / 6.5));
+    for (let k = 0; k < n; k++) cylY(r, y0 + (y1 - y0) * k / n, y0 + (y1 - y0) * (k + 1) / n, x, 0, k % 2 ? "white" : "red", g, 28);
+  }
+  cylY(r + 0.08, y1 - 0.3, y1, x, 0, "steel2", g, 28);                   // cap ring at the step
+});
+
+/* --- antennas --- */
+const mc = i => V(MAST[i][3], 0, 0);
+CUR = "tv";
+for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+  const g = node(gMast[2], [0, 0, 0], [dx * 6, 0, dz * 6], 0.75);
+  const r = MAST[2][2] + 0.4, cx = mc(2).x;
+  for (let y = 225; y < 251; y += 3.6) {
+    const p = V(cx + dx * r, y + 1.4, dz * r);
+    const m = bx(-0.45, 0.45, -1.3, 1.3, -0.12, 0.12, "ant", g);
+    m.position.copy(p); m.rotation.y = Math.atan2(dx, dz);
+  }
+}
+CUR = "fm";
+for (let k = 0; k < 6; k++) {
+  const a = k / 6 * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a);
+  const g = node(gMast[1], [0, 0, 0], [dx * 6, 0, dz * 6], 0.75);
+  const cx = mc(1).x, r0 = MAST[1][2];
+  for (const y of [202, 208, 214]) {
+    rod("steel2", g, 0.05, V(cx + dx * r0, y, dz * r0), V(cx + dx * (r0 + 1.1), y, dz * (r0 + 1.1)), 6);
+    rod("ant", g, 0.06, V(cx + dx * (r0 + 1.1), y - 1.3, dz * (r0 + 1.1)), V(cx + dx * (r0 + 1.1), y + 1.3, dz * (r0 + 1.1)), 6);
+  }
+}
+CUR = "dishes";
+function dish(parent, pos, dir, r) {
+  const R = r * 1.4;
+  const g = new THREE.SphereGeometry(R, 20, 6, 0, Math.PI * 2, 0, 0.75);
+  g.translate(0, -R, 0);
+  const m = M(g, "dish", parent, { threshold: 50 });
+  m.position.copy(pos);
+  m.quaternion.setFromUnitVectors(V(0, -1, 0), dir.clone().normalize());
+  rod("steel2", parent, 0.04, pos, pos.clone().addScaledVector(dir.clone().normalize(), r * 0.9), 5);
+  return m;
+}
+for (let k = 0; k < 6; k++) {
+  const a = 0.3 + k / 6 * Math.PI * 2, d = V(Math.cos(a), 0, Math.sin(a));
+  const g = node(gCabin, [0, 0, 0], [d.x * 5, 0, d.z * 5], 0.7);
+  dish(g, V(d.x * 7.6, H_APEX + 1.6, d.z * 7.6), d, 1.1);
+}
+for (const [a, y] of [[0.4, 113 + 4], [2.3, 113 + 4], [-1.6, 95 + 4]]) {
+  const d = V(Math.cos(a), 0, Math.sin(a));
+  const g = node(gTrunk, [0, 0, 0], [d.x * 6, 0, d.z * 6], 0.7);
+  dish(g, V(d.x * (R_TRUNK + 1.1), y, d.z * (R_TRUNK + 1.1)), d, 0.9);
+}
+CUR = "cell";
+for (let k = 0; k < 3; k++) {
+  const a = 0.5 + k / 3 * Math.PI * 2, d = V(Math.cos(a), 0, Math.sin(a)), t = V(-d.z, 0, d.x);
+  const g = node(gTrunk, [0, 0, 0], [d.x * 5, 0, d.z * 5], 0.7);
+  for (const s of [-0.55, 0, 0.55]) {
+    const m = bx(-0.17, 0.17, -0.75, 0.75, -0.06, 0.06, "ant", g);
+    m.position.set(d.x * (R_TRUNK + 0.5) + t.x * s, 80, d.z * (R_TRUNK + 0.5) + t.z * s);
+    m.rotation.y = Math.atan2(d.x, d.z);
+  }
+}
+CUR = "turnstile";
+{
+  const g = gMast[3], cx = mc(3).x;
+  rod("steel2", g, 0.12, V(cx, H_TOP, 0), V(cx, 277.5, 0), 8);
+  for (const y of [275.2, 276.0, 276.8]) {
+    rod("ant", g, 0.04, V(cx - 0.8, y, 0), V(cx + 0.8, y, 0), 5);
+    rod("ant", g, 0.04, V(cx, y, -0.8), V(cx, y, 0.8), 5);
+  }
+}
+
+/* --- LED floodlights on nine levels + their night glow --- */
+CUR = "lights";
+function fixture(g, p, h) {
+  const m = bx(-0.3, 0.3, -0.2, 0.2, -0.3, 0.3, "box", g); m.position.copy(p);
+  glow(g, p.clone().add(V(0, 0.6, 0)), 9, GLOWS, h);
+}
+for (const y of LIGHT_LEVELS) {
+  const h = y / H_TOP;
+  if (y <= H_APEX) {
+    for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2 + 0.5; fixture(y === H_APEX ? gCabin : gTrunk, V(Math.cos(a) * (y === H_APEX ? 7.8 : R_TRUNK + 0.4), y + (y === H_APEX ? 0.2 : 0.4), Math.sin(a) * (y === H_APEX ? 7.8 : R_TRUNK + 0.4)), h); }
+    if (y < H_APEX) for (const [g, P] of [[gLegA, A], [gLegB, B]]) fixture(g, P(y).add(V(0, y ? 1.2 : 0.4, 0)), h);
+  } else {
+    const i = MAST.findIndex(s => s[0] === y), s = MAST[i];
+    for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2; fixture(gMast[i], V(s[3] + Math.cos(a) * (s[2] + 0.35), y + 0.3, Math.sin(a) * (s[2] + 0.35)), h); }
+  }
+}
+CUR = "obstacle";
+for (const [i, y] of [[0, 197], [1, 223], [2, 252], [3, 277.7]]) {
+  const s = MAST[Math.min(i + 1, 3)], g = gMast[i === 3 ? 3 : i + 1] ?? gMast[3];
+  const pts = i === 3 ? [V(mc(3).x, y, 0)] : [V(s[3] + s[2] + 0.5, y + 0.6, 0), V(s[3] - s[2] - 0.5, y + 0.6, 0)];
+  for (const p of pts) { M(new THREE.SphereGeometry(0.3, 10, 8), "beacon", g, { edges: false }).position.copy(p); glow(g, p, 7, BEACONS); }
+}
+for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2 + 1.2, p = V(Math.cos(a) * 6.8, H_APEX + 6.1, Math.sin(a) * 6.8);
+  M(new THREE.SphereGeometry(0.3, 10, 8), "beacon", gCabin, { edges: false }).position.copy(p); glow(gCabin, p, 7, BEACONS); }
+
+/* --- easter egg: an industrial climber on the mast, ~210 m --- */
+CUR = "climber";
+{
+  const g = gMast[1], s = MAST[1], x = s[3] + s[2] + 0.12, y = 209;
+  const fig = new THREE.Group(); fig.position.set(x, y, 0.3); fig.rotation.y = Math.PI / 2; g.add(fig);   // faces the tube (−x)
+  for (const z of [-0.12, 0.12]) rod("suit", fig, 0.07, V(z, 0, -0.15), V(z, 0.85, 0), 8);              // legs, feet on the tube
+  bx(-0.2, 0.2, 0.8, 1.45, -0.12, 0.14, "suit", fig);                                                   // torso
+  bx(-0.21, 0.21, 0.78, 0.9, -0.13, 0.15, "harness", fig);                                              // harness
+  M(new THREE.SphereGeometry(0.12, 14, 10), "skin", fig, { edges: false }).position.set(0, 1.6, 0.02);
+  M(new THREE.SphereGeometry(0.135, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), "helmet", fig).position.set(0, 1.63, 0.02);
+  for (const z of [-0.24, 0.24]) rod("suit", fig, 0.05, V(z, 1.4, 0.05), V(z * 1.2, 1.75, -0.12), 6);  // arms up to the rope
+  rod("harness", fig, 0.015, V(0.05, 1.9, -0.05), V(0.05, 223 - y, -0.05), 4);                          // working rope to the step
+  rod("red", fig, 0.015, V(-0.08, 1.9, -0.05), V(-0.08, 223 - y, -0.05), 4);                            // safety rope
+}
+
+/* ---------- merge static meshes per node / part / colour ---------- */
+function slim(g, mtx, lines) {
+  const src = g.index ? g.toNonIndexed() : g;
+  const out = new THREE.BufferGeometry();
+  out.setAttribute("position", src.getAttribute("position").clone());
+  if (!lines) out.setAttribute("normal", src.getAttribute("normal").clone());
+  out.applyMatrix4(mtx);
+  return out;
+}
+function mergeStatic() {
+  scene.updateMatrixWorld(true);
+  const NS = new Set([...NODES, root]), inv = new Map(), buckets = new Map(), drop = [];
+  const ownerOf = o => { for (let p = o.parent; p; p = p.parent) if (NS.has(p)) return p; return null; };
+  for (const m of pickables) {
+    const n = ownerOf(m);
+    if (!n) continue;
+    if (!inv.has(n)) inv.set(n, n.matrixWorld.clone().invert());
+    const I = inv.get(n);
+    const key = m.userData.part + "|" + m.material.userData.key;
+    if (!buckets.has(n)) buckets.set(n, new Map());
+    const nb = buckets.get(n);
+    if (!nb.has(key)) nb.set(key, { part: m.userData.part, color: m.material.userData.key, geoms: [], lines: [], shadow: m.castShadow });
+    const b = nb.get(key);
+    b.geoms.push(slim(m.geometry, new THREE.Matrix4().multiplyMatrices(I, m.matrixWorld)));
+    for (const l of m.userData.lines) b.lines.push(slim(l.geometry, new THREE.Matrix4().multiplyMatrices(I, l.matrixWorld), true));
+    drop.push(m);
+  }
+  for (const m of drop) m.parent && m.parent.remove(m);
+  const dropped = new Set(drop);
+  pickables = pickables.filter(m => !dropped.has(m));
+  for (const p of Object.values(PARTS)) p.meshes = p.meshes.filter(m => !dropped.has(m));
+  for (const [n, nb] of buckets) for (const b of nb.values()) {
+    const mesh = new THREE.Mesh(mergeGeometries(b.geoms), material(b.color));
+    mesh.castShadow = b.shadow; mesh.receiveShadow = true;
+    mesh.userData = { part: b.part, lines: [] };
+    if (b.lines.length) {
+      const l = new THREE.LineSegments(mergeGeometries(b.lines), new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.55 }));
+      l.raycast = () => {};
+      mesh.add(l); mesh.userData.lines.push(l);
+    }
+    n.add(mesh);
+    PARTS[b.part].meshes.push(mesh);
+    pickables.push(mesh);
+  }
+}
+mergeStatic();
+
+/* ---------- night: coloured washes from point lights + glowing fixtures, blinking beacons ---------- */
+const WASH = [8, 45, 80, 112, 150, 192, 222, 252].map(y => {
+  const l = new THREE.PointLight(0xffffff, 0, 0, 1);
+  l.position.set(9, y, 9); l.userData.h = y / H_TOP;
+  scene.add(l);
+  return l;
+});
+const WASH_BACK = [30, 110, 200].map(y => { const l = new THREE.PointLight(0xffffff, 0, 0, 1); l.position.set(-30, y, 0); l.userData.h = y / H_TOP; scene.add(l); return l; });
+let night = false, nightK = 0;
+const _c = new THREE.Color();
+function hueAt(h, t) { return (t * 0.035 + h * 0.55) % 1; }
+function updateNight(dt, t) {
+  nightK += Math.sign((night ? 1 : 0) - nightK) * Math.min(Math.abs((night ? 1 : 0) - nightK), dt / 0.8);
+  const k = nightK;
+  scene.background.setHex(drawMode ? 0xf4f1ea : BG_DAY).lerp(_c.setHex(BG_NIGHT), drawMode ? 0 : k);
+  hemi.intensity = 1.15 * (1 - k) + 0.12 * k;
+  hemi.color.setHex(0xfffaf0).lerp(_c.setHex(0x8090c0), k);
+  sun.intensity = 1.7 * (1 - k); fill.intensity = 0.45 * (1 - k);
+  ground.material.opacity = 0.16 * (1 - k);
+  for (const l of [...WASH, ...WASH_BACK]) { l.intensity = 110 * k; l.color.setHSL(hueAt(l.userData.h, t), 0.95, 0.5); }
+  for (const s of GLOWS) { s.material.opacity = 0.95 * k; s.material.color.setHSL(hueAt(s.userData.h, t), 0.9, 0.6); }
+  const on = (t % 1.5) < 0.75;
+  for (const s of BEACONS) s.material.opacity = (on ? 1 : 0.1) * (0.25 + 0.75 * k);
+  for (const m of PARTS.obstacle.meshes) m.material.emissive.setHex(on ? 0x8a1010 : 0x000000);
+}
+
+/* ---------- interaction (as in /lab/ktm-5/) ---------- */
+const tip = document.getElementById("tip");
+const info = document.getElementById("info");
+const partsEl = document.getElementById("parts");
+let selected = null, hovered = null, drawMode = false;
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+const TEXT_KEYS = ["name", "code", "src", "why", "text", "specs"];
+const RU_PARTS = Object.fromEntries(Object.entries(PARTS).map(([k, p]) => [k, Object.fromEntries(TEXT_KEYS.filter(f => p[f] !== undefined).map(f => [f, p[f]]))]));
+const RU_OVERVIEW = { ...OVERVIEW };
+const RU_UI = { qty: "{n} шт.", why: "Зачем", how: "Как устроено", src: "Источник: ", close: "Снять выбор", details: "детали" };
+let UI = RU_UI, GRP = g => g;
+const catCache = {};
+async function applyCatalogue(lang) {
+  let L = null;
+  if (lang !== "ru") {
+    try { L = catCache[lang] || (catCache[lang] = (await import(`./i18n/${lang}.js`)).default); }
+    catch (e) { console.warn("tv-tower: no catalogue for", lang, e); }
+  }
+  for (const [k, base] of Object.entries(RU_PARTS)) {
+    for (const f of TEXT_KEYS) delete PARTS[k][f];
+    Object.assign(PARTS[k], base, L?.parts?.[k] || {});
+  }
+  for (const f of Object.keys(OVERVIEW)) delete OVERVIEW[f];
+  Object.assign(OVERVIEW, RU_OVERVIEW, L?.overview || {});
+  UI = { ...RU_UI, ...(L?.ui || {}) };
+  GRP = g => L?.groups?.[g] || g;
+  buildPartsList();
+  renderInfo();
+}
+addEventListener("tvt-lang", e => applyCatalogue(e.detail));
+
+function renderInfo() {
+  const p = selected ? PARTS[selected] : null;
+  const d = p ? { k: GRP(p.grp), title: p.name, code: [p.code, p.qty ? UI.qty.replace("{n}", p.qty) : ""].filter(Boolean).join(" · "), why: p.why, text: p.text, specs: p.specs, src: p.src } : OVERVIEW;
+  info.innerHTML = `${p ? `<button class="close" id="xSel" aria-label="${esc(UI.close)}">×</button>` : `<button class="toggle" id="xList" style="float:right">${esc(UI.details)}</button>`}
+    <div class="k">${esc(d.k)}</div><h2>${esc(d.title)}</h2>${d.code ? `<div class="code">${esc(d.code)}</div>` : ""}
+    ${d.why ? `<div class="why"><span class="lbl">${esc(UI.why)}</span>${esc(d.why)}</div>` : ""}
+    <p>${d.why ? `<span class="lbl">${esc(UI.how)}</span>` : ""}${esc(d.text)}</p>${d.specs ? `<dl>${d.specs.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>` : ""}
+    ${d.src ? `<div class="src">${esc(UI.src)}${esc(d.src)}</div>` : ""}`;
+  info.scrollTop = 0;
+  document.getElementById("side").classList.toggle("sel", !!p);
+  document.getElementById("xSel")?.addEventListener("click", () => select(null));
+  document.getElementById("xList")?.addEventListener("click", () => document.getElementById("side").classList.toggle("open"));
+  for (const b of partsEl.querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.k === selected);
+}
+function buildPartsList() {
+  partsEl.innerHTML = GROUPS.map(g => `<h3>${esc(GRP(g))}</h3>` + Object.values(PARTS).filter(p => p.grp === g)
+    .map(p => `<button data-k="${p.key}"><b style="font-weight:400">${esc(p.name)}</b><span>${p.qty || ""}</span></button>`).join("")).join("");
+}
+partsEl.addEventListener("click", e => { const b = e.target.closest("button"); if (b) select(b.dataset.k === selected ? null : b.dataset.k); });
+
+function paint() {
+  for (const p of Object.values(PARTS)) {
+    const faded = selected && selected !== p.key;
+    const hot = hovered === p.key && !faded;
+    for (const m of p.meshes) {
+      const u = m.material.userData;
+      m.material.color.copy(drawMode ? PAPER : u.color);
+      m.material.opacity = faded ? 0.1 : 1;
+      m.material.depthWrite = !faded;
+      m.material.emissive.setHex(hot ? 0x5a3a12 : selected === p.key ? 0x2a1a06 : 0x000000);
+      m.castShadow = !faded;
+      for (const l of m.userData.lines) l.material.opacity = faded ? 0.07 : drawMode ? 0.85 : 0.55;
+    }
+  }
+}
+
+let tween = null;
+function jumpTo(target, pos) { tween = null; controls.target.copy(target); camera.position.copy(pos); }
+function flyTo(target, pos) { tween = { t: 0, ft: controls.target.clone(), fp: camera.position.clone(), tt: target, tp: pos }; }
+function select(k, instant = false) {
+  selected = k;
+  renderInfo(); paint();
+  if (k) {
+    const box = new THREE.Box3();
+    for (const m of PARTS[k].meshes) box.expandByObject(m);
+    if (box.isEmpty()) return;
+    const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length();
+    // small things bring their own viewing direction and distance (the climber's ropes would push the camera far away)
+    const dir = PARTS[k].view ? V(...PARTS[k].view).normalize() : camera.position.clone().sub(controls.target).normalize();
+    if (PARTS[k].zoom) c.y = box.min.y + 1.2;
+    (instant ? jumpTo : flyTo)(c, c.clone().addScaledVector(dir, (PARTS[k].zoom || Math.min(Math.max(size * 1.5, 5), 650)) * Math.max(1, 1.3 / camera.aspect)));
+  } else {
+    const dir = camera.position.clone().sub(controls.target).normalize();
+    flyTo(HOME_T.clone(), HOME_T.clone().addScaledVector(dir, homeDist()));
+  }
+}
+
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+function pick(ev) {
+  const r = canvas.getBoundingClientRect();
+  ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hits = ray.intersectObjects(pickables, false);
+  if (!hits.length) return null;
+  if (selected && hits.some(h => h.object.userData.part === selected)) return selected;
+  return hits[0].object.userData.part;
+}
+let down = null;
+canvas.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY }; });
+canvas.addEventListener("pointerup", e => {
+  if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) { const k = pick(e); select(k && k !== selected ? k : null); }
+  down = null;
+});
+let moveEv = null;
+canvas.addEventListener("pointermove", e => { if (e.pointerType === "mouse") moveEv = e; });
+canvas.addEventListener("pointerleave", () => { moveEv = null; hovered = null; tip.hidden = true; paint(); });
+addEventListener("keydown", e => { if (e.key === "Escape") select(null); });
+
+const ex = document.getElementById("ex");
+let explode = 0, explodeT = 0, touched = false;
+ex.addEventListener("input", () => { touched = true; explodeT = explode = +ex.value; });
+document.getElementById("bAsm").onclick = () => { touched = true; explodeT = 0; };
+document.getElementById("bDis").onclick = () => { touched = true; explodeT = 1; };
+const bDraw = document.getElementById("bDraw"), bNight = document.getElementById("bNight");
+bDraw.onclick = () => { drawMode = !drawMode; bDraw.setAttribute("aria-pressed", drawMode); paint(); };
+bNight.onclick = () => { night = !night; bNight.setAttribute("aria-pressed", night); document.body.classList.toggle("night", night); window.gtag?.("event", "tvt_night", { on: night }); };
+document.getElementById("bMast").onclick = () => {
+  if (selected) { selected = null; renderInfo(); paint(); }
+  let t = Math.min(1, explodeT / 0.55); t = t * t * (3 - 2 * t);
+  const c = V(0.5, 218 + 32 * t, 0);
+  flyTo(c, c.clone().add(V(48, 6, 60).multiplyScalar(Math.max(1, 0.9 / camera.aspect) * (1 + 0.7 * t))));
+};
+document.getElementById("bHome").onclick = () => {
+  if (selected) { selected = null; renderInfo(); paint(); }
+  flyTo(HOME_T.clone(), HOME_T.clone().addScaledVector(HOME_DIR, homeDist()));
+};
+document.getElementById("ctlToggle").onclick = () => document.getElementById("ctl").classList.toggle("collapsed");
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize);
+resize();
+controls.target.copy(HOME_T);
+camera.position.copy(HOME_T).addScaledVector(HOME_DIR, homeDist());
+
+await applyCatalogue(window.TVT_LANG || "ru");
+paint();
+applyExplode(0);
+{ const ld = document.getElementById("loading");
+  setTimeout(() => { ld.classList.add("done"); setTimeout(() => ld.remove(), 650); }, Math.max(0, 1600 - performance.now())); }
+const Q = new URLSearchParams(location.search);
+if (Q.has("shot")) {   // bare scene, framed tighter, for the lab thumbnail
+  document.body.classList.add("shot");
+  controls.target.set(-6, 142, 0); camera.position.copy(controls.target).addScaledVector(V(1, 0.1, 0.12).normalize(), 400);
+}
+if (Q.has("night")) { bNight.click(); nightK = 1; }
+if (Q.has("ex")) { touched = true; explodeT = explode = Math.min(1, Math.max(0, +Q.get("ex") || 0)); ex.value = explode; }
+setTimeout(() => { if (!touched) explodeT = 0.6; }, 700);
+const fromHash = instant => { const k = decodeURIComponent(location.hash.slice(1)); if (PARTS[k]) select(k, instant); };
+addEventListener("hashchange", () => fromHash(false));
+scene.updateMatrixWorld(true);
+fromHash(true);   // a deep link opens on the part, no fly-in
+
+const clock = new THREE.Clock();
+let time = 0;
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  time += dt;
+  if (Math.abs(explodeT - explode) > 1e-4) {
+    explode += (explodeT - explode) * Math.min(1, dt * 2.6);
+    if (Math.abs(explodeT - explode) < 1e-3) explode = explodeT;
+    ex.value = explode;
+  }
+  applyExplode(explode);
+  updateNight(dt, time);
+  if (tween) {
+    tween.t = Math.min(1, tween.t + dt / 0.9);
+    const k = 1 - Math.pow(1 - tween.t, 3);
+    controls.target.lerpVectors(tween.ft, tween.tt, k);
+    camera.position.lerpVectors(tween.fp, tween.tp, k);
+    if (tween.t >= 1) tween = null;
+  }
+  if (moveEv) {
+    const k = pick(moveEv);
+    if (k !== hovered) { hovered = k; paint(); }
+    if (k) { tip.hidden = false; tip.innerHTML = esc(PARTS[k].name) + (PARTS[k].why ? `<i>${esc(PARTS[k].why.split(/(?<=[.:])\s/)[0])}</i>` : ""); tip.style.left = moveEv.clientX + "px"; tip.style.top = moveEv.clientY + "px"; }
+    else tip.hidden = true;
+    canvas.style.cursor = k ? "pointer" : "";
+    moveEv = null;
+  }
+  controls.update();
+  const dist = camera.position.distanceTo(controls.target);
+  const nn = THREE.MathUtils.clamp(dist * 0.01, 0.05, 4), ff = dist * 2 + 500;
+  if (Math.abs(nn / camera.near - 1) > 0.05 || Math.abs(ff / camera.far - 1) > 0.05) { camera.near = nn; camera.far = ff; camera.updateProjectionMatrix(); }
+  renderer.render(scene, camera);
+});
+</script>
+<script src="/lab/more.js?v=4" defer></script>
+</body>
+</html>

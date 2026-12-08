@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Путь грузинского вина — от лозы до бокала</title>
+<meta name="description" content="Анимированная карта: где в Грузии растёт виноград, куда его свозят в ртвели, сколько вина делают и в какие страны оно уезжает — по данным Национального агентства вина и Geostat за 2024–2025 годы.">
+<meta property="og:title" content="Путь грузинского вина">
+<meta property="og:description" content="340 тысяч тонн винограда, 730 винзаводов, 71 страна: путь грузинского вина на одной карте.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://dimazvali.com/lab/wine/">
+<meta property="og:url" content="https://dimazvali.com/lab/wine/">
+<meta property="og:image" content="https://dimazvali.com/lab/thumbs/wine.webp">
+<link rel="icon" type="image/x-icon" href="/images/dimazvali/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Georgian:wght@400;700&display=swap" rel="stylesheet">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LDMN4XFB42"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  (function(){try{var m=/[?&]notrack=([01])/.exec(location.search);if(m)document.cookie='ga_optout='+(m[1]==='1'?'1; max-age=315360000':'; max-age=0')+'; path=/; domain=dimazvali.com';if(!/(^|\.)dimazvali\.com$/.test(location.hostname)||/(^|; )ga_optout=1/.test(document.cookie))window['ga-disable-G-LDMN4XFB42']=true;}catch(e){}})();
+  gtag('config', 'G-LDMN4XFB42');
+</script>
+<style>
+:root{--paper:#f4f1ea;--ink:#15120f;--muted:#56514a;--faint:#9a948b;--rule:#d8d3c8;--land:#e7e1d3;--water:#dfe6ea;
+  --saperavi:#7a1f2b;--rkats:#c98a2b;--other:#9b6a8a;--sea:#3f6f8f;--rail:#b07a1e;--truck:#7a1f2b}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.55 "JetBrains Mono",ui-monospace,monospace}
+html[lang=ka] body{font-family:"Noto Sans Georgian","JetBrains Mono",sans-serif}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--ink);cursor:pointer;padding:3px 10px}
+button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+
+/* the map stays put; the story scrolls over it */
+#stage{position:fixed;inset:0;z-index:0;background:var(--water);overflow:hidden}
+#map,#fx{position:absolute;inset:0;width:100%;height:100%;display:block}
+#map .ctry{fill:#ece7dc;stroke:#d3ccbe;stroke-width:.6;stroke-linejoin:round;vector-effect:non-scaling-stroke;transition:fill .6s}
+#map .ctry.dest{fill:#e9d6d2}
+#map .ctry.ge{fill:var(--land)}
+#gNear,#gWorld{transition:opacity .6s}
+#map .occ{fill:var(--land);stroke:#a39a8a;stroke-width:.7;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+#map .reg{fill:var(--land);stroke:#c9c0af;stroke-width:.6;stroke-linejoin:round;vector-effect:non-scaling-stroke;transition:fill .8s}
+#map .landline{fill:none;stroke:var(--ink);stroke-width:1;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#map .river{fill:none;stroke:#8fb0c4;stroke-width:.8;vector-effect:non-scaling-stroke;opacity:.8}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:11px;letter-spacing:.04em;color:var(--ink);
+  text-shadow:0 0 3px var(--paper),0 0 3px var(--paper),0 0 6px var(--paper);opacity:0;transition:opacity .5s}
+.lbl.on{opacity:1}
+.lbl b{font:500 13px/1.1 Oswald,"Arial Narrow",sans-serif;letter-spacing:.03em;display:block;text-align:center}
+.lbl.big b{font-size:18px}
+.lbl small{display:block;text-align:center;color:var(--muted)}
+.lbl.right{transform:translate(8px,-50%)}.lbl.right b,.lbl.right small{text-align:left}
+.lbl.left{transform:translate(calc(-100% - 8px),-50%)}.lbl.left b,.lbl.left small{text-align:right}
+
+/* top bar */
+.top{position:fixed;z-index:5;left:0;right:0;top:0;display:flex;align-items:center;gap:14px;padding:12px 20px;font-size:11px;letter-spacing:.08em;color:var(--muted);pointer-events:none}
+.top>*{pointer-events:auto}
+.top a{text-decoration:none}
+.top .langs{margin-left:auto;display:flex;gap:4px;background:rgba(244,241,234,.85);padding:2px}
+.top .langs button{padding:0 8px;line-height:22px;font-size:11px}
+
+/* legend / unit switch, bottom right */
+#legend{position:fixed;z-index:4;right:16px;bottom:16px;background:rgba(244,241,234,.94);border:1px solid var(--ink);padding:8px 10px;font-size:11px;max-width:260px;opacity:0;transform:translateY(8px);transition:opacity .4s,transform .4s;pointer-events:none}
+#legend.on{opacity:1;transform:none;pointer-events:auto}
+#legend .row{display:flex;align-items:center;gap:6px;margin:2px 0}
+#legend i{display:inline-block;width:10px;height:10px;border-radius:50%}
+#legend i.ln{width:18px;height:3px;border-radius:0}
+#legend .scale{height:6px;margin:4px 0 1px;background:linear-gradient(90deg,#6f665b,#a98a55 35%,#d99207 65%,#c25a00)}
+#legend .scale+.row{justify-content:space-between;color:var(--muted)}
+.lbl small i{font-style:normal}
+#legend .units{display:flex;gap:4px;margin-top:6px}
+#legend .units button{flex:1;padding:2px 6px;font-size:11px}
+
+/* the story */
+#story{position:relative;z-index:2;pointer-events:none}
+.step{min-height:100vh;display:flex;align-items:center;padding:80px 0 80px 32px}
+.card{pointer-events:auto;width:380px;background:rgba(244,241,234,.96);border:1px solid var(--ink);padding:22px 24px;box-shadow:0 10px 30px rgba(21,18,15,.08)}
+.card h1{font:700 42px/1 Oswald,"Arial Narrow",sans-serif;letter-spacing:.01em;text-transform:uppercase;margin:0 0 14px}
+.card h2{font:700 22px/1.1 Oswald,"Arial Narrow",sans-serif;letter-spacing:.02em;text-transform:uppercase;margin:0 0 12px}
+html[lang=ka] .card h1,html[lang=ka] .card h2{font-family:"Noto Sans Georgian",sans-serif;text-transform:none}
+.card p{margin:0 0 10px}
+.card .num{font:700 34px/1 Oswald,"Arial Narrow",sans-serif;display:block;margin:4px 0 2px}
+.card .kicker{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.card .note{font-size:11px;color:var(--muted)}
+.card .hint{font-size:11px;color:var(--faint);margin-top:12px}
+.bar{display:flex;height:22px;border:1px solid var(--ink);margin:10px 0 4px;overflow:hidden}
+.bar span{display:block;height:100%}
+.barlbl{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);gap:8px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:baseline;margin-right:4px}
+
+/* after the story: a paper sheet over the map */
+.after{position:relative;z-index:3;background:var(--paper);border-top:1px solid var(--ink);padding:40px 0 24px}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+.after h2{font:700 24px/1.1 Oswald,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:0 0 6px}
+.after .sub{color:var(--muted);font-size:12px;margin:0 0 16px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px dotted var(--rule);vertical-align:middle}
+th{font-weight:500;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--ink)}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.b{width:34%}
+.hb{height:8px;background:var(--saperavi);min-width:1px}
+.hb.l{background:var(--sea)}
+.est{color:var(--faint)}
+.method{margin:28px 0 0;font-size:12px;line-height:1.7;color:var(--muted)}
+.method h3{font:700 15px/1.2 Oswald,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--ink);margin:18px 0 6px}
+.method ul{margin:0;padding-left:18px}
+.more{margin:36px 0 0;padding-top:16px;border-top:1px solid var(--ink)}
+footer{margin:28px 0 0;border-top:1px solid var(--ink);padding:14px 0 0;font-size:11px;line-height:1.6;color:var(--faint);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+@media (max-width:800px){
+  .step{align-items:flex-end;padding:0 10px 9vh}
+  .card{width:100%;padding:16px 16px}
+  .card h1{font-size:32px}
+  .card .num{font-size:28px}
+  .step.first{align-items:flex-end}
+  #legend{right:8px;bottom:auto;top:44px;max-width:200px;padding:6px 8px}
+  .lbl{font-size:10px}.lbl b{font-size:11px}.lbl.big b{font-size:14px}
+  td.b{display:none}
+}
+@media (prefers-reduced-motion:reduce){.lbl,#legend,#map .reg,#map .ctry{transition:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="map" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="labels"></div>
+</div>
+<div class="top">
+  <a href="/">dimazvali.com</a><span>/</span><a href="/lab/" data-t="lab">лаборатория</a>
+  <span class="langs"><button type="button" data-lang="ru">RU</button><button type="button" data-lang="en">EN</button></span>
+</div>
+<div id="legend"></div>
+<main id="story"></main>
+<section class="after">
+  <div class="wrap">
+    <h2 id="tblTitle"></h2>
+    <p class="sub" id="tblSub"></p>
+    <table id="tbl"></table>
+    <div class="method" id="method"></div>
+    <div class="more" data-lab-more></div>
+    <footer><span id="foot"></span><a href="/lab/">← /lab/</a></footer>
+  </div>
+</section>
+<script src="/lab/more.js" defer></script>
+<script>
+"use strict";
+// ───────────────────────── text ─────────────────────────
+const T = {
+  ru: {
+    lab: "лаборатория",
+    t: "т", mln: "млн", bottles: "бутылок", l: "л",
+    regionsRest: "остальные регионы",
+    legendGrapes: "одна точка — 1 000 т винограда", legendBottles: "одна точка — 1 млн бутылок",
+    legendL: n => `одна комета — ${n} тыс. л (≈1 млн $)`, legendUsd: "одна комета — 1 млн $",
+    priceScale: "цвет — цена литра", cheaper: "дешевле", dearer: "дороже", perL: "л",
+    rkats: "ркацители", saperavi: "саперави", otherVar: "другие сорта",
+    truck: "грузовиком", sea: "морем", rail: "по Среднему коридору", home: "остаётся в Грузии",
+    litres: "литры", dollars: "доллары",
+    winery: "винзавод (OpenStreetMap)",
+    tbilisi: "Тбилиси", poti: "Поти", lars: "Верхний Ларс", redbridge: "Красный мост",
+    others: "ещё 58 стран",
+    steps: d => [
+      `<p class="kicker">лаборатория · данные 2024–2025</p><h1>Путь грузинского вина</h1>
+       <p>Каждую осень в Грузии собирают виноград. Почти весь он вырастает в одном регионе, а вино из него потом уезжает в 71 страну.</p>
+       <p>Ниже — этот путь целиком: лоза, ртвели, завод, граница, бокал.</p><p class="hint">листайте вниз ↓</p>`,
+      `<p class="kicker">1 · лоза</p><h2>Почти всё — Кахетия</h2>
+       <span class="num">${d.kaShare}</span><p>винограда урожая ${d.year} года выросло в Кахетии: ${d.kaT} из ${d.totalT}. Это рекорд за последние 30 лет.</p>
+       <p>Рача дала до ${d.rlT}: здесь растут александроули и муджуретули для хванчкары. Все остальные регионы вместе — ${d.restT}.</p>
+       <p class="note">Это разница: агентство пишет «около ${d.totalT}», министерство — «до ${d.totalTMin}». Отдельных цифр по Имерети, Картли и западу никто не публикует. Абхазия и Южная Осетия не входят: грузинская статистика их не охватывает.</p>`,
+      `<p class="kicker">2 · ртвели</p><h2>Сбор: виноград едет на завод</h2>
+       <p>Виноград сдают ${d.growers} виноградарей. Каждая точка на карте — 1 000 тонн. Кахетия выглядит как река, Рача — как тонкий ручеёк.</p>
+       <div class="bar"><span style="width:${d.rkPct}%;background:var(--rkats)"></span><span style="width:${d.saPct}%;background:var(--saperavi)"></span><span style="flex:1;background:var(--other)"></span></div>
+       <div class="barlbl"><span><i class="dot" style="background:var(--rkats)"></i>ркацители ${d.rkT}</span><span><i class="dot" style="background:var(--saperavi)"></i>саперави ${d.saT}</span></div>
+       <p class="note" style="margin-top:8px">Кахетия, сводка агентства на 23 октября. Белый ркацители собирают больше, чем красного саперави.</p>
+       <p>Излишки покупало государство: саперави по ${d.pSap} ₾ за кг, другие сорта по ${d.pOther} ₾. В Раче компании платили не меньше ${d.pRacha} ₾ за кг, половину доплачивало государство.</p>`,
+      `<p class="kicker">3 · завод</p><h2>730 компаний</h2>
+       <p>В ${d.year} году виноград переработали ${d.companies} компаний: от семейных марани на десять квеври до заводов-гигантов в Кварели, Телави и Цинандали.</p>
+       <p>Точки на карте — винзаводы, которые отмечены в OpenStreetMap (${d.nWineries} шт.). Это лишь малая часть: большинства маленьких марани на карте нет.</p>
+       <span class="num">${d.bottles}</span><p>бутылок вина разлили компании в ${d.prodYear} году. Домашнее вино сюда не входит.</p>`,
+      `<p class="kicker">4 · граница</p><h2>Три четверти уезжает</h2>
+       <div class="bar"><span style="width:${d.expPct}%;background:var(--truck)"></span><span style="flex:1;background:var(--rule)"></span></div>
+       <div class="barlbl"><span>экспорт ${d.expBottles}</span><span>Грузия ${d.homeBottles}</span></div>
+       <p style="margin-top:10px">В 2015 году за границу уходила треть вина, к ${d.prodYear} году — ${d.expPct}%.</p>
+       <p>Внутри страны пьют всё меньше: ${d.dom} в ${d.prodYear} году против ${d.dom16} в 2016-м. Частично это потому, что падает домашнее виноделие, которое в статистику не попадает.</p>
+       <p>Главный выход — Верхний Ларс: через него идут грузовики в Россию. Остальное едет через порт Поти и на восток, через Азербайджан.</p>`,
+      `<p class="kicker">5 · соседи</p><h2>Россия — две трети</h2>
+       <p>В ${d.expYear} году Грузия продала ${d.expL} вина на ${d.expUsd}.</p>
+       <span class="num">${d.ruShare}</span><p>выручки дала Россия. Грузинское вино — крупнейший поставщик на российский рынок, около четверти всего ввоза.</p>
+       <p>Дальше идут Польша, Украина, Казахстан и Китай. Толщина линии — объём в литрах.</p>`,
+      `<p class="kicker">6 · дальше</p><h2>До Токио и Нью-Йорка</h2>
+       <p>Китай, США, Япония и Канада покупают немного, но дорого. Морской путь в Японию через Суэц занимает несколько недель.</p>
+       <p>Маршруты на карте схематичные: реальной логистики по странам никто не публикует. Показаны главные коридоры — Ларс, Поти с Чёрным морем и Средний коридор через Каспий.</p>`,
+      `<p class="kicker">7 · литры или деньги</p><h2>Дорогое вино уезжает на запад</h2>
+       <p>В долларах линии окрашены по цене литра. Россия и Польша берут много, но дёшево, и бледнеют. США, Япония, Франция и Канада загораются золотом: комет к ним в полтора-два раза больше, чем в литрах.</p>
+       <p>Средняя цена литра на экспорт — ${d.avgPrice}. В США — ${d.pUS}, в Японии — ${d.pJP}, в Великобритании — ${d.pUK}, в России — около ${d.pRU}.</p>
+       <p class="hint">кнопка «литры / доллары» — справа внизу; полная таблица — ниже ↓</p>`,
+    ],
+    tblTitle: "Куда уехало вино в 2025 году",
+    tblSub: "≈ — оценка: как она посчитана, видно при наведении на строку и в разделе «Как считали»",
+    th: ["страна", "доллары", "литры", "$ за литр", ""],
+    method: d => `<h3>Как считали</h3>
+      <ul>
+        <li>Урожай и итоговый экспорт ${d.year} года — из годового отчёта Национального агентства вина. По регионам публикуют только Кахетию и Рачу. Остальное — разница, и она зависит от итога: агентство пишет «около 340 тыс. т», министерство — «до 336 тыс.», отсюда вилка 6–10 тыс. т.</li>
+        <li>Производство и доля экспорта — данные Geostat за 2024 год в обзоре TBC Capital. Это последний полный год.</li>
+        <li>По странам: если агентство или Geostat называют сумму или объём, берём их. Для России, Украины, Казахстана и США полной цифры за год нет. Для них берём долю в выручке за 9 месяцев 2025 года и умножаем на итог года. Литры: если агентство даёт объём за 9 месяцев, он пересчитан на год (×89,7/64,4 — во столько раз годовой экспорт больше девятимесячного). Иначе это доллары, делённые на цену литра в этой стране. Такие ячейки помечены ≈.</li>
+        <li>Маршруты на карте схематичные. Линии внутри Грузии соединяют случайные точки региона с ближайшим винзаводом из OpenStreetMap. Это иллюстрация, а не данные о реальных поставках.</li>
+        <li>Внутреннее потребление распределено по городам пропорционально населению — тоже схематично.</li>
+      </ul>
+      <h3>Источники</h3><ul>${d.sources}</ul>
+      <h3>Карта</h3><ul><li>Страны, регионы и побережья — Natural Earth 1:10 млн (общественное достояние). Реки и винзаводы — © участники OpenStreetMap (ODbL).</li></ul>`,
+    foot: d => `данные собраны ${d}`,
+  },
+  en: {
+    lab: "lab",
+    t: "t", mln: "m", bottles: "bottles", l: "l",
+    regionsRest: "other regions",
+    legendGrapes: "one dot = 1,000 t of grapes", legendBottles: "one dot = 1m bottles",
+    legendL: n => `one comet = ${n},000 l (≈$1m)`, legendUsd: "one comet = $1m",
+    priceScale: "colour: price per litre", cheaper: "cheaper", dearer: "dearer", perL: "l",
+    rkats: "Rkatsiteli", saperavi: "Saperavi", otherVar: "other varieties",
+    truck: "by truck", sea: "by sea", rail: "Middle Corridor", home: "stays in Georgia",
+    litres: "litres", dollars: "dollars",
+    winery: "winery (OpenStreetMap)",
+    tbilisi: "Tbilisi", poti: "Poti", lars: "Upper Lars", redbridge: "Red Bridge",
+    others: "58 more countries",
+    steps: d => [
+      `<p class="kicker">lab · 2024–2025 data</p><h1>The road of Georgian wine</h1>
+       <p>Every autumn Georgia picks its grapes. Almost all of them grow in a single region, and the wine made from them travels to 71 countries.</p>
+       <p>This is the whole road: vine, rtveli, winery, border, glass.</p><p class="hint">scroll down ↓</p>`,
+      `<p class="kicker">1 · the vine</p><h2>Almost all of it is Kakheti</h2>
+       <span class="num">${d.kaShare}</span><p>of the ${d.year} harvest grew in Kakheti: ${d.kaT} out of ${d.totalT}, the biggest crop in 30 years.</p>
+       <p>Racha gave up to ${d.rlT}: Aleksandrouli and Mujuretuli for Khvanchkara. All other regions together, ${d.restT}.</p>
+       <p class="note">That is a subtraction: the Agency says “about ${d.totalT}”, the Ministry “up to ${d.totalTMin}”. Nobody publishes separate figures for Imereti, Kartli or the west. Abkhazia and South Ossetia are not included: Georgian statistics don't cover them.</p>`,
+      `<p class="kicker">2 · rtveli</p><h2>The harvest goes to the winery</h2>
+       <p>${d.growers} growers sell their grapes. Each dot is 1,000 tonnes. Kakheti looks like a river, Racha like a trickle.</p>
+       <div class="bar"><span style="width:${d.rkPct}%;background:var(--rkats)"></span><span style="width:${d.saPct}%;background:var(--saperavi)"></span><span style="flex:1;background:var(--other)"></span></div>
+       <div class="barlbl"><span><i class="dot" style="background:var(--rkats)"></i>Rkatsiteli ${d.rkT}</span><span><i class="dot" style="background:var(--saperavi)"></i>Saperavi ${d.saT}</span></div>
+       <p class="note" style="margin-top:8px">Kakheti, Agency update of 23 October. More white Rkatsiteli is picked than red Saperavi.</p>
+       <p>The state bought the surplus: Saperavi at ${d.pSap} ₾ a kilo, other varieties at ${d.pOther} ₾. In Racha wineries paid at least ${d.pRacha} ₾ a kilo, half of it subsidised.</p>`,
+      `<p class="kicker">3 · the winery</p><h2>730 companies</h2>
+       <p>In ${d.year} ${d.companies} companies processed grapes, from family marani with ten qvevri to giant wineries in Kvareli, Telavi and Tsinandali.</p>
+       <p>The dots are the wineries mapped in OpenStreetMap (${d.nWineries}). That is a small fraction: most small marani are not on the map.</p>
+       <span class="num">${d.bottles}</span><p>bottles were filled by companies in ${d.prodYear}. Home-made wine is not counted.</p>`,
+      `<p class="kicker">4 · the border</p><h2>Three quarters leave</h2>
+       <div class="bar"><span style="width:${d.expPct}%;background:var(--truck)"></span><span style="flex:1;background:var(--rule)"></span></div>
+       <div class="barlbl"><span>export ${d.expBottles}</span><span>Georgia ${d.homeBottles}</span></div>
+       <p style="margin-top:10px">In 2015 a third of the wine went abroad; by ${d.prodYear}, ${d.expPct}%.</p>
+       <p>Georgians drink less and less: ${d.dom} in ${d.prodYear} against ${d.dom16} in 2016. Part of the reason is that home winemaking, which the statistics don't capture, is shrinking.</p>
+       <p>The main exit is Upper Lars, where trucks cross into Russia. The rest goes through the port of Poti and east through Azerbaijan.</p>`,
+      `<p class="kicker">5 · neighbours</p><h2>Russia: two thirds</h2>
+       <p>In ${d.expYear} Georgia sold ${d.expL} of wine for ${d.expUsd}.</p>
+       <span class="num">${d.ruShare}</span><p>of the revenue came from Russia. Georgian wine is the largest supplier to the Russian market, about a quarter of all imports.</p>
+       <p>Next come Poland, Ukraine, Kazakhstan and China. Line width is volume in litres.</p>`,
+      `<p class="kicker">6 · further</p><h2>All the way to Tokyo and New York</h2>
+       <p>China, the US, Japan and Canada buy little, but they pay well. The sea route to Japan through Suez takes several weeks.</p>
+       <p>The routes on the map are schematic: nobody publishes the actual logistics by country. They show the main corridors: Lars, Poti and the Black Sea, and the Middle Corridor across the Caspian.</p>`,
+      `<p class="kicker">7 · litres or money</p><h2>The expensive wine goes west</h2>
+       <p>In dollars the lines are coloured by the price of a litre. Russia and Poland buy a lot but cheaply, and fade. The US, Japan, France and Canada light up gold: one and a half to two times as many comets go there as in litres.</p>
+       <p>The average export price is ${d.avgPrice} a litre. In the US ${d.pUS}, in Japan ${d.pJP}, in the UK ${d.pUK}, in Russia about ${d.pRU}.</p>
+       <p class="hint">the "litres / dollars" switch is bottom right; the full table is below ↓</p>`,
+    ],
+    tblTitle: "Where the wine went in 2025",
+    tblSub: "≈ marks an estimate: hover a row, or see “How it was counted”",
+    th: ["country", "dollars", "litres", "$ per litre", ""],
+    method: d => `<h3>How it was counted</h3>
+      <ul>
+        <li>The ${d.year} harvest and export totals come from the National Wine Agency's annual report. Only Kakheti and Racha are published by region. The rest is the difference, and it depends on the total: the Agency says “about 340,000 t”, the Ministry “up to 336,000”, hence the 6,000–10,000 t range.</li>
+        <li>Production and export share: Geostat data for 2024, the latest full year, in TBC Capital's overview.</li>
+        <li>By country: where the Agency or Geostat gives a value or volume, we use it. For Russia, Ukraine, Kazakhstan and the US there is no full-year figure, so their share of 9-month 2025 revenue is multiplied by the year total. Litres: where the Agency gives a 9-month volume, it is scaled to the year (×89.7/64.4, the ratio of full-year to 9-month exports). Otherwise they are dollars divided by that country's price per litre. Such cells are marked ≈.</li>
+        <li>The routes are schematic. Inside Georgia, lines join random points of a region to the nearest OpenStreetMap winery. They illustrate the flow; they are not shipment data.</li>
+        <li>Domestic consumption is spread over cities by population, also schematically.</li>
+      </ul>
+      <h3>Sources</h3><ul>${d.sources}</ul>
+      <h3>Map</h3><ul><li>Countries, regions and coasts: Natural Earth 1:10m (public domain). Rivers and wineries: © OpenStreetMap contributors (ODbL).</li></ul>`,
+    foot: d => `data collected ${d}`,
+  },
+};
+const SRC_EN = {
+  nwa25: "National Wine Agency, annual report 2025", nwaOct: "National Wine Agency, rtveli update of 23 Oct 2025",
+  tbc: "TBC Capital, Georgian Wine Industry Overview, Dec 2025 (Geostat data)", geo8m: "Geostat, Jan–Aug 2025 (via Georgia Today)",
+  cad22: "National Wine Agency, vineyard cadastre (as of 31 Dec 2022)",
+};
+
+// ───────────────────────── state ─────────────────────────
+const $ = id => document.getElementById(id);
+const qLang = new URLSearchParams(location.search).get("lang");
+let LANG = T[qLang] ? qLang : "ru";
+let D = null, STEP = 0, UNIT = "l";
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const nf = () => new Intl.NumberFormat(LANG === "ru" ? "ru-RU" : "en-US");
+const fmt = n => nf().format(Math.round(n)).replace(/ | /g, " ");
+const t = () => T[LANG];
+function fT(n) { return fmt(n) + " " + t().t; }
+function fM(n, unit) { // millions, one decimal under 10
+  const m = n / 1e6, s = m >= 10 ? fmt(m) : new Intl.NumberFormat(LANG === "ru" ? "ru-RU" : "en-US", { maximumFractionDigits: m < 1 ? 2 : 1 }).format(m);
+  return s + " " + t().mln + (unit ? " " + unit : "");
+}
+function fUsd(n) { return LANG === "ru" ? fM(n) + " $" : "$" + fM(n); }
+function fPrice(p) { return LANG === "ru" ? String(p.toFixed(2)).replace(".", ",") + " $" : "$" + p.toFixed(2); }
+const pct = x => Math.round(x * 100) + "%";
+
+// ───────────────────────── projection & view ─────────────────────────
+// equirectangular squeezed by cos 42°; world units: x = lon·cos42, y = −lat
+const CX = Math.cos(42 * Math.PI / 180);
+const P = (lon, lat) => [lon * CX, -lat];
+const VIEWS = {
+  georgia: [40.0, 41.0, 46.75, 43.65],
+  kakheti: [44.3, 41.1, 46.85, 42.65], // no closer: the 1:10m outline turns into straight segments
+  border: [40.2, 40.9, 47.0, 43.35],
+  near: [12, 31, 80, 59],
+  far: [-82, -4, 146, 62],
+};
+let view = viewFromBox(VIEWS.georgia), viewFrom = view, viewTo = view, viewT0 = 0, VIEW_MS = 1400;
+function viewFromBox(b) { const [x0, y1] = P(b[0], b[1]), [x1, y0] = P(b[2], b[3]); return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; }
+let W = 0, H = 0, DPR = 1, S = 1, OX = 0, OY = 0;
+// the part of the screen the map is fitted into: right of the story column on wide screens, above the card on phones
+function freeRect() {
+  if (W > 800) return { x: 430, y: 50, w: W - 450, h: H - 70 };
+  return { x: 8, y: 48, w: W - 16, h: H * 0.5 };
+}
+function computeTransform(v) {
+  const f = freeRect();
+  S = Math.min(f.w / v.w, f.h / v.h);
+  OX = f.x + (f.w - v.w * S) / 2 - v.x * S;
+  OY = f.y + (f.h - v.h * S) / 2 - v.y * S;
+}
+const toScr = (u, v) => [u * S + OX, v * S + OY];
+const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+function setView(name, instant) {
+  viewFrom = { ...view }; viewTo = viewFromBox(VIEWS[name]); viewT0 = performance.now();
+  if (instant || reduced) { viewFrom = viewTo; view = viewTo; }
+}
+function tickView(now) {
+  const k = Math.min(1, (now - viewT0) / VIEW_MS), e = ease(k);
+  // zoom in log space so big jumps (Georgia ↔ world) feel even
+  const lw = Math.exp(Math.log(viewFrom.w) * (1 - e) + Math.log(viewTo.w) * e);
+  const cxF = viewFrom.x + viewFrom.w / 2, cyF = viewFrom.y + viewFrom.h / 2, cxT = viewTo.x + viewTo.w / 2, cyT = viewTo.y + viewTo.h / 2;
+  const sw = (lw - viewFrom.w) / ((viewTo.w - viewFrom.w) || 1), m = isFinite(sw) && viewTo.w !== viewFrom.w ? sw : e;
+  const cx = cxF + (cxT - cxF) * m, cy = cyF + (cyT - cyF) * m;
+  const lh = viewFrom.h + (viewTo.h - viewFrom.h) * m;
+  view = { x: cx - lw / 2, y: cy - lh / 2, w: lw, h: lh };
+  return k < 1;
+}
+
+// ───────────────────────── base map (SVG) ─────────────────────────
+const svgNS = "http://www.w3.org/2000/svg";
+const pathD = (pts, close) => pts.map((p, i) => (i ? "L" : "M") + P(p[0], p[1]).map(v => v.toFixed(3)).join(" ")).join("") + (close ? "Z" : "");
+const DEST = new Set();
+function drawBase() {
+  const geId = 268;
+  DEST.clear(); D.figures.countries.forEach(c => DEST.add(c.iso));
+  const ctry = c => `<path class="ctry${c.id === geId ? " ge" : ""}" data-id="${c.id}" d="${c.rings.map(r => pathD(r, true)).join("")}"/>`;
+  const world = D.world.map(ctry).join(""), caucasus = D.caucasus.map(ctry).join("");
+  const landD = D.land.map(r => pathD(r, true)).join("");
+  const regs = D.regions.map(r => `<path class="reg" data-iso="${r.iso}" d="${r.rings.map(x => pathD(x, true)).join("")}"/>`).join("");
+  // Abkhazia and South Ossetia: never highlighted (Georgian statistics don't cover them, no wine leaves from there through it)
+  const occ = D.occupied.map(o => `<path class="occ" d="${o.rings.map(r => pathD(r, true)).join("")}"/>`).join("");
+  const rivers = D.rivers.map(l => `<path class="river" d="${pathD(l)}"/>`).join("");
+  // regions and the outline are both Natural Earth 1:10m; the clip only hides the sub-pixel wobble of simplifying them apart
+  $("map").innerHTML = `<defs><clipPath id="geClip"><path d="${landD}"/></clipPath></defs>
+    <g id="gWorld">${world}</g><g id="gNear">${caucasus}</g><g id="gRegs" clip-path="url(#geClip)">${regs}${occ}</g>
+    <g clip-path="url(#geClip)">${rivers}</g><path class="landline" d="${landD}"/>`;
+}
+function syncSvg() {
+  // the SVG shows exactly what the canvas transform shows
+  const vx = -OX / S, vy = -OY / S;
+  $("map").setAttribute("viewBox", `${vx} ${vy} ${W / S} ${H / S}`);
+}
+function paintRegions(mode) {
+  const h = D.figures.harvest, byIso = {};
+  h.regions.forEach(r => { (r.isos || [r.iso]).forEach(iso => byIso[iso] = r.iso); });
+  document.querySelectorAll("#map .reg").forEach(p => {
+    const iso = p.dataset.iso, g = byIso[iso];
+    let fill = "var(--land)";
+    if (mode === "harvest") fill = g === "GE-KA" ? "#8e3442" : g === "GE-RL" ? "#c98d93" : g === "rest" ? "#ead6d3" : "var(--land)";
+    if (mode === "soft") fill = g === "GE-KA" ? "#e3cfcb" : "var(--land)";
+    p.style.fill = fill;
+  });
+}
+function paintWorld(on) {
+  document.querySelectorAll("#map .ctry").forEach(p => p.classList.toggle("dest", on && DEST.has(+p.dataset.id)));
+}
+
+// ───────────────────────── labels (HTML over the map) ─────────────────────────
+let LABELS = [];
+function buildLabels() {
+  const d = D.figures, h = d.harvest, L = t();
+  const reg = iso => D.regions.find(r => r.iso === iso);
+  const center = iso => { const pts = reg(iso).rings[0]; let x = 0, y = 0; pts.forEach(p => { x += p[0]; y += p[1]; }); return [x / pts.length, y / pts.length]; };
+  const nm = r => r.name[LANG === "ru" ? 0 : 1];
+  const ka = h.regions.find(r => r.iso === "GE-KA"), rl = h.regions.find(r => r.iso === "GE-RL"), rest = h.regions.find(r => r.iso === "rest");
+  LABELS = [
+    { at: center("GE-KA"), html: `<b>${nm(reg("GE-KA"))}</b><small>${fT(ka.t)}</small>`, cls: "big", steps: [1] },
+    { at: [43.25, 42.7], html: `<b>${nm(reg("GE-RL"))}</b><small>${fT(rl.t)}</small>`, steps: [1] },
+    { at: [42.6, 41.95], html: `<b>${L.regionsRest}</b><small>${fmt(rest.tMin)}–${fT(rest.tMax)}</small>`, steps: [1] },
+    { at: d.tbilisi, html: `<b>${L.tbilisi}</b>`, cls: "right", steps: [0, 1, 2, 4] },
+    { at: [45.81, 41.93], html: `<b>${LANG === "ru" ? "Кварели" : "Kvareli"}</b>`, cls: "right", steps: [3] },
+    { at: [45.47, 41.92], html: `<b>${LANG === "ru" ? "Телави" : "Telavi"}</b>`, cls: "left", steps: [3] },
+    { at: [45.57, 41.89], html: `<b>${LANG === "ru" ? "Цинандали" : "Tsinandali"}</b>`, cls: "right", steps: [3] },
+    { at: [45.65, 41.73], html: `<b>${LANG === "ru" ? "Гурджаани" : "Gurjaani"}</b>`, cls: "right", steps: [3] },
+    { at: d.poti, html: `<b>${L.poti}</b>`, cls: "left", steps: [4] },
+    { at: [44.63, 42.74], html: `<b>${L.lars}</b>`, cls: "right", steps: [4] },
+    { at: [45.03, 41.33], html: `<b>${L.redbridge}</b>`, cls: "right", steps: [4] },
+  ];
+  for (const c of d.countries) {
+    // small European markets crowd each other in the world view: label them only up close
+    const steps = ["ru", "pl", "kz"].includes(c.id) ? [5, 6, 7] : ["ua", "de", "lv", "lt", "il", "fr"].includes(c.id) ? [5] : [6, 7];
+    // from afar Moscow's label would sit on Poland's: move it into Russia
+    LABELS.push({ at: c.city, atFar: c.id === "ru" ? [48, 58.5] : null, country: c, cls: c.id === "ru" ? "big" : c.id === "jp" ? "left" : "", steps });
+  }
+  const box = $("labels"); box.innerHTML = "";
+  for (const l of LABELS) { l.el = document.createElement("div"); l.el.className = "lbl " + (l.cls || ""); box.appendChild(l.el); }
+  renderLabelText();
+}
+function renderLabelText() {
+  for (const l of LABELS) {
+    if (l.country) {
+      const c = l.country, v = UNIT === "l" ? fM(c.litres, t().l) : fUsd(c.usd), est = UNIT === "l" ? c.litresEst : c.usdEst;
+      const pr = c.usd / c.litres, col = rgb(priceRgb(pr / D.figures.exports.avgPrice), [0, 0, 0], .15);
+      const price = UNIT === "l" ? "" : ` · <i style="color:${col}">${fPrice(pr)}/${t().perL}</i>`;
+      l.el.innerHTML = `<b>${c.name[LANG === "ru" ? 0 : 1]}</b><small>${est ? "≈" : ""}${v}${price}</small>`;
+    } else l.el.innerHTML = l.html;
+  }
+}
+function placeLabels() {
+  for (const l of LABELS) {
+    const on = l.steps.includes(STEP);
+    l.el.classList.toggle("on", on);
+    if (!on && !l.el.classList.contains("on")) continue;
+    const at = l.atFar && STEPS[STEP].view === "far" ? l.atFar : l.at, [x, y] = toScr(...P(at[0], at[1]));
+    l.el.style.left = x.toFixed(1) + "px"; l.el.style.top = y.toFixed(1) + "px";
+  }
+}
+
+// ───────────────────────── flows (canvas) ─────────────────────────
+const ctx = $("fx").getContext("2d");
+let streams = [], parts = [];
+const COL = { rk: "#c98a2b", sa: "#7a1f2b", ot: "#9b6a8a", truck: "#7a1f2b", sea: "#3f6f8f", rail: "#b07a1e", home: "#8a8173" };
+// a stream: a path in world units, spawn rate (dots/s), colour picker, speed (world units/s).
+// smooth: run a centripetal Catmull–Rom spline through the waypoints; tail: comet tail length, px
+function mkStream(lonlats, rate, color, opts) {
+  let pts = lonlats.map(p => P(p[0], p[1]));
+  if (opts && opts.smooth) pts = spline(pts);
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return Object.assign({ pts, cum, len: cum[cum.length - 1], rate, color, acc: Math.random(), speed: 0.35, size: 2.2, curve: 0,
+    tail: 0, w: 0, wT: 0, a: 1, drawn: 1, born: 0 }, opts);
+}
+// centripetal Catmull–Rom (no loops or overshoot where waypoints are unevenly spaced), ~14 samples per leg
+function spline(pts, n = 14) {
+  if (pts.length < 3) return pts;
+  const ext = [[2 * pts[0][0] - pts[1][0], 2 * pts[0][1] - pts[1][1]], ...pts,
+    [2 * pts[pts.length - 1][0] - pts[pts.length - 2][0], 2 * pts[pts.length - 1][1] - pts[pts.length - 2][1]]];
+  const out = [];
+  const dt = (a, b) => Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])) || 1e-4;
+  const lerp = (a, b, ta, tb, t) => { const k = (t - ta) / (tb - ta); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
+  for (let i = 1; i < ext.length - 2; i++) {
+    const [p0, p1, p2, p3] = [ext[i - 1], ext[i], ext[i + 1], ext[i + 2]];
+    const t0 = 0, t1 = t0 + dt(p0, p1), t2 = t1 + dt(p1, p2), t3 = t2 + dt(p2, p3);
+    for (let j = 0; j < n; j++) {
+      const t = t1 + (t2 - t1) * j / n;
+      const A1 = lerp(p0, p1, t0, t1, t), A2 = lerp(p1, p2, t1, t2, t), A3 = lerp(p2, p3, t2, t3, t);
+      out.push(lerp(lerp(A1, A2, t0, t2, t), lerp(A2, A3, t1, t3, t), t1, t2, t));
+    }
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+function pointAt(s, d) {
+  let lo = 1, hi = s.cum.length - 1;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (s.cum[m] < d) lo = m + 1; else hi = m; }
+  const i = lo, a = s.pts[i - 1], b = s.pts[i], seg = (s.cum[i] - s.cum[i - 1]) || 1, k = (d - s.cum[i - 1]) / seg;
+  return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+}
+// point-in-ring, random point inside a region (never inside Abkhazia or South Ossetia)
+function inRing(pt, ring) {
+  let c = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+const occupiedAt = p => D.occupied.some(o => o.rings.some(r => inRing(p, r)));
+function randomIn(iso, rnd) {
+  const r = D.regions.find(x => x.iso === iso), ring = r.rings.reduce((a, b) => b.length > a.length ? b : a);
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  ring.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+  for (let k = 0; k < 800; k++) { const p = [x0 + rnd() * (x1 - x0), y0 + rnd() * (y1 - y0)]; if (inRing(p, ring) && !occupiedAt(p)) return p; }
+  return null;
+}
+function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+const near = (p, list) => list.reduce((best, w) => { const d = (w[0] - p[0]) ** 2 + (w[1] - p[1]) ** 2; return d < best.d ? { d, w } : best; }, { d: 1e9, w: list[0] }).w;
+
+// grapes: regions → nearest winery. One dot = 1,000 t over a 6 s "season".
+const SEASON = 6;
+function harvestStreams() {
+  const h = D.figures.harvest, rnd = rng(7), out = [];
+  const kv = h.kakhetiVarieties, kaT = h.regions[0].t;
+  const pick = { "GE-KA": () => { const r = Math.random() * kaT; return r < kv.rkatsiteli ? COL.rk : r < kv.rkatsiteli + kv.saperavi ? COL.sa : COL.ot; },
+    "GE-RL": () => COL.sa, rest: () => Math.random() < .5 ? COL.rk : COL.ot };
+  for (const r of h.regions) {
+    const isos = r.isos || [r.iso], n = r.iso === "GE-KA" ? 46 : r.iso === "GE-RL" ? 3 : 14;
+    const perSec = r.t / 1000 / SEASON;
+    for (let k = 0; k < n; k++) {
+      const a = randomIn(isos[k % isos.length], rnd);
+      if (!a) continue;
+      const w = near(a, D.wineries);
+      out.push(mkStream([a, [w[0], w[1]]], perSec / n, pick[r.iso], { speed: 0.13 + rnd() * 0.06, size: 2.2, curve: (rnd() - .5) * 0.25, ghost: true }));
+    }
+  }
+  return out;
+}
+// bottles: Kakheti wineries → exits and Georgian cities. One dot = 1m bottles over 6 s.
+function bottleStreams() {
+  const f = D.figures, p = f.production, src = [45.6, 41.9];
+  const exp = p.exportBottles / 1e6 / SEASON, home = (p.companyBottles - p.exportBottles) / 1e6 / SEASON;
+  const L = { truck: 0, sea: 0, rail: 0 };
+  f.countries.forEach(c => L[f.routes[c.route].mode] += c.litres); L.sea += f.other.litres;
+  const tot = L.truck + L.sea + L.rail;
+  const cities = [[44.79, 41.72, 1200], [41.64, 41.65, 170], [42.7, 42.27, 130], [45.0, 41.55, 130], [41.87, 42.51, 60], [44.11, 41.98, 50], [42.08, 42.15, 40]];
+  const popT = cities.reduce((s, c) => s + c[2], 0), out = [];
+  const o = { smooth: true, ghost: true, tail: 14, size: 2.4 };
+  out.push(mkStream([src, [45.1, 42.0], [44.72, 42.1], [44.63, 42.74]], exp * L.truck / tot, () => COL.truck, { ...o, speed: .3 }));
+  out.push(mkStream([src, [45.0, 41.85], f.tbilisi, [43.5, 41.95], [42.7, 42.25], f.poti], exp * L.sea / tot, () => COL.sea, { ...o, speed: .4 }));
+  out.push(mkStream([src, [45.4, 41.55], [45.03, 41.33]], exp * L.rail / tot, () => COL.rail, { ...o, speed: .25 }));
+  for (const c of cities) out.push(mkStream([src, c], home * c[2] / popT, () => COL.home, { ghost: true, speed: .3, curve: .12 }));
+  return out;
+}
+// exports: smooth routes → capitals. The streams live for the whole visit to the world chapters, so switching
+// near ↔ far or litres ↔ dollars retunes them (width, rate) instead of starting over.
+// One comet = $1m, or in litres the volume $1m buys at the average export price (~335,000 l): the total
+// number of comets stays the same in both units, and switching shows who pays more than average.
+// In dollars the routes also take a colour from the price of a litre: grey (cheap) → gold (dear).
+const NEAR_ONES = ["ru", "pl", "ua", "kz", "de", "lv", "lt", "il", "fr"];
+let EXP = null;
+const expVal = c => UNIT === "l" ? c.litres : c.usd;
+const litresPerComet = () => 1e6 / D.figures.exports.avgPrice;
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const PRICE_STOPS = [[0.85, hex("#6f665b")], [1.15, hex("#a98a55")], [1.6, hex("#d99207")], [2.2, hex("#c25a00")]];
+function priceRgb(ratio) {
+  const S = PRICE_STOPS;
+  if (ratio <= S[0][0]) return S[0][1];
+  for (let i = 1; i < S.length; i++) if (ratio <= S[i][0]) {
+    const k = (ratio - S[i - 1][0]) / (S[i][0] - S[i - 1][0]);
+    return S[i - 1][1].map((v, j) => v + (S[i][1][j] - v) * k);
+  }
+  return S[S.length - 1][1];
+}
+const rgb = (a, b, k) => `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * k)).join(",")})`;
+function exportStreams(far) {
+  const f = D.figures, now = performance.now();
+  if (!EXP) EXP = f.countries.map(c => {
+    const r = f.routes[c.route];
+    const s = mkStream([...r.pts, c.city], 0, null, { smooth: true, c, mode: r.mode, size: 2.6, tail: 34, a: 0, drawn: 0, shown: false, mix: 0 });
+    s.modeRgb = hex(COL[r.mode]); s.priceRgb = priceRgb(c.usd / c.litres / f.exports.avgPrice);
+    s.dear = Math.min(1, Math.max(0, c.usd / c.litres / f.exports.avgPrice - 1));
+    s.lineColor = COL[r.mode]; s.color = () => s.lineColor;
+    return s;
+  });
+  const maxV = Math.max(...f.countries.map(expVal));
+  [...EXP].sort((a, b) => expVal(b.c) - expVal(a.c)).forEach((s, i) => {
+    const show = far || NEAR_ONES.includes(s.c.id), v = expVal(s.c);
+    // square root: small markets stay visible and their growth in dollars shows
+    s.wT = show ? 1.2 + 15 * Math.sqrt(v / maxV) : 0;
+    s.mixT = UNIT === "usd" ? 1 : 0;
+    s.rate = show ? v / (UNIT === "l" ? litresPerComet() : 1e6) / 8 : 0;
+    // world units per second: the far view is ~3× further out, so the comets keep a similar speed on screen
+    s.speed = far ? 7 : 3;
+    // draw the line in, biggest market first
+    if (show && !s.shown) { s.born = now + (far && NEAR_ONES.includes(s.c.id) ? 0 : i * 140); s.drawn = 0; }
+    s.shown = show;
+  });
+  return EXP;
+}
+let FLOW = "";
+function setFlows(kind) {
+  const world = kind === "near" || kind === "far";
+  if (!world) { parts = []; if (EXP) EXP.forEach(s => { s.shown = false; s.w = 0; s.a = 0; s.drawn = 0; }); }
+  else if (FLOW !== "near" && FLOW !== "far") parts = [];
+  streams = kind === "harvest" ? harvestStreams() : kind === "bottles" ? bottleStreams() : world ? exportStreams(kind === "far") : [];
+  FLOW = kind;
+}
+const easeOut = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+function drawFx(now, dt) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  // winery dots
+  if (STEP >= 2 && STEP <= 4) {
+    ctx.fillStyle = "#15120f";
+    const r = STEP === 3 ? 2.6 : 1.7;
+    for (const w of D.wineries) { const [x, y] = toScr(...P(w[0], w[1])); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+  }
+  // faint guides under the dots
+  ctx.lineWidth = 1; ctx.globalAlpha = .13; ctx.strokeStyle = "#5a4038";
+  for (const s of streams) {
+    if (!s.ghost) continue;
+    ctx.beginPath();
+    for (let k = 0; k <= 24; k++) { const [x, y] = curvePt(s, k / 24); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // export routes: drawn in from Tbilisi, width eases to the current unit, a pulse at the capital
+  for (const s of streams) {
+    if (!s.lineColor) continue;
+    const k = Math.min(1, dt * 5);
+    s.w += (s.wT - s.w) * k; s.a += ((s.wT > 0 ? 1 : 0) - s.a) * k;
+    s.mix += (s.mixT - s.mix) * (DEBUG ? 1 : Math.min(1, dt * 3));
+    s.lineColor = rgb(s.modeRgb, s.priceRgb, s.mix);
+    s.drawn = reduced || DEBUG ? 1 : easeOut((now - s.born) / 1800);
+    if (s.a < .02 || s.drawn <= 0) continue;
+    const upto = s.drawn * s.len;
+    const path = () => {
+      ctx.beginPath();
+      let i = 0;
+      for (; i < s.pts.length && s.cum[i] <= upto; i++) { const [x, y] = toScr(s.pts[i][0], s.pts[i][1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      if (i < s.pts.length) { const [x, y] = toScr(...pointAt(s, upto)); ctx.lineTo(x, y); }
+    };
+    ctx.strokeStyle = s.lineColor;
+    // in dollars the dear markets glow: a stronger underlay
+    path(); ctx.globalAlpha = (.2 + .22 * s.mix * s.dear) * s.a; ctx.lineWidth = s.w; ctx.stroke();
+    path(); ctx.globalAlpha = .55 * s.a; ctx.lineWidth = 1; ctx.stroke();
+    if (s.drawn > .999) {
+      const [x, y] = toScr(...s.pts[s.pts.length - 1]), ph = Math.max(0, now - s.born) / 2400 % 1;
+      ctx.globalAlpha = s.a; ctx.fillStyle = s.lineColor;
+      ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill();
+      if (!reduced) { ctx.globalAlpha = s.a * (1 - ph) * .7; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, 3 + ph * 14, 0, 7); ctx.stroke(); }
+    }
+  }
+  ctx.globalAlpha = 1;
+  if (reduced) { // a still picture: a few dots strung along each stream
+    for (const s of streams) { const n = Math.min(12, Math.ceil(s.rate * 4)); for (let k = 0; k < n; k++) dotAt(s, (k + .5) / n, s.color()); }
+    return;
+  }
+  // spawn (export comets set off once their line has arrived)
+  for (const s of streams) {
+    if (s.drawn < .999) continue;
+    s.acc += s.rate * dt;
+    while (s.acc >= 1) { s.acc -= 1; parts.push({ s, k: Math.random() * dt * s.speed / s.len, c: s.color(), j: s.tail ? 0 : Math.random() - .5 }); }
+  }
+  // move & draw: each dot keeps its own progress, so speed changes never make it jump
+  const keep = [];
+  for (const p of parts) {
+    p.k += dt * p.s.speed / p.s.len;
+    if (p.k >= 1) continue;
+    keep.push(p);
+    if (p.s.tail) comet(p.s, p.k, p.s.lineColor || p.c); else dotAt(p.s, p.k, p.c, p.j);
+  }
+  parts = keep;
+}
+// a point k∈[0,1] along the stream, in screen px; straight segments bow a little so parallel streams don't overlap
+function curvePt(s, k) {
+  let [u, v] = pointAt(s, k * s.len);
+  if (s.curve) {
+    const a = s.pts[0], b = s.pts[s.pts.length - 1], bow = Math.sin(k * Math.PI) * s.curve * s.len;
+    const nx = -(b[1] - a[1]) / s.len, ny = (b[0] - a[0]) / s.len; u += nx * bow; v += ny * bow;
+  }
+  return toScr(u, v);
+}
+function dotAt(s, k, c, j) {
+  let [x, y] = curvePt(s, k);
+  if (j) { x += j * 2.5; y -= j * 2.5; }
+  const fade = Math.min(1, k * 8, (1 - k) * 8);
+  ctx.globalAlpha = .9 * fade; ctx.fillStyle = c;
+  ctx.beginPath(); ctx.arc(x, y, s.size, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+}
+// a comet: a bright head and a tail that thins and fades behind it
+function comet(s, k, c) {
+  const dk = s.tail / S / s.len / 9, fade = Math.min(1, k * 10, (1 - k) * 10) * (s.a === undefined ? 1 : s.a);
+  ctx.fillStyle = c;
+  for (let m = 9; m >= 0; m--) {
+    const kk = k - m * dk;
+    if (kk < 0) continue;
+    const [x, y] = curvePt(s, kk), q = 1 - m / 10;
+    ctx.globalAlpha = fade * q * q * .9;
+    ctx.beginPath(); ctx.arc(x, y, s.size * (.35 + .65 * q), 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ───────────────────────── legend ─────────────────────────
+function legend() {
+  const L = t(), el = $("legend");
+  let h = "";
+  if (FLOW === "harvest") h = `<div class="row"><i style="background:${COL.rk}"></i>${L.rkats}</div><div class="row"><i style="background:${COL.sa}"></i>${L.saperavi}</div><div class="row"><i style="background:${COL.ot}"></i>${L.otherVar}</div><div class="row"><i style="background:#15120f;width:5px;height:5px"></i>${L.winery}</div><div class="row" style="color:var(--muted)">${L.legendGrapes}</div>`;
+  else if (FLOW === "bottles") h = `<div class="row"><i style="background:${COL.truck}"></i>${L.truck} → ${L.lars}</div><div class="row"><i style="background:${COL.sea}"></i>${L.sea} → ${L.poti}</div><div class="row"><i style="background:${COL.rail}"></i>${L.rail}</div><div class="row"><i style="background:${COL.home}"></i>${L.home}</div><div class="row" style="color:var(--muted)">${L.legendBottles}</div>`;
+  else if (FLOW === "near" || FLOW === "far") h = (UNIT === "l"
+      ? `<div class="row"><i class="ln" style="background:${COL.truck}"></i>${L.truck}</div><div class="row"><i class="ln" style="background:${COL.sea}"></i>${L.sea}</div><div class="row"><i class="ln" style="background:${COL.rail}"></i>${L.rail}</div><div class="row" style="color:var(--muted)">${L.legendL(Math.round(litresPerComet() / 1000))}</div>`
+      : `<div class="row">${L.priceScale}</div><div class="scale"></div><div class="row"><span>${L.cheaper}</span><span>${fPrice(D.figures.exports.avgPrice)}/${L.perL}</span><span>${L.dearer}</span></div><div class="row" style="color:var(--muted)">${L.legendUsd}</div>`) + `
+    <div class="units"><button type="button" data-u="l" aria-pressed="${UNIT === "l"}">${L.litres}</button><button type="button" data-u="usd" aria-pressed="${UNIT === "usd"}">${L.dollars}</button></div>`;
+  el.innerHTML = h; el.classList.toggle("on", !!h);
+  el.querySelectorAll("[data-u]").forEach(b => b.onclick = () => setUnit(b.dataset.u, true));
+}
+function setUnit(u, byHand) {
+  if (u === UNIT) return;
+  UNIT = u; renderLabelText();
+  if (FLOW === "near" || FLOW === "far") streams = exportStreams(FLOW === "far");
+  legend();
+  if (byHand && window.gtag) gtag("event", "wine_unit", { unit: u });
+}
+
+// ───────────────────────── steps ─────────────────────────
+const STEPS = [
+  { view: "georgia", regions: "plain", flow: "" },
+  { view: "georgia", regions: "harvest", flow: "" },
+  { view: "georgia", regions: "soft", flow: "harvest" },
+  { view: "kakheti", regions: "soft", flow: "harvest" },
+  { view: "border", regions: "plain", flow: "bottles" },
+  { view: "near", regions: "plain", flow: "near", world: true, unit: "l" },
+  { view: "far", regions: "plain", flow: "far", world: true, unit: "l" },
+  { view: "far", regions: "plain", flow: "far", world: true, unit: "usd" },
+];
+function go(i) {
+  if (i === STEP && FLOW !== undefined && go.done) return;
+  go.done = true; STEP = i;
+  const s = STEPS[i];
+  setView(s.view);
+  paintRegions(s.regions); paintWorld(!!s.world);
+  // one map at a time: the detailed Caucasus up close, the simplified world from afar (same source)
+  $("gNear").style.opacity = s.world ? 0 : 1;
+  $("gWorld").style.opacity = s.world ? 1 : 0;
+  if (s.unit && s.unit !== UNIT) { UNIT = s.unit; renderLabelText(); }
+  setFlows(s.flow); legend();
+  if (window.gtag) gtag("event", "wine_step", { step: i });
+}
+function stepData() {
+  const f = D.figures, h = f.harvest, p = f.production, e = f.exports;
+  const ka = h.regions.find(r => r.iso === "GE-KA"), rl = h.regions.find(r => r.iso === "GE-RL"), rest = h.regions.find(r => r.iso === "rest");
+  const ru = f.countries.find(c => c.id === "ru");
+  const kvT = h.kakhetiVarieties.rkatsiteli + h.kakhetiVarieties.saperavi;
+  return {
+    year: h.year, totalT: fT(h.totalT), totalTMin: fT(h.totalTMin), kaT: fT(ka.t), rlT: fT(rl.t), restT: fmt(rest.tMin) + "–" + fT(rest.tMax), kaShare: pct(ka.t / h.totalT),
+    growers: fmt(h.growers), companies: fmt(h.companies), nWineries: D.wineries.length,
+    rkT: fT(h.kakhetiVarieties.rkatsiteli), saT: fT(h.kakhetiVarieties.saperavi),
+    rkPct: (h.kakhetiVarieties.rkatsiteli / ka.t * 100).toFixed(1), saPct: (h.kakhetiVarieties.saperavi / ka.t * 100).toFixed(1),
+    pSap: String(h.prices.saperaviKakheti.toFixed(2)).replace(".", LANG === "ru" ? "," : "."), pOther: String(h.prices.otherVarieties.toFixed(2)).replace(".", LANG === "ru" ? "," : "."), pRacha: h.prices.rachaMin,
+    prodYear: p.year, bottles: fM(p.companyBottles), expPct: Math.round(p.exportShare * 100),
+    expBottles: fM(p.exportBottles, t().bottles), homeBottles: fM(p.companyBottles - p.exportBottles, t().bottles),
+    dom: fM(p.domesticLitres, t().l), dom16: fM(p.domesticLitres2016, t().l),
+    expYear: e.year, expL: fM(e.litres, t().l), expUsd: fUsd(e.usd), ruShare: "≈" + pct(ru.usd / e.usd),
+    avgPrice: fPrice(e.avgPrice), pUS: fPrice(6.2), pJP: fPrice(5.82), pUK: fPrice(5.1), pRU: fPrice(2.75),
+  };
+}
+let io;
+function renderStory() {
+  const html = t().steps(stepData()).map((c, i) => `<section class="step${i ? "" : " first"}" data-i="${i}"><div class="card">${c}</div></section>`).join("");
+  $("story").innerHTML = html;
+  if (io) io.disconnect();
+  io = new IntersectionObserver(es => {
+    for (const e of es) if (e.isIntersecting) go(+e.target.dataset.i);
+  }, { rootMargin: "-45% 0px -45% 0px" });
+  document.querySelectorAll(".step").forEach(s => io.observe(s));
+}
+
+// ───────────────────────── table & method ─────────────────────────
+function renderTable() {
+  const f = D.figures, L = t(), rows = [...f.countries].sort((a, b) => b.usd - a.usd);
+  const maxU = rows[0].usd;
+  const tr = c => {
+    const price = c.usd / c.litres, est = c.usdEst || c.litresEst;
+    return `<tr title="${c.how ? c.how.replace(/"/g, "&quot;") : ""}"><td>${c.name[LANG === "ru" ? 0 : 1]}</td>
+      <td class="n${c.usdEst ? " est" : ""}">${c.usdEst ? "≈" : ""}${fUsd(c.usd)}</td>
+      <td class="n${c.litresEst ? " est" : ""}">${c.litresEst ? "≈" : ""}${fM(c.litres, L.l)}</td>
+      <td class="n${est ? " est" : ""}">${fPrice(price)}</td>
+      <td class="b"><div class="hb" style="width:${(c.usd / maxU * 100).toFixed(1)}%"></div></td></tr>`;
+  };
+  const o = f.other;
+  $("tbl").innerHTML = `<thead><tr>${L.th.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(tr).join("")}
+    <tr class="est"><td>${L.others}</td><td class="n">≈${fUsd(o.usd)}</td><td class="n">≈${fM(o.litres, L.l)}</td><td class="n">${fPrice(o.usd / o.litres)}</td><td class="b"></td></tr>
+    <tr><td><b>${LANG === "ru" ? "всего" : "total"}</b></td><td class="n"><b>${fUsd(f.exports.usd)}</b></td><td class="n"><b>${fM(f.exports.litres, L.l)}</b></td><td class="n">${fPrice(f.exports.avgPrice)}</td><td class="b"></td></tr></tbody>`;
+  $("tblTitle").textContent = L.tblTitle; $("tblSub").textContent = L.tblSub;
+  const sources = Object.entries(f.sources).map(([k, s]) => `<li><a href="${s.url}" target="_blank" rel="noopener">${LANG === "ru" ? s.title : SRC_EN[k]}</a></li>`).join("");
+  $("method").innerHTML = L.method({ year: f.harvest.year, sources });
+  $("foot").textContent = L.foot(D.generated);
+}
+
+// ───────────────────────── language ─────────────────────────
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-t]").forEach(el => el.textContent = t()[el.dataset.t]);
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === LANG));
+  const y = scrollY, step = STEP;
+  buildLabels(); renderStory(); renderTable(); legend();
+  // keep the reader where they were
+  const sec = document.querySelector(`.step[data-i="${step}"]`);
+  if (sec && y > 10) sec.scrollIntoView({ block: "center" });
+}
+document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => {
+  LANG = b.dataset.lang;
+  const u = new URL(location.href); u.searchParams.set("lang", LANG); history.replaceState(null, "", u);
+  applyLang();
+});
+
+// ───────────────────────── loop ─────────────────────────
+function resize() {
+  DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  const c = $("fx"); c.width = W * DPR; c.height = H * DPR;
+}
+let last = performance.now();
+const DEBUG = new URLSearchParams(location.search).has("shot");
+// headless screenshots don't run CSS transitions to the end
+if (DEBUG) document.head.insertAdjacentHTML("beforeend", "<style>*{transition:none!important}</style>");
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  tickView(now); computeTransform(view); syncSvg(); placeLabels(); drawFx(now, dt);
+  if (DEBUG) document.body.dataset.dbg = JSON.stringify({ STEP, W, H, S: +S.toFixed(2), OX: +OX.toFixed(0), OY: +OY.toFixed(0), view, viewTo, parts: parts.length });
+  requestAnimationFrame(frame);
+}
+addEventListener("resize", resize);
+
+fetch("data.json").then(r => r.json()).then(d => {
+  D = d; resize(); drawBase();
+  setView("georgia", true);
+  applyLang(); go(0);
+  // ?step=N opens on that chapter (shared links)
+  const q = new URLSearchParams(location.search), qs = +q.get("step");
+  if (qs > 0 && qs < STEPS.length) {
+    const sec = document.querySelector(`.step[data-i="${qs}"]`);
+    // &shot=1 (screenshots): shift the story instead of scrolling — headless --screenshot mis-renders scrolled pages
+    if (q.get("shot")) { io.disconnect(); $("story").style.transform = `translateY(${-sec.offsetTop}px)`; }
+    else sec.scrollIntoView({ block: "center" });
+    go(qs); setView(STEPS[qs].view, true);
+  }
+  requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>

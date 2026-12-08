@@ -7,6 +7,9 @@
 // The list below is the lab index (public/lab/index.html) in short — add a new project to both.
 (function () {
   var PROJECTS = [
+    // hidden for now (see lab/index.html): { href: '/lab/wine/', thumb: 'wine', ru: ['Путь грузинского вина', 'анимированная карта'], en: ['The road of Georgian wine', 'animated map'], ka: ['ქართული ღვინის გზა', 'ანიმაციური რუკა'] },
+    { href: '/lab/mountains/', thumb: 'mountains', ru: ['Горы Грузии', 'галерея и игра'], en: ['Mountains of Georgia', 'gallery & game'], ka: ['საქართველოს მთები', 'გალერეა და თამაში'] },
+    { href: '/lab/tv-tower/', thumb: 'tv-tower', ru: ['Телебашня в разобранном виде', '3D-модель'], en: ['The TV tower taken apart', '3D model'], ka: ['ტელეანძა დაშლილი სახით', '3D მოდელი'] },
     { href: '/lab/toponyms/', thumb: 'toponyms', ru: ['Что в имени', 'карта и игра'], en: ["What's in a name", 'map & game'], ka: ['რა არის სახელში', 'რუკა და თამაში'] },
     { href: '/lab/ktm-5/', thumb: 'ktm-5', ru: ['КТМ-5 в разобранном виде', '3D-модель'], en: ['KTM-5 taken apart', '3D model'], ka: ['KTM-5 დაშლილი სახით', '3D მოდელი'] },
     { href: '/lab/tiflis-1913/', thumb: 'tiflis-1913', ru: ['Тифлис 1913D', '3D-модель'], en: ['Tiflis 1913D', '3D model'], ka: ['ტფილისი 1913D', '3D მოდელი'] },
