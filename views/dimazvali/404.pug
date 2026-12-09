@@ -1,0 +1,33 @@
+doctype html
+html(lang='ru')
+  head
+    meta(charset='utf-8')
+    meta(name='viewport' content='width=device-width, initial-scale=1')
+    meta(name='robots' content='noindex')
+    title 404 · dimazvali.com
+    link(rel='icon' type='image/x-icon' href='/images/dimazvali/favicon.ico')
+    link(rel='preconnect' href='https://fonts.googleapis.com')
+    link(rel='preconnect' href='https://fonts.gstatic.com' crossorigin)
+    link(href='https://fonts.googleapis.com/css2?family=Oswald:wght@700&family=JetBrains+Mono:wght@400;700&display=swap' rel='stylesheet')
+    style.
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; background: #f4f1ea; color: #15120f; font-family: 'JetBrains Mono', monospace; }
+      body { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; text-align: center; padding: 24px; }
+      ::selection { background: #15120f; color: #f4f1ea; }
+      a { color: inherit; text-decoration: none; }
+      .code { font-family: Oswald, sans-serif; font-weight: 700; font-size: clamp(120px, 30vw, 380px); line-height: 1; letter-spacing: -.03em; user-select: none; }
+      .lead { margin-top: 16px; font-size: clamp(12px, 2vw, 18px); letter-spacing: .2em; color: #56514a; text-transform: lowercase; }
+      .cv { display: inline-block; margin-top: 12px; font-size: clamp(14px, 2.4vw, 22px); font-weight: 700; letter-spacing: .05em; border-bottom: 2px solid #15120f; padding-bottom: 2px; }
+      .cv:hover { background: #15120f; color: #f4f1ea; }
+      nav { margin-top: 56px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 28px; font-size: 11px; letter-spacing: .1em; text-transform: lowercase; }
+      nav a { color: #9a948b; border-bottom: 1px solid #c8c3b8; padding-bottom: 2px; }
+      nav a:hover { color: #15120f; border-color: #15120f; }
+  body
+    .code 404
+    .lead вы не там ищете, ищите тут:
+    a.cv(href='/cv') dimazvali.com/cv
+    nav
+      a(href='/') ← главная
+      a(href='https://photo.dimazvali.com') фото
+      a(href='https://it.dimazvali.com') it / pm
+      a(href='/lab/') лаборатория

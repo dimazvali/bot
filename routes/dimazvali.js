@@ -1882,10 +1882,26 @@ Object.keys(LAB_CITIES).forEach(function (id) {
 
 router.use(express.static(path.join(__dirname, '../public')))
 
+// Only the main domain gets the HTML 404 and the /cv shortcut: this router is also mounted on the
+// bot.* host, where later app-level routes (bot webhooks, /proxy, ...) must still be reachable
+function isMainHost(req) {
+    return /^(www\.)?dimazvali\./.test(req.hostname || '');
+}
+function notFound(req, res) {
+    res.status(404).render(`${host}/404`);
+}
+
+// The CV lives on the IT subdomain; dimazvali.com/cv is the short address the 404 page advertises
+router.get(`/cv`, (req, res, next) => {
+    if (!isMainHost(req)) return next();
+    var q = req.originalUrl.indexOf('?');
+    res.redirect(302, 'https://it.dimazvali.com/cv' + (q >= 0 ? req.originalUrl.slice(q) : ''));
+})
+
 router.get(`/:page`, (req, res) => {
     let ref = pages.doc(req.params.page);
     ref.get().then(p => {
-        if (!p.exists) return res.sendStatus(404)
+        if (!p.exists) return isMainHost(req) ? notFound(req, res) : res.sendStatus(404)
         views.add({
             page: req.params.page,
             createdAt: new Date(),
@@ -1895,6 +1911,14 @@ router.get(`/:page`, (req, res) => {
         })
         res.render(`${host}/page`, p.data())
     })
+})
+
+// Anything else on the main domain (deeper paths the handlers above don't know). App-level routers
+// mounted after this one (app.js: /proxy, /test, /homeless) keep working on this host too
+router.use((req, res, next) => {
+    if (!isMainHost(req) || (req.method !== 'GET' && req.method !== 'HEAD')) return next();
+    if (/^\/(proxy|test|homeless)(\/|$)/.test(req.path)) return next();
+    notFound(req, res);
 })
 
 sendMessage2({
