@@ -6,6 +6,7 @@ var users = require('../lib/home-users');
 var data = require('../lib/home-data');
 var access = require('../lib/home-access');
 var i18n = require('../lib/home-i18n');
+var alerts = require('../lib/home-alerts');
 
 var router = express.Router();
 var ORIGIN = process.env.HOME_BASE_URL || 'https://home.dimazvali.com';
@@ -50,6 +51,7 @@ router.get('/new', users.requireUser, function(req, res) {
 router.post('/new', users.requireUser, async function(req, res, next) {
   try {
     var cal = await data.createCalendar(res.locals.user.id, req.body);
+    alerts.newCalendar(cal, res.locals.user);
     res.redirect('/c/' + cal.id + '#guests');
   } catch (e) {
     if (!e.input) return next(e);

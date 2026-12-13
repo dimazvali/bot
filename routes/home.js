@@ -9,6 +9,7 @@ var users = require('../lib/home-users');
 var bot = require('../lib/home-bot');
 var mailer = require('../lib/home-mailer');
 var reminders = require('../lib/home-reminders');
+var alerts = require('../lib/home-alerts');
 
 // Same project and credentials as routes/memories.js; collections are prefixed with `home`.
 var homeApp = getApps().find(function(a) { return a.name === 'home'; }) || initializeApp({
@@ -25,10 +26,11 @@ data.init(db);
 users.init(db);
 mailer.init();
 
-// A local copy shares the database with production: it must neither send reminders nor take the webhook.
+// A local copy shares the database with production: it must neither send anything nor take the webhook.
 var live = process.env.develop !== 'true';
 // Without a bot of its own home works inside @dimazvalibot, see takeShared() in routes/dimazvali.js.
 bot.init({ token: process.env.HOME_BOT_TOKEN || process.env.dimazvaliToken, shared: !process.env.HOME_BOT_TOKEN, webhook: live });
+alerts.init({ on: live });
 if (live) reminders.start();
 
 var router = express.Router();

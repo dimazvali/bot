@@ -13,8 +13,9 @@ var makeFakeDb = require('./helpers/fake-firestore');
 var ROOT = path.join(__dirname, '..');
 function files(dir, re) { return fs.readdirSync(path.join(ROOT, dir)).filter(function(f) { return re.test(f); }).map(function(f) { return path.join(ROOT, dir, f); }); }
 var VIEWS = files('views/home', /\.pug$/);
-var CODE = files('public/javascripts/home', /^(?!i18n)\w+\.js$/).concat(files('lib', /^home-(?!i18n|mailer)\w+\.js$/), files('routes', /^home(-(?!admin)\w+)?\.js$/));
+var CODE = files('public/javascripts/home', /^(?!i18n)\w+\.js$/).concat(files('lib', /^home-(?!i18n|mailer|alerts)\w+\.js$/), files('routes', /^home(-(?!admin)\w+)?\.js$/));
 
+// home-alerts.js and home-admin.js are read by one person, in Russian.
 // Everything Russian in quotes is a key of the dictionary, whether translated on the spot or later
 test('every Russian text of the site has an English translation', function() {
   var missing = [];

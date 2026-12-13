@@ -7,6 +7,7 @@ var data = require('../lib/home-data');
 var bot = require('../lib/home-bot');
 var mailer = require('../lib/home-mailer');
 var i18n = require('../lib/home-i18n');
+var alerts = require('../lib/home-alerts');
 
 var router = express.Router();
 var ORIGIN = process.env.HOME_BASE_URL || 'https://home.dimazvali.com';
@@ -95,7 +96,9 @@ async function finish(res, opts, identity) {
     var r = await users.link(opts.uid, identity, data.isUserIdle);
     return r.ok ? '/me' : '/me?error=' + r.reason;
   }
-  users.setSession(res, await users.login(identity));
+  var user = await users.login(identity);
+  if (user.isNew) alerts.newUser(user, identity.kind);
+  users.setSession(res, user);
   return users.safeNext(opts.next);
 }
 
