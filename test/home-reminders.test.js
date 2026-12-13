@@ -122,3 +122,33 @@ test('bot sign-in: Start only asks, the button confirms', async function(t) {
   await bot.handleUpdate(press('login:' + r.id, 5, 'Гость'));
   assert.equal((await users.claimTelegram(r.id)).identity.name, 'Гость');
 });
+
+test('inside a shared bot: only updates with the secret are trusted, the webhook address is kept', async function(t) {
+  var x = await setup(t);
+  var calls = [];
+  await bot.init({ token: 'T', name: 'big_bot', shared: true, webhook: true, api: async function(method, p) {
+    calls.push(Object.assign({ method: method }, p));
+    return method === 'getWebhookInfo' ? { url: 'https://big.example/hook' } : {};
+  } });
+  t.after(function() { return bot.init({ token: null }); });
+  var set = calls.find(function(c) { return c.method === 'setWebhook'; });
+  assert.deepEqual([set.url, set.secret_token], ['https://big.example/hook', bot.webhookSecret()]);
+
+  var settle = function() { return new Promise(function(r) { setTimeout(r, 30); }); };
+  var r = await users.issueTelegram({});
+  // a forged press must neither sign anybody in nor reach the other bot's handlers
+  assert.equal(bot.takeShared(press('login:' + r.id, 1, 'Анна'), undefined), true);
+  assert.equal(bot.takeShared(press('login:' + r.id, 1, 'Анна'), 'guess'), true);
+  await settle();
+  assert.equal((await users.claimTelegram(r.id)).status, 'pending');
+  assert.equal(bot.takeShared(press('login:' + r.id, 1, 'Анна'), bot.webhookSecret()), true);
+  await settle();
+  assert.equal((await users.claimTelegram(r.id)).identity.name, 'Анна');
+
+  // everything else stays with the other bot, but a message means the bot is not blocked any more
+  await users.setTgBlocked(x.anna.id, true);
+  assert.equal(bot.takeShared(press('tour_1', 1, 'Анна'), bot.webhookSecret()), false);
+  assert.equal(bot.takeShared({ message: { chat: { id: 1, type: 'private' }, from: { id: 1 }, text: '/start' } }, bot.webhookSecret()), false);
+  await settle();
+  assert.equal((await users.getUserById(x.anna.id)).tgBlocked, false);
+});

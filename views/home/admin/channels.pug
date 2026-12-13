@@ -1,0 +1,23 @@
+extends ../layout
+include _admin
+block body
+  main.sheet.wide
+    +tabs
+    h1 Связь
+    .panel.channels
+      h2 Почта
+      if mail.ok
+        p= 'Работает, письма уходят с ' + mailbox + '.'
+      else
+        p.error= mail.reason
+      h2 Telegram
+      if tg.on
+        p= 'Работает через @' + tg.name + (tg.shared ? ', общий с другими сервисами.' : '.')
+      else
+        p.error Бот не подключён: нет токена или Telegram не ответил при запуске.
+      h2 Google
+      if google
+        p Ключ задан. Адрес сайта должен быть в списке Authorized JavaScript origins.
+      else
+        p.error На сервере не задан GOOGLE_CLIENT_ID.
+    p.hint Почта проверяется при каждом открытии этой страницы, письмо при этом не отправляется.

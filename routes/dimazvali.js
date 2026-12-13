@@ -37,6 +37,7 @@ const {
 var cron = require('node-cron');
 
 const qs = require('qs');
+const homeBot = require('../lib/home-bot');
 const {
     createHash,
     createHmac
@@ -470,6 +471,9 @@ function handleLocation(userId, loc) {
 router.post(`/hook`, (req, res) => {
 
     res.sendStatus(200)
+
+    // home.dimazvali.com lives in this bot too: sign-in and the "Выполнено" buttons go there
+    if (homeBot.takeShared(req.body, req.get('x-telegram-bot-api-secret-token'))) return;
 
     let user = {}
 

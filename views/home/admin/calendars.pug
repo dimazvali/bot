@@ -1,0 +1,29 @@
+extends ../layout
+include _admin
+block body
+  main.sheet.wide
+    +tabs
+    h1= 'Календари: ' + rows.length
+    if rows.length
+      .table-box
+        table
+          thead: tr
+            th Календарь
+            th Автор
+            th Период
+            th.num-col Гости
+            th.num-col Дела
+            th Создан
+          tbody
+            each r in rows
+              tr
+                td: a(href='/admin/c/' + r.cal.id)= r.cal.name
+                td= label(r.owner)
+                td
+                  = day(r.cal.startDate) + ' – ' + day(r.cal.endDate)
+                  small= phase(r.cal)
+                td.num-col= r.guests
+                td.num-col= r.tasks
+                td= moment(r.cal.createdAt)
+    else
+      p.panel Календарей пока нет. Здесь появится каждый новый.

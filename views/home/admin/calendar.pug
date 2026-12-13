@@ -1,0 +1,49 @@
+extends ../layout
+include _admin
+block body
+  - var REPEAT = { once: 'один раз', daily: 'каждый день', weekly: 'раз в неделю' }
+  main.sheet.wide
+    +tabs
+    h1= cal.name
+    p.when= day(cal.startDate) + ' – ' + day(cal.endDate) + ', ' + phase(cal)
+    p.hint= 'Автор: ' + label(owner) + (owner && owner.email ? ', ' + owner.email : '') + '. Часовой пояс: ' + cal.tz + '. Создан ' + moment(cal.createdAt) + '.'
+    h2= 'Дела: ' + tasks.length
+    if tasks.length
+      .table-box
+        table
+          thead: tr
+            th Дело
+            th Когда
+            th Исполнитель
+            th.num-col Сделано
+            th.num-col Просрочено
+          tbody
+            each r in tasks
+              tr
+                td= r.task.title
+                td
+                  = REPEAT[r.task.repeat] + ', до ' + r.task.time
+                  small= 'с ' + day(r.task.startDate)
+                td= r.who
+                td.num-col= r.done + ' из ' + r.total
+                td.num-col(class=r.late ? 'bad' : '')= r.late
+    else
+      p.panel Автор ещё не добавил дел.
+    h2= 'Гости: ' + guests.length
+    if guests.length
+      .table-box
+        table
+          thead: tr
+            th Имя
+            th Почта
+            th Telegram
+            th Присоединился
+          tbody
+            each g in guests
+              tr
+                td= label(g.user)
+                td= g.user && g.user.email || '–'
+                td= g.user && g.user.tgUserId ? (g.user.tgUsername ? '@' + g.user.tgUsername : 'подключён') : '–'
+                td= moment(g.joinedAt)
+    else
+      p.panel По ссылке пока никто не пришёл.

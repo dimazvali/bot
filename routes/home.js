@@ -1,6 +1,6 @@
 'use strict';
 // home.dimazvali.com: chores to keep in mind while the owner is away. This file only wires things up;
-// pages are in home-account.js (sign-in, profile) and home-pages.js (calendars, JSON API).
+// pages are in home-account.js (sign-in, profile), home-pages.js (calendars, JSON API) and home-admin.js.
 var express = require('express');
 var { initializeApp, getApps, cert } = require('firebase-admin/app');
 var { getFirestore } = require('firebase-admin/firestore');
@@ -27,10 +27,12 @@ mailer.init();
 
 // A local copy shares the database with production: it must neither send reminders nor take the webhook.
 var live = process.env.develop !== 'true';
-bot.init({ token: process.env.HOME_BOT_TOKEN, webhook: live });
+// Without a bot of its own home works inside @dimazvalibot, see takeShared() in routes/dimazvali.js.
+bot.init({ token: process.env.HOME_BOT_TOKEN || process.env.dimazvaliToken, shared: !process.env.HOME_BOT_TOKEN, webhook: live });
 if (live) reminders.start();
 
 var router = express.Router();
 router.use(require('./home-account'));
+router.use('/admin', require('./home-admin'));
 router.use(require('./home-pages'));
 module.exports = router;

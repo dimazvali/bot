@@ -1,0 +1,9 @@
+mixin tabs
+  header.bar
+    span.brand Домашние дела: админка
+    form(method='post' action='/admin/logout')
+      button.text(type='submit') Выйти
+  nav.switch.tabs(aria-label='Разделы')
+    a(href='/admin' aria-current=nav === 'calendars' ? 'page' : false) Календари
+    a(href='/admin/users' aria-current=nav === 'users' ? 'page' : false) Пользователи
+    a(href='/admin/channels' aria-current=nav === 'channels' ? 'page' : false) Связь

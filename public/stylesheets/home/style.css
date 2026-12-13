@@ -223,6 +223,26 @@ h1 + .g-rows { margin-top: 24px; }
 .needs li { padding: 12px 0; border-top: 1px solid var(--grout); }
 .needs { margin-bottom: 20px; }
 
+/* admin panel */
+.sheet.wide { max-width: 1120px; }
+.wide h1 { margin-bottom: 14px; }
+.wide h1 + .when { margin-top: -8px; }
+.wide > h2 { margin: 28px 0 10px; }
+.tabs { width: fit-content; margin-bottom: 26px; }
+.tabs a { padding: 8px 16px; border-radius: 8px; font-weight: 500; font-size: 15px; text-decoration: none; }
+.tabs [aria-current] { background: var(--tile); }
+.table-box { overflow-x: auto; background: var(--tile); box-shadow: var(--edge); border-radius: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 11px 16px; overflow-wrap: normal; }
+th { font-weight: 500; font-size: 14px; color: var(--soft); white-space: nowrap; }
+tbody tr { border-top: 1px solid var(--grout); }
+td:first-child { font-weight: 500; min-width: 150px; }
+td small { display: block; font-weight: 400; font-size: 13px; color: var(--soft); }
+.num-col { text-align: right; }
+.bad, td small.bad { color: var(--tomato); }
+.channels h2:first-child { margin-top: 0; }
+.channels h2 + p { margin-top: 6px; }
+
 /* dialogs */
 dialog { margin: auto; width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; border: 0; border-radius: 14px; padding: 24px; background: var(--glass); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); box-shadow: var(--edge), 0 12px 60px rgba(45, 75, 150, .22); color: var(--ink); }
 dialog::backdrop { background: rgba(205, 220, 246, .45); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }

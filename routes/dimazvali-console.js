@@ -14,6 +14,7 @@ var { createTg, maskToken } = require('../lib/bot-console/tg');
 var { Chats, ChatError, sendToUser } = require('../lib/bot-console/chats');
 var { Broadcasts, BroadcastError, SEGMENTS } = require('../lib/bot-console/broadcasts');
 var commands = require('../lib/bot-console/commands');
+var homeBot = require('../lib/home-bot');
 
 var PAGE_SIZE = 50;
 var HOOK_URL = 'https://bot.dimazvali.com/hook';
@@ -324,7 +325,10 @@ module.exports = function createConsole(deps) {
     var url = String(req.body.url || HOOK_URL).trim();
     if (!/^https:\/\/\S+$/.test(url)) return go(res, '/bot', 'error', 'Адрес вебхука — https://…');
     try {
-      await tg.call('setWebhook', { url: url });
+      var hook = { url: url };
+      // home.dimazvali.com shares this bot and only trusts updates that carry the secret
+      if (homeBot.status().shared) hook.secret_token = homeBot.webhookSecret();
+      await tg.call('setWebhook', hook);
       log({ silent: true, admin: res.locals.admin.id, text: res.locals.admin.name + ' ставит вебхук ' + url });
       go(res, '/bot', 'ok', 'Вебхук: ' + url);
     } catch (err) {

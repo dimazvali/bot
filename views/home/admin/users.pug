@@ -1,0 +1,41 @@
+extends ../layout
+include _admin
+mixin cals(list)
+  each c, i in list
+    = i ? ', ' : ''
+    a(href='/admin/c/' + c.id)= c.name
+  if !list.length
+    | –
+block body
+  - var WAY = { google: 'Google', email: 'почта', telegram: 'Telegram' }
+  main.sheet.wide
+    +tabs
+    h1= 'Пользователи: ' + rows.length
+    if rows.length
+      .table-box
+        table
+          thead: tr
+            th Имя
+            th Контакты
+            th Вход
+            th Свои календари
+            th Помогает
+            th Последний вход
+          tbody
+            each r in rows
+              tr
+                td
+                  = r.user.name || 'Без имени'
+                  small= 'с ' + moment(r.user.createdAt)
+                td
+                  = r.user.email || (r.user.tgUsername ? '@' + r.user.tgUsername : '–')
+                  if r.user.email && r.user.tgUsername
+                    small= '@' + r.user.tgUsername
+                  if r.user.tgBlocked
+                    small.bad заблокировал бота
+                td= r.methods.map(function(k) { return WAY[k]; }).join(', ')
+                td: +cals(r.owns)
+                td: +cals(r.helps)
+                td= moment(r.user.lastLoginAt)
+    else
+      p.panel Пока никто не вошёл.
