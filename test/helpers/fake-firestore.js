@@ -12,6 +12,7 @@ var crypto = require('crypto');
 // (detected by a numeric `operand` + an *Increment* constructor name).
 module.exports = function makeFakeDb() {
   var store = {}; // { collectionName: { docId: data } }
+  var txQueue = Promise.resolve();
 
   function coll(name) {
     if (!store[name]) store[name] = {};
@@ -45,12 +46,16 @@ module.exports = function makeFakeDb() {
     };
   }
 
-  function queryApi(name, field, value, lim) {
+  function queryApi(name, field, value, lim, op) {
     return {
-      limit: function(n) { return queryApi(name, field, value, n); },
+      limit: function(n) { return queryApi(name, field, value, n, op); },
       get: async function() {
         var c = coll(name);
-        var ids = Object.keys(c).filter(function(k) { return c[k][field] === value; });
+        var ids = Object.keys(c).filter(function(k) {
+          var v = c[k][field];
+          // like Firestore, a range filter only matches values of the same type
+          return op === '<=' ? (typeof v === typeof value && v !== null && v <= value) : v === value;
+        });
         if (typeof lim === 'number') ids = ids.slice(0, lim);
         var docs = ids.map(function(k) {
           return { id: k, exists: true, data: function() { return Object.assign({}, c[k]); }, ref: docApi(name, k) };
@@ -61,17 +66,43 @@ module.exports = function makeFakeDb() {
   }
 
   return {
+    // writes are queued and applied on commit; enough for set/update/delete
+    batch: function() {
+      var ops = [];
+      return {
+        set: function(ref, data) { ops.push(function() { return ref.set(data); }); },
+        update: function(ref, patch) { ops.push(function() { return ref.update(patch); }); },
+        delete: function(ref) { ops.push(function() { return ref.delete(); }); },
+        commit: async function() { for (var i = 0; i < ops.length; i++) await ops[i](); },
+      };
+    },
+    // transactions run strictly one after another, which is what isolation looks like from outside
+    runTransaction: function(fn) {
+      var run = txQueue.then(async function() {
+        var writes = [];
+        var result = await fn({
+          get: function(ref) { return ref.get(); },
+          set: function(ref, data) { writes.push(function() { return ref.set(data); }); },
+          update: function(ref, patch) { writes.push(function() { return ref.update(patch); }); },
+          delete: function(ref) { writes.push(function() { return ref.delete(); }); },
+        });
+        for (var i = 0; i < writes.length; i++) await writes[i]();
+        return result;
+      });
+      txQueue = run.catch(function() {});
+      return run;
+    },
     collection: function(name) {
       return {
         doc: function(id) { return docApi(name, id); },
         add: async function(data) {
           var id = crypto.randomBytes(10).toString('hex');
           coll(name)[id] = Object.assign({}, data);
-          return { id: id };
+          return docApi(name, id);
         },
         where: function(field, op, value) {
-          if (op !== '==') throw new Error('fake firestore only supports ==');
-          return queryApi(name, field, value);
+          if (op !== '==' && op !== '<=') throw new Error('fake firestore only supports == and <=');
+          return queryApi(name, field, value, undefined, op);
         },
         get: async function() {
           var c = coll(name);

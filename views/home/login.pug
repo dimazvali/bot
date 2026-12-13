@@ -1,0 +1,21 @@
+extends layout
+include _google
+block body
+  main.sheet.narrow
+    header.bar: a(href='/') Домашние дела
+    .panel
+      h1 Вход
+      p.lead Если вы здесь впервые, аккаунт появится сам.
+      if error
+        p.error(role='alert')= error
+      .ways
+        +googleButton(false)
+        if telegram
+          form(method='post' action='/auth/telegram')
+            input(type='hidden' name='next' value=next)
+            button.btn.wide(type='submit') Войти через Telegram
+        form.stack(method='post' action='/auth/email')
+          input(type='hidden' name='next' value=next)
+          label(for='email')= googleClientId || telegram ? 'Или по почте, без пароля' : 'По почте, без пароля'
+          input#email(type='email' name='email' required autocomplete='email' inputmode='email' placeholder='anna@example.com')
+          button.btn.quiet.wide(type='submit') Прислать код

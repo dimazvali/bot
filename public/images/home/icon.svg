@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2b5fe3"/><stop offset=".6" stop-color="#7fb2ff"/><stop offset="1" stop-color="#ffd9a3"/></linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h512v512H0z"/>
+  <!-- a house laid out of four tiles; everything stays inside the maskable safe zone -->
+  <g stroke-linejoin="round" stroke-width="20">
+    <path fill="#fff" stroke="#fff" d="M238 130v108H130z"/>
+    <path fill="#fff" stroke="#fff" d="M274 130v108h108z"/>
+    <path fill="#fff" stroke="#fff" d="M130 274h108v98H130z"/>
+    <path fill="#ffc555" stroke="#ffc555" d="M274 274h108v98H274z"/>
+  </g>
+</svg>

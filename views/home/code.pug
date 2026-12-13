@@ -1,0 +1,13 @@
+extends layout
+block body
+  main.sheet.narrow
+    .panel
+      h1 Код из письма
+      p.lead Мы отправили шесть цифр на вашу почту. Можно ввести их здесь или нажать кнопку в письме.
+      if error
+        p.error(role='alert')= error
+      form.stack(method='post' action='/auth/code')
+        label(for='code') Код
+        input#code.digits(name='code' inputmode='numeric' autocomplete='one-time-code' maxlength='7' required autofocus)
+        button.btn.wide(type='submit') Войти
+      p.aside: a(href=back) Вернуться и выбрать другой способ

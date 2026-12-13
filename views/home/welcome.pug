@@ -1,0 +1,13 @@
+extends layout
+block body
+  main.sheet.narrow
+    .panel
+      h1 Как вас зовут?
+      p.lead Имя увидят участники ваших календарей, например рядом с отметкой о сделанном деле.
+      if error
+        p.error(role='alert')= error
+      form.stack(method='post' action='/me/name')
+        input(type='hidden' name='next' value=next)
+        label(for='name') Имя
+        input#name(name='name' maxlength='60' required autocomplete='given-name' autofocus)
+        button.btn.wide(type='submit') Продолжить

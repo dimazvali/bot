@@ -1,0 +1,124 @@
+'use strict';
+var test = require('node:test');
+var assert = require('node:assert/strict');
+var data = require('../lib/home-data');
+var users = require('../lib/home-users');
+var bot = require('../lib/home-bot');
+var mailer = require('../lib/home-mailer');
+var reminders = require('../lib/home-reminders');
+var s = require('../lib/home-schedule');
+var makeFakeDb = require('./helpers/fake-firestore');
+
+var TZ = 'Asia/Tbilisi';
+var MIN = 60000;
+var NOW = s.localToUtc('2026-12-20', '07:00', TZ);
+var DUE = s.localToUtc('2026-12-20', '08:00', TZ);
+
+// Telegram and mail are replaced at the edge: everything in between is the real code.
+async function setup(t, opts) {
+  opts = opts || {};
+  var db = makeFakeDb();
+  data.init(db);
+  users.init(db);
+  var tg = [];
+  var mail = [];
+  await bot.init({ token: 'T', name: 'home_bot', api: async function(method, p) {
+    if (opts.tgError && method === 'sendMessage') throw opts.tgError;
+    tg.push(Object.assign({ method: method }, p));
+    return {};
+  } });
+  mailer.sendReminder = async function(to, msg) { mail.push({ to: to, msg: msg }); return true; };
+  var owner = await users.login({ kind: 'email', email: 'owner@example.com' }, NOW);
+  var anna = await users.login({ kind: 'telegram', id: '1', name: 'Анна' }, NOW);
+  var boris = await users.login({ kind: 'telegram', id: '2', name: 'Борис' }, NOW);
+  var cal = await data.createCalendar(owner.id, { name: 'Отпуск', startDate: '2026-12-20', endDate: '2026-12-26', tz: TZ }, NOW);
+  if (!opts.noGuests) { await data.join(cal.id, anna.id, NOW); await data.join(cal.id, boris.id, NOW + 1); }
+  await data.createTask(cal, { title: 'Кот <3', note: 'Корм слева', startDate: '2026-12-20', time: '08:00', repeat: 'once', assigneeId: opts.noGuests || opts.unassigned ? null : anna.id }, NOW);
+  return { db: db, tg: tg, mail: mail, owner: owner, anna: anna, boris: boris, cal: cal, occ: (await data.listOccurrences(cal.id))[0] };
+}
+
+test('the assignee hears at the deadline, +15, +60 and 21:00, the owner next morning', async function(t) {
+  var x = await setup(t);
+  for (var now = NOW; now <= DUE + 30 * 60 * MIN; now += MIN) await reminders.tick(now);
+  assert.deepEqual(x.tg.map(function(m) { return m.chat_id; }), ['1', '1', '1', '1']);
+  assert.match(x.tg[0].text, /^<b>Пора: Кот &lt;3<\/b>/);
+  assert.match(x.tg[3].text, /конца дня/);
+  assert.equal(x.mail.length, 1);
+  assert.equal(x.mail[0].to, 'owner@example.com');
+  assert.match(x.mail[0].msg.text, /Кот <3, 20 декабря 08:00 \(Анна\)/);
+});
+
+test('simultaneous ticks do not send twice, and downtime sends only the latest step', async function(t) {
+  var x = await setup(t);
+  await Promise.all([reminders.tick(DUE + 90 * MIN), reminders.tick(DUE + 90 * MIN)]);
+  assert.equal(x.tg.length, 1);
+  assert.match(x.tg[0].text, /Прошёл час/);
+});
+
+test('a done chore stays silent', async function(t) {
+  var x = await setup(t);
+  await data.setDone(x.occ.id, true, x.anna, TZ, NOW);
+  await reminders.tick(DUE + 48 * 60 * MIN);
+  assert.equal(x.tg.length + x.mail.length, 0);
+});
+
+test('unassigned: every guest; nobody joined: the owner', async function(t) {
+  var x = await setup(t, { unassigned: true });
+  await reminders.tick(DUE);
+  assert.deepEqual(x.tg.map(function(m) { return m.chat_id; }).sort(), ['1', '2']);
+  var y = await setup(t, { noGuests: true });
+  await reminders.tick(DUE);
+  assert.equal(y.mail[0].to, 'owner@example.com');
+});
+
+test('a blocked bot falls back to email and is remembered; writing to the bot restores it', async function(t) {
+  var blocked = new Error('403');
+  blocked.response = { status: 403 };
+  var x = await setup(t, { tgError: blocked });
+  await users.link(x.anna.id, { kind: 'email', email: 'anna@example.com' }, async function() { return false; });
+  await reminders.tick(DUE);
+  assert.equal(x.mail[0].to, 'anna@example.com');
+  assert.equal((await users.getUserById(x.anna.id)).tgBlocked, true);
+  await bot.handleUpdate({ message: { chat: { id: 1, type: 'private' }, from: { id: 1 }, text: 'привет' } });
+  assert.equal((await users.getUserById(x.anna.id)).tgBlocked, false);
+});
+
+test('one summary per calendar, however many chores were missed', async function(t) {
+  var x = await setup(t);
+  await data.createTask(x.cal, { title: 'Цветы', startDate: '2026-12-20', time: '10:00', repeat: 'once' }, NOW);
+  await reminders.tick(s.localToUtc('2026-12-21', '09:00', TZ));
+  assert.equal(x.mail.length, 1);
+  assert.match(x.mail[0].msg.title, /дела: 2/);
+  assert.match(x.mail[0].msg.text, /Цветы.*не назначено/);
+});
+
+function press(data, id, name) {
+  return { callback_query: { id: 'q', data: data, from: { id: id, first_name: name }, message: { message_id: 5, chat: { id: id } } } };
+}
+
+test('the Telegram button marks the chore for participants only', async function(t) {
+  var x = await setup(t);
+  await users.login({ kind: 'telegram', id: '99', name: 'Чужой' }, NOW);
+  await bot.handleUpdate(press('done:' + x.occ.id, 99, 'Чужой'));
+  assert.equal((await data.getOccurrence(x.occ.id)).status, 'open');
+  // the bot reads the clock: the evening before it refuses, on the day it agrees
+  t.mock.timers.enable({ apis: ['Date'], now: s.localToUtc('2026-12-19', '23:00', TZ) });
+  await bot.handleUpdate(press('done:' + x.occ.id, 2, 'Борис'));
+  assert.equal((await data.getOccurrence(x.occ.id)).status, 'open');
+  assert.match(x.tg[x.tg.length - 1].text, /на другой день/);
+  t.mock.timers.setTime(DUE);
+  await bot.handleUpdate(press('done:' + x.occ.id, 2, 'Борис'));
+  var occ = await data.getOccurrence(x.occ.id);
+  assert.deepEqual([occ.status, occ.doneByName], ['done', 'Борис']);
+  assert.match(x.tg[x.tg.length - 1].text, /Выполнено: Борис/);
+});
+
+test('bot sign-in: Start only asks, the button confirms', async function(t) {
+  var x = await setup(t);
+  var r = await users.issueTelegram({});
+  await bot.handleUpdate({ message: { chat: { id: 5, type: 'private' }, from: { id: 5 }, text: '/start login_' + r.id } });
+  assert.match(x.tg[0].text, new RegExp('<b>' + r.checkCode + '</b>'));
+  assert.equal((await users.claimTelegram(r.id)).status, 'pending');
+  await bot.handleUpdate(press('login:' + r.id, 5, 'Гость'));
+  assert.equal((await users.claimTelegram(r.id)).identity.name, 'Гость');
+});

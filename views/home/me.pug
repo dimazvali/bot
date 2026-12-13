@@ -1,0 +1,46 @@
+extends layout
+include _bar
+include _google
+mixin method(kind, label, detail)
+  li
+    div
+      strong= label
+      span= methods.includes(kind) ? detail : 'не подключено'
+    if methods.includes(kind) && methods.length > 1
+      form(method='post' action='/me/unlink/' + kind)
+        button.text(type='submit') Отвязать
+block body
+  main.sheet.narrow
+    +bar('/', 'Мои календари')
+    .panel
+      h1 Профиль
+      if error
+        p.error(role='alert')= error
+      form.stack(method='post' action='/me/name')
+        input(type='hidden' name='next' value='/me')
+        label(for='name') Имя
+        .inline
+          input#name(name='name' maxlength='60' required value=user.name)
+          button.btn.quiet(type='submit') Сохранить
+      h2 Вход и напоминания
+      p.hint Напоминания приходят в Telegram, а если он не подключён, на почту.
+      ul.methods
+        +method('telegram', 'Telegram', user.tgBlocked ? 'бот заблокирован, напишите ему, чтобы включить напоминания' : (user.tgUsername ? '@' + user.tgUsername : 'подключён'))
+        +method('email', 'Почта', user.email)
+        +method('google', 'Google', 'подключён')
+      .ways
+        if telegram && !methods.includes('telegram')
+          form(method='post' action='/auth/telegram')
+            input(type='hidden' name='link' value='1')
+            button.btn.wide(type='submit') Подключить Telegram
+        if !methods.includes('google')
+          +googleButton(true)
+        if !methods.includes('email')
+          form.stack(method='post' action='/auth/email')
+            input(type='hidden' name='link' value='1')
+            label(for='email') Подключить почту
+            .inline
+              input#email(type='email' name='email' required autocomplete='email')
+              button.btn.quiet(type='submit') Прислать код
+    form.logout(method='post' action='/auth/logout')
+      button.text(type='submit') Выйти

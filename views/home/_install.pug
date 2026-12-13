@@ -1,0 +1,6 @@
+//- Phones only (see style.css); pwa.js decides whether and when to show it
+mixin install
+  #install(hidden)
+    p Добавьте на главный экран
+    button.btn(type='button') Установить
+    button(type='button' data-hide aria-label='Скрыть') ×

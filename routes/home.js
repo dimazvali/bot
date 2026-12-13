@@ -1,0 +1,36 @@
+'use strict';
+// home.dimazvali.com: chores to keep in mind while the owner is away. This file only wires things up;
+// pages are in home-account.js (sign-in, profile) and home-pages.js (calendars, JSON API).
+var express = require('express');
+var { initializeApp, getApps, cert } = require('firebase-admin/app');
+var { getFirestore } = require('firebase-admin/firestore');
+var data = require('../lib/home-data');
+var users = require('../lib/home-users');
+var bot = require('../lib/home-bot');
+var mailer = require('../lib/home-mailer');
+var reminders = require('../lib/home-reminders');
+
+// Same project and credentials as routes/memories.js; collections are prefixed with `home`.
+var homeApp = getApps().find(function(a) { return a.name === 'home'; }) || initializeApp({
+  credential: cert({
+    type: 'service_account',
+    project_id: 'dimazvalimisc',
+    private_key: (process.env.sssGCPKey || '').replace(/\\n/g, '\n'),
+    client_email: 'firebase-adminsdk-4iwd4@dimazvalimisc.iam.gserviceaccount.com',
+  }),
+}, 'home');
+
+var db = getFirestore(homeApp);
+data.init(db);
+users.init(db);
+mailer.init();
+
+// A local copy shares the database with production: it must neither send reminders nor take the webhook.
+var live = process.env.develop !== 'true';
+bot.init({ token: process.env.HOME_BOT_TOKEN, webhook: live });
+if (live) reminders.start();
+
+var router = express.Router();
+router.use(require('./home-account'));
+router.use(require('./home-pages'));
+module.exports = router;

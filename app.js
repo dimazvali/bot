@@ -153,6 +153,16 @@ app.use(vhost('memories.dimazvali.com', memoriesHost));
 app.use(vhost('memories.*.*', memoriesHost));
 app.use(vhost('memories.localhost', memoriesHost));
 
+// Home: chores for guests and kids while the owner is away (lib/home-*.js).
+var homeHost = express();
+homeHost.set('views', app.get('views'));
+homeHost.set('view engine', app.get('view engine'));
+homeHost.set('view cache', app.get('view cache'));
+homeHost.use('/', require('./routes/home'));
+app.use(vhost('home.dimazvali.com', homeHost));
+app.use(vhost('home.*.*', homeHost));
+app.use(vhost('home.localhost', homeHost));
+
 
 
 // app.use(vhost(`neva.localhost`,require('./routes/neva')))

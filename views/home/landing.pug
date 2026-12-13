@@ -1,0 +1,50 @@
+extends layout
+mixin chore(time, title, who, done)
+  li.chore(class=done ? 'done' : '')
+    button.tick(type='button' aria-pressed=done ? 'true' : 'false' aria-label='Выполнено: ' + title)
+    .open
+      strong= title
+      span= time
+      em= who
+mixin step(time, title, text)
+  li
+    time= time
+    div
+      strong= title
+      span= text
+block body
+  main.sheet.landing
+    header.bar
+      span.brand Домашние дела
+      a(href='/login') Войти
+    .hero
+      .pitch
+        h1 Вы уезжаете, дом под присмотром
+        p.lead Запишите, что нужно делать, пока вас нет, и отправьте ссылку тем, кто остаётся. Сервис напомнит им вовремя, а вам напишет, если что-то забыли.
+        a.btn(href='/login?next=/new') Создать календарь
+        p.hint Вас пригласили? Откройте ссылку, которую вам прислали.
+      section.today-wall(aria-label='Пример календаря')
+        h2 Сегодня
+        p#demo-left(role='status') Осталось 3 из 4. Попробуйте отметить.
+        ul.chores
+          +chore('до 9:00', 'Покормить кота', 'Анна', true)
+          +chore('до 12:00', 'Полить фикус', 'Анна')
+          +chore('до 18:00', 'Забрать почту', 'Лёва')
+          +chore('до 20:00', 'Вынести мусор', 'Лёва')
+    .facts
+      section
+        h2 Напоминает, пока не сделают
+        ol.steps
+          +step('20:00', 'Пора: вынести мусор', 'Лёве, в срок')
+          +step('20:15', 'Ещё не сделано', 'Лёве, через 15 минут')
+          +step('21:00', 'Прошёл час, дело ждёт', 'Лёве')
+          +step('9:00', 'Осталось невыполненным', 'Вам, на следующее утро')
+        p.hint Сообщения приходят в Telegram или на почту.
+      section
+        h2 Что нужно от вас
+        ul.needs
+          li Даты, когда вас не будет дома.
+          li Список дел: разовых, ежедневных или раз в неделю.
+          li Ссылка тем, кто остаётся. Устанавливать им ничего не нужно.
+        a.btn.quiet(href='/login?next=/new') Создать календарь
+  script(src='/javascripts/home/landing.js?v=' + v)

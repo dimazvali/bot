@@ -1,0 +1,6 @@
+//- A searchable list of time zones; public/javascripts/home/tz.js fills it in
+mixin tzField(id, value)
+  label(for=id) Часовой пояс дома
+  input.tz(id=id name='tz' list='tz-list' value=value required autocomplete='off' spellcheck='false' placeholder='Asia/Tbilisi')
+  datalist#tz-list
+  p.hint.tz-hint(data-for=id) Время дел считается по нему, где бы вы ни были.

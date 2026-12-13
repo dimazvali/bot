@@ -1,0 +1,23 @@
+extends layout
+include _bar
+include _install
+block body
+  main.sheet
+    +bar()
+    +install()
+    .head
+      h1 Мои календари
+      a.btn(href='/new') Новый календарь
+    if calendars.length
+      ul.cals
+        each c in calendars
+          li
+            a(href='/c/' + c.id)
+              strong= c.name
+              span= period(c)
+              if c.role === 'guest'
+                em вы помогаете
+    else
+      .panel.empty
+        p Календарь — это период, когда вас нет дома. Создайте его, добавьте дела и отправьте ссылку тем, кто остаётся.
+        p Если позвали вас, откройте ссылку из приглашения.

@@ -1,0 +1,108 @@
+extends layout
+include _bar
+include _tz
+include _install
+include _dock
+block body
+  main.sheet#app(data-role=role)
+    +bar('/', 'Мои календари')
+    .head
+      div
+        h1#cal-name= name
+        p.when#cal-period= period
+        p.hint#cal-tz(hidden)
+      if role === 'owner'
+        .tools
+          button.btn.quiet#open-guests(type='button') Гости
+          button.btn.quiet#open-settings(type='button') Настройки
+    p.notice#offline(hidden) Нет связи. Показываем последний сохранённый список.
+    +install()
+    if noChannel
+      p.notice Напоминания пока некуда отправлять. 
+        a(href='/me') Подключите Telegram или почту
+    #strip.strip(role='group' aria-label='Дни периода')
+    .controls
+      .switch(role='group' aria-label='Вид')
+        button(type='button' data-view='list') Список
+        button(type='button' data-view='calendar') Календарь
+      if role === 'guest'
+        label.mine
+          input#only-mine(type='checkbox')
+          | Только мои
+      else
+        button.btn#add-task(type='button') Добавить дело
+    #view
+    noscript: p.error Чтобы увидеть дела, включите JavaScript.
+
+  +dock
+
+  dialog#card(aria-labelledby='card-title')
+
+  if role === 'owner'
+    dialog#task-dialog(aria-labelledby='task-heading')
+      form.stack#task-form
+        h2#task-heading Новое дело
+        p.error(role='alert' hidden)
+        label(for='t-title') Что сделать
+        input#t-title(name='title' maxlength='120' required placeholder='Покормить кота')
+        label(for='t-note') Подробности
+        textarea#t-note(name='note' maxlength='1000' rows='3' placeholder='Корм в шкафу слева, полпакетика')
+        .pair
+          div
+            label(for='t-date') Дата
+            input#t-date(type='date' name='startDate' required)
+          div
+            label(for='t-time') Успеть к
+            input#t-time(type='time' name='time' required)
+        label(for='t-repeat') Повторять
+        select#t-repeat(name='repeat')
+          option(value='once') Один раз
+          option(value='daily') Каждый день
+          option(value='weekly') Раз в неделю
+        div#t-assignee-row
+          label(for='t-assignee') Кто сделает
+          select#t-assignee(name='assigneeId')
+        p.hint#task-hint(hidden) Изменения коснутся этого и всех будущих дней. Прошедшие и выполненные останутся как есть.
+        .actions
+          button.btn(type='submit') Сохранить дело
+          button.btn.quiet(type='button' data-close) Отмена
+
+    dialog#guests(aria-labelledby='guests-heading')
+      h2#guests-heading Гости
+      p.error(role='alert' hidden)
+      p Отправьте ссылку тем, кто остаётся дома. По ней они войдут и увидят дела.
+      .inline
+        input#invite-url(readonly aria-label='Пригласительная ссылка')
+        button.btn#share(type='button') Поделиться
+      ul.methods#guest-list
+      p.hint Ссылка попала не к тем людям? 
+        button.text#rotate(type='button') Замените её.
+        |  Старая перестанет работать, гости останутся.
+      .actions
+        button.btn.quiet(type='button' data-close) Закрыть
+
+    dialog#settings(aria-labelledby='settings-heading')
+      form.stack#settings-form
+        h2#settings-heading Настройки календаря
+        p.error(role='alert' hidden)
+        label(for='s-name') Название
+        input#s-name(name='name' maxlength='80' required)
+        .pair
+          div
+            label(for='s-start') Начало
+            input#s-start(type='date' name='startDate' required)
+          div
+            label(for='s-end') Конец
+            input#s-end(type='date' name='endDate' required)
+        +tzField('s-tz', '')
+        p.hint Если сменить пояс, дело на 08:00 останется на 08:00, но по новому времени.
+        .actions
+          button.btn(type='submit') Сохранить настройки
+          button.btn.quiet(type='button' data-close) Отмена
+        button.text.danger#delete-calendar(type='button') Удалить календарь
+
+  #toast(role='status')
+  script#state(type='application/json') !{stateJson}
+  if role === 'owner'
+    script(src='/javascripts/home/tz.js?v=' + v)
+  script(src='/javascripts/home/calendar.js?v=' + v)

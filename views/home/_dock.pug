@@ -1,0 +1,21 @@
+//- Bottom bar of the calendar screen on phones. data-view buttons are wired by calendar.js like the
+//- switch above; data-for buttons press the desktop button with that id.
+mixin icon(d)
+  svg(viewBox='0 0 24 24' aria-hidden='true'): path(d=d)
+mixin dock
+  nav.dock(aria-label='Календарь')
+    button(type='button' data-view='list')
+      +icon('M4 6.5l1.5 1.5L8 5M4 12.5L5.5 14 8 11M4 18.5L5.5 20 8 17M12 7h8M12 13h8M12 19h8')
+      | Список
+    button(type='button' data-view='calendar')
+      +icon('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z')
+      | Календарь
+    if role === 'owner'
+      button.add(type='button' data-for='add-task' aria-label='Добавить дело')
+        +icon('M12 4v16M4 12h16')
+      button(type='button' data-for='open-guests')
+        +icon('M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.5 2.9-6 6.5-6s6.5 2.5 6.5 6M16 4.5a3.2 3.2 0 0 1 0 6M18 14.5c2.1.8 3.5 2.8 3.5 5.5')
+        | Гости
+      button(type='button' data-for='open-settings')
+        +icon('M4 7h9M17 7h3M4 17h3M11 17h9M15 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z')
+        | Настройки

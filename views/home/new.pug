@@ -1,0 +1,23 @@
+extends layout
+include _bar
+include _tz
+block body
+  main.sheet.narrow
+    +bar('/', 'Мои календари')
+    .panel
+      h1 Новый календарь
+      if error
+        p.error(role='alert')= error
+      form.stack(method='post' action='/new')
+        label(for='name') Название
+        input#name(name='name' maxlength='80' required value=values.name placeholder='Отпуск в январе')
+        .pair
+          div
+            label(for='startDate') Уезжаю
+            input#startDate(type='date' name='startDate' required value=values.startDate)
+          div
+            label(for='endDate') Возвращаюсь
+            input#endDate(type='date' name='endDate' required value=values.endDate)
+        +tzField('tz', values.tz)
+        button.btn.wide(type='submit') Создать календарь
+  script(src='/javascripts/home/tz.js?v=' + v)

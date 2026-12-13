@@ -1,0 +1,7 @@
+mixin bar(backHref, backText)
+  header.bar
+    if backHref
+      a(href=backHref)= backText
+    else
+      span.brand Домашние дела
+    a(href='/me')= user.name || 'Профиль'

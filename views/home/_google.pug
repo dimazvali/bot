@@ -1,0 +1,6 @@
+//- Google button. `link`: attach to the current account instead of signing in.
+mixin googleButton(link)
+  if googleClientId
+    #google-button(data-client=googleClientId data-next=next data-link=link ? '1' : '')
+    script(src='https://accounts.google.com/gsi/client' async defer)
+    script(src='/javascripts/home/google.js?v=' + v)
