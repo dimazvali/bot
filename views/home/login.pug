@@ -1,11 +1,12 @@
 extends layout
 include _google
+include _lang
 block body
   main.sheet.narrow
-    header.bar: a(href='/') Домашние дела
+    header.bar: a(href='/')= tr('Домашние дела')
     .panel
-      h1 Вход
-      p.lead Если вы здесь впервые, аккаунт появится сам.
+      h1= tr('Вход')
+      p.lead= tr('Если вы здесь впервые, аккаунт появится сам.')
       if error
         p.error(role='alert')= error
       .ways
@@ -13,9 +14,10 @@ block body
         if telegram
           form(method='post' action='/auth/telegram')
             input(type='hidden' name='next' value=next)
-            button.btn.wide(type='submit') Войти через Telegram
+            button.btn.wide(type='submit')= tr('Войти через Telegram')
         form.stack(method='post' action='/auth/email')
           input(type='hidden' name='next' value=next)
-          label(for='email')= googleClientId || telegram ? 'Или по почте, без пароля' : 'По почте, без пароля'
+          label(for='email')= googleClientId || telegram ? tr('Или по почте, без пароля') : tr('По почте, без пароля')
           input#email(type='email' name='email' required autocomplete='email' inputmode='email' placeholder='anna@example.com')
-          button.btn.quiet.wide(type='submit') Прислать код
+          button.btn.quiet.wide(type='submit')= tr('Прислать код')
+    p.other-lang: +langLink

@@ -8,6 +8,7 @@
 (function () {
   var PROJECTS = [
     // hidden for now (see lab/index.html): { href: '/lab/wine/', thumb: 'wine', ru: ['Путь грузинского вина', 'анимированная карта'], en: ['The road of Georgian wine', 'animated map'], ka: ['ქართული ღვინის გზა', 'ანიმაციური რუკა'] },
+    { href: 'https://home.dimazvali.com/', thumb: 'home', ru: ['Домашние дела', 'сервис'], en: ['Home Chores', 'web app'], ka: ['საოჯახო საქმეები', 'სერვისი'] },
     { href: '/lab/mountains/', thumb: 'mountains', ru: ['Горы Грузии', 'галерея и игра'], en: ['Mountains of Georgia', 'gallery & game'], ka: ['საქართველოს მთები', 'გალერეა და თამაში'] },
     { href: '/lab/tv-tower/', thumb: 'tv-tower', ru: ['Телебашня в разобранном виде', '3D-модель'], en: ['The TV tower taken apart', '3D model'], ka: ['ტელეანძა დაშლილი სახით', '3D მოდელი'] },
     { href: '/lab/toponyms/', thumb: 'toponyms', ru: ['Что в имени', 'карта и игра'], en: ["What's in a name", 'map & game'], ka: ['რა არის სახელში', 'რუკა და თამაში'] },

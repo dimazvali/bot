@@ -3,5 +3,5 @@ mixin bar(backHref, backText)
     if backHref
       a(href=backHref)= backText
     else
-      span.brand Домашние дела
-    a(href='/me')= user.name || 'Профиль'
+      span.brand= tr('Домашние дела')
+    a(href='/me')= user.name || tr('Профиль')

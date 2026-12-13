@@ -2,10 +2,10 @@ extends layout
 block body
   main.sheet.narrow
     .panel
-      h1 Подтвердите в Telegram
-      p.lead Откройте бота, нажмите «Start» и сверьте код. В боте должен быть такой же:
+      h1= tr('Подтвердите в Telegram')
+      p.lead= tr('Откройте бота, нажмите «Start» и сверьте код. В боте должен быть такой же:')
       p.check-code= checkCode
-      a.btn.wide(href=link target='_blank' rel='noopener') Открыть Telegram
-      p.aside#status(role='status') Ждём подтверждения. Эта страница обновится сама.
-      p.aside: a(href=back) Выбрать другой способ
+      a.btn.wide(href=link target='_blank' rel='noopener')= tr('Открыть Telegram')
+      p.aside#status(role='status')= tr('Ждём подтверждения. Эта страница обновится сама.')
+      p.aside: a(href=back)= tr('Выбрать другой способ')
   script(src='/javascripts/home/telegram.js?v=' + v)

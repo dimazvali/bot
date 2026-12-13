@@ -2,8 +2,8 @@ extends layout
 block body
   main.sheet.narrow
     .panel
-      h1 Осталось подтвердить
-      p.lead Нажмите кнопку, чтобы войти в этом браузере.
+      h1= tr('Осталось подтвердить')
+      p.lead= tr('Нажмите кнопку, чтобы войти в этом браузере.')
       form(method='post' action='/auth/magic')
         input(type='hidden' name='token' value=token)
-        button.btn.wide(type='submit') Войти
+        button.btn.wide(type='submit')= tr('Войти')

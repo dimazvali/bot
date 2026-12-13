@@ -6,6 +6,7 @@ var users = require('../lib/home-users');
 var data = require('../lib/home-data');
 var bot = require('../lib/home-bot');
 var mailer = require('../lib/home-mailer');
+var i18n = require('../lib/home-i18n');
 
 var router = express.Router();
 var ORIGIN = process.env.HOME_BASE_URL || 'https://home.dimazvali.com';
@@ -26,13 +27,21 @@ var ERRORS = {
   last: 'Это единственный способ входа. Сначала подключите другой.',
   name: 'Напишите имя.',
 };
-function errorText(req) {
+function errorText(req, res) {
   var key = String(req.query.error || '');
-  return Object.prototype.hasOwnProperty.call(ERRORS, key) ? ERRORS[key] : null;
+  return Object.prototype.hasOwnProperty.call(ERRORS, key) ? res.locals.tr(ERRORS[key]) : null;
 }
 
 router.use(function(req, res, next) {
   res.locals.v = ASSET_VER;
+  res.locals.origin = ORIGIN;
+  i18n.use(res, i18n.fromRequest(req));
+  // this page in another language; a page shown in answer to a form keeps only its address
+  res.locals.langHref = function(lang) {
+    var url = new URL(req.originalUrl, ORIGIN);
+    url.searchParams.set('lang', lang);
+    return url.pathname + url.search;
+  };
   next();
 });
 router.use(require('./home-pwa'));
@@ -42,8 +51,25 @@ router.use(function(req, res, next) {
   if (/^\/(stylesheets|javascripts|images|fonts)\//.test(req.path)) return next();
   res.set({ 'Cache-Control': 'private, no-cache', 'X-Robots-Tag': 'noindex, nofollow', 'X-Frame-Options': 'DENY' });
   if (req.path === '/tg/hook') return next();
-  if (req.method !== 'GET' && req.method !== 'HEAD' && !users.sameOrigin(req)) return res.status(403).json({ error: 'Запрос пришёл с другого сайта.' });
+  if (req.method !== 'GET' && req.method !== 'HEAD' && !users.sameOrigin(req)) return res.status(403).json({ error: res.locals.tr('Запрос пришёл с другого сайта.') });
   users.attachUser(req, res, next);
+});
+
+// The account remembers its language: reminders are sent when there is no browser to ask. On a first
+// visit it is the language of the browser, later only an explicit choice (?lang=) changes it.
+router.use(async function(req, res, next) {
+  if (/^\/(stylesheets|javascripts|images|fonts)\//.test(req.path)) return next();
+  try {
+    var chosen = i18n.known(req.query.lang);
+    if (chosen) i18n.remember(res, chosen);
+    var user = res.locals.user;
+    if (user) {
+      var lang = chosen || user.lang || res.locals.lang;
+      if (lang !== user.lang) await users.setLang(user.id, lang);
+      i18n.use(res, lang);
+    }
+    next();
+  } catch (e) { next(e); }
 });
 
 router.post('/tg/hook', function(req, res) {
@@ -78,7 +104,7 @@ function failurePage(res) { return res.locals.user ? '/me' : '/login'; }
 router.get('/login', function(req, res) {
   if (res.locals.user) return res.redirect(users.safeNext(req.query.next));
   res.render('home/login', {
-    title: 'Вход — домашние дела', next: users.safeNext(req.query.next), error: errorText(req),
+    title: res.locals.tr('Вход — домашние дела'), next: users.safeNext(req.query.next), error: errorText(req, res),
     googleClientId: process.env.GOOGLE_CLIENT_ID || '', telegram: bot.isOn(),
   });
 });
@@ -106,7 +132,7 @@ router.post('/auth/email', async function(req, res, next) {
     if (r.invalid) return res.redirect(back + 'invalid');
     // a second click while the first letter is on its way: keep waiting for that one
     if (r.limited) return res.redirect(users.getPending(req) ? '/auth/code?error=limited' : back + 'limited');
-    var sent = await mailer.sendLogin(String(req.body.email).trim(), r.code, ORIGIN + '/auth/magic?token=' + r.link)
+    var sent = await mailer.sendLogin(String(req.body.email).trim(), r.code, ORIGIN + '/auth/magic?token=' + r.link, res.locals.lang)
       .catch(function(e) { console.error('[home-account] mail:', e.message); return false; });
     if (!sent) return res.redirect(back + 'mail');
     users.setPending(res, r.id);
@@ -116,7 +142,7 @@ router.post('/auth/email', async function(req, res, next) {
 
 router.get('/auth/code', function(req, res) {
   if (!users.getPending(req)) return res.redirect(failurePage(res));
-  res.render('home/code', { title: 'Код из письма', error: errorText(req), back: failurePage(res) });
+  res.render('home/code', { title: res.locals.tr('Код из письма'), error: errorText(req, res), back: failurePage(res) });
 });
 
 async function finishEmail(r, req, res) {
@@ -136,7 +162,7 @@ router.post('/auth/code', async function(req, res, next) {
 
 // Mail scanners open links before people do, so the page only shows a button that posts the token.
 router.get('/auth/magic', function(req, res) {
-  res.render('home/magic', { title: 'Подтвердите вход', token: String(req.query.token || '').slice(0, 80) });
+  res.render('home/magic', { title: res.locals.tr('Подтвердите вход'), token: String(req.query.token || '').slice(0, 80) });
 });
 
 router.post('/auth/magic', async function(req, res, next) {
@@ -146,7 +172,7 @@ router.post('/auth/magic', async function(req, res, next) {
 router.post('/auth/telegram', async function(req, res, next) {
   try {
     if (!bot.isOn()) return res.redirect(failurePage(res));
-    var r = await users.issueTelegram(requestOptions(req, res));
+    var r = await users.issueTelegram(Object.assign(requestOptions(req, res), { lang: res.locals.lang }));
     users.setPending(res, r.id);
     res.redirect('/auth/telegram');
   } catch (e) { next(e); }
@@ -157,7 +183,7 @@ router.get('/auth/telegram', async function(req, res, next) {
     var id = users.getPending(req);
     var t = await users.peekTelegram(id);
     if (!t) return res.redirect(failurePage(res) + '?error=telegram');
-    res.render('home/telegram', { title: 'Вход через Telegram', checkCode: t.checkCode, link: bot.loginLink(id), back: failurePage(res) });
+    res.render('home/telegram', { title: res.locals.tr('Вход через Telegram'), checkCode: t.checkCode, link: bot.loginLink(id), back: failurePage(res) });
   } catch (e) { next(e); }
 });
 
@@ -179,13 +205,13 @@ router.post('/auth/logout', function(req, res) {
 // ---------------- profile ----------------
 router.get('/welcome', function(req, res) {
   if (!res.locals.user) return res.redirect('/login');
-  res.render('home/welcome', { title: 'Как вас зовут?', next: users.safeNext(req.query.next), error: errorText(req) });
+  res.render('home/welcome', { title: res.locals.tr('Как вас зовут?'), next: users.safeNext(req.query.next), error: errorText(req, res) });
 });
 
 router.get('/me', users.requireUser, function(req, res) {
   var user = res.locals.user;
   res.render('home/me', {
-    title: 'Профиль', user: user, methods: users.methods(user), error: errorText(req),
+    title: res.locals.tr('Профиль'), user: user, methods: users.methods(user), error: errorText(req, res),
     googleClientId: process.env.GOOGLE_CLIENT_ID || '', telegram: bot.isOn(), next: '/me',
   });
 });

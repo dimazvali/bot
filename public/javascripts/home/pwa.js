@@ -1,6 +1,7 @@
 // Loaded on every page. Registers the service worker, shows that the next page is on its way (an
 // installed app has no browser bar to tell), and offers to put the site on the home screen.
 (function() {
+  var tr = window.homeI18n;
   // ---------------- waiting for the next page ----------------
   var SLOW = 120; // ms; a page that comes faster needs no placeholder
   var timer = null;
@@ -23,7 +24,7 @@
     if (!calendar && !(a.pathname === '/' && document.getElementById('app'))) return;
     var name = calendar && a.querySelector('strong');
     clearTimeout(timer);
-    timer = setTimeout(function() { placeholder(calendar, name ? name.textContent : 'Мои календари'); }, SLOW);
+    timer = setTimeout(function() { placeholder(calendar, name ? name.textContent : tr('Мои календари')); }, SLOW);
   });
 
   function ghosts(cls, count) {
@@ -76,7 +77,7 @@
   });
   // iOS has no install prompt, only the Share menu
   if (/iP(hone|ad|od)/.test(navigator.userAgent)) {
-    box.querySelector('p').textContent = 'Чтобы открывать как приложение, нажмите «Поделиться», затем «На экран „Домой“».';
+    box.querySelector('p').textContent = tr('Чтобы открывать как приложение, нажмите «Поделиться», затем «На экран „Домой“».');
     button.hidden = true;
     box.hidden = false;
   }

@@ -8,6 +8,7 @@ var data = require('../lib/home-data');
 var bot = require('../lib/home-bot');
 var mailer = require('../lib/home-mailer');
 var schedule = require('../lib/home-schedule');
+var i18n = require('../lib/home-i18n');
 
 var router = express.Router();
 var COOKIE = 'homeAdmin';
@@ -37,6 +38,9 @@ function locked() {
   fails = fails.filter(function(t) { return t > Date.now() - FAIL_WINDOW; });
   return fails.length >= MAX_FAILS;
 }
+
+// for one person who reads Russian: no translation here
+router.use(function(req, res, next) { i18n.use(res, 'ru'); next(); });
 
 router.get('/login', function(req, res) {
   if (signedIn(req)) return res.redirect('/admin');

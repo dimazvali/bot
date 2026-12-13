@@ -1,4 +1,7 @@
+include _lang
 mixin footer
   footer.foot
-    | Автор сервиса: 
-    a(href='https://it.dimazvali.com/cv/' target='_blank' rel='noopener') Дмитрий Шестаков
+    span
+      = tr('Автор сервиса:') + ' '
+      a(href='https://it.dimazvali.com/cv/' target='_blank' rel='noopener')= tr('Дмитрий Шестаков')
+    +langLink

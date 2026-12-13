@@ -1,6 +1,7 @@
 // The calendar screen of home.dimazvali.com. Draws everything from one state object; every change goes
 // to the API, which answers with the new state. User text is only ever inserted as text nodes.
 (function() {
+  var tr = window.homeI18n;
   var state = JSON.parse(document.getElementById('state').textContent);
   var root = '/c/' + state.cal.id;
   var owner = state.role === 'owner';
@@ -36,7 +37,7 @@
   var DAY = 86400000;
   function utc(date) { return new Date(date + 'T00:00:00Z'); }
   function addDays(date, n) { return new Date(utc(date).getTime() + n * DAY).toISOString().slice(0, 10); }
-  function fmt(date, opts) { return new Intl.DateTimeFormat('ru', Object.assign({ timeZone: 'UTC' }, opts)).format(utc(date)); }
+  function fmt(date, opts) { return new Intl.DateTimeFormat(tr.locale, Object.assign({ timeZone: 'UTC' }, opts)).format(utc(date)); }
   function today() {
     var p = {};
     new Intl.DateTimeFormat('en-US', { timeZone: state.cal.tz, year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -46,11 +47,11 @@
   function dayName(date) {
     var t = today();
     var s = fmt(date, { weekday: 'long', day: 'numeric', month: 'long' });
-    if (date === t) return 'Сегодня, ' + s;
-    if (date === addDays(t, 1)) return 'Завтра, ' + s;
+    if (date === t) return tr('Сегодня, {day}', { day: s });
+    if (date === addDays(t, 1)) return tr('Завтра, {day}', { day: s });
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
-  function timeIn(ms) { return new Intl.DateTimeFormat('ru', { timeZone: state.cal.tz, day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(ms)); }
+  function timeIn(ms) { return new Intl.DateTimeFormat(tr.locale, { timeZone: state.cal.tz, day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(ms)); }
   function offset(tz) {
     return new Intl.DateTimeFormat('en', { timeZone: tz, timeZoneName: 'shortOffset' }).formatToParts(new Date())
       .find(function(p) { return p.type === 'timeZoneName'; }).value;
@@ -62,11 +63,11 @@
   function visible() { return state.occs.filter(function(o) { return !onlyMine || o.assigneeId === state.me; }); }
   function byId(id) { return state.occs.find(function(o) { return o.id === id; }); }
   function person(id) {
-    if (!id) return 'Не назначено';
-    if (id === state.me) return 'Вы';
+    if (!id) return tr('Не назначено');
+    if (id === state.me) return tr('Вы');
     if (id === state.owner.id) return state.owner.name;
     var g = state.guests.find(function(x) { return x.id === id; });
-    return g ? g.name : 'Бывший участник';
+    return g ? g.name : tr('Бывший участник');
   }
 
   function api(path, body) {
@@ -76,10 +77,10 @@
       body: body === undefined ? undefined : JSON.stringify(body),
     }).then(function(r) {
       return r.json().catch(function() { return {}; }).then(function(d) {
-        if (!r.ok) throw new Error(d.error || 'Не получилось. Попробуйте ещё раз.');
+        if (!r.ok) throw new Error(d.error || tr('Не получилось. Попробуйте ещё раз.'));
         return d;
       });
-    }, function() { throw new Error('Нет связи. Проверьте интернет и попробуйте ещё раз.'); });
+    }, function() { throw new Error(tr('Нет связи. Проверьте интернет и попробуйте ещё раз.')); });
   }
   // Every answer carries the whole state, so with several requests at once an older answer must not
   // overwrite a newer one, and the newer one may still miss the older change: hence the last refresh.
@@ -135,21 +136,21 @@
   function mark(o, done) {
     justDone = done ? o.id : null;
     return change('/o/' + o.id + '/done', { done: done }, o.id).then(function() {
-      if (done) toast('Сделано: ' + o.title, 'Отменить', function() { mark(o, false); });
-      else toast('Дело снова в списке: ' + o.title);
+      if (done) toast(tr('Сделано: {title}', { title: o.title }), tr('Отменить'), function() { mark(o, false); });
+      else toast(tr('Дело снова в списке: {title}', { title: o.title }));
     }).catch(fail);
   }
 
   // ---------------- drawing ----------------
   function row(o, withDate) {
     var late = overdue(o);
-    var when = (withDate ? fmt(o.date, { day: 'numeric', month: 'long' }) + ', ' : '') + 'до ' + o.time;
+    var when = (withDate ? fmt(o.date, { day: 'numeric', month: 'long' }) + ', ' : '') + tr('до {time}', { time: o.time });
     return h('li.chore' + (o.done ? '.done' : '') + (late ? '.late' : '') + (o.done && o.id === justDone ? '.just' : ''), {},
       !o.done && ahead(o) ? h('span.tick.ahead', { 'aria-hidden': 'true', onclick: function() { openCard(o.id); } })
-      : h('button.tick', { type: 'button', disabled: waiting[o.id], 'aria-busy': waiting[o.id] && 'true', 'aria-pressed': String(o.done), 'aria-label': (o.done ? 'Вернуть в список: ' : 'Выполнено: ') + o.title, onclick: function() { mark(o, !o.done); } }),
+      : h('button.tick', { type: 'button', disabled: waiting[o.id], 'aria-busy': waiting[o.id] && 'true', 'aria-pressed': String(o.done), 'aria-label': o.done ? tr('Вернуть в список: {title}', { title: o.title }) : tr('Выполнено: {title}', { title: o.title }), onclick: function() { mark(o, !o.done); } }),
       h('button.open', { type: 'button', onclick: function() { openCard(o.id); } },
         h('strong', {}, o.title),
-        h('span', {}, o.done ? 'Сделано: ' + (o.doneByName || '') : when),
+        h('span', {}, o.done ? tr('Сделано: {name}', { name: o.doneByName || '' }) : when),
         h('em' + (o.assigneeId ? '' : '.nobody'), {}, person(o.assigneeId))));
   }
   function group(title, items, withDate, cls) {
@@ -163,21 +164,21 @@
     var hero = phone.matches ? all.filter(function(o) { return o.date === t; }) : [];
     var rest = all.filter(function(o) { return hero.indexOf(o) === -1; });
     var late = rest.filter(overdue);
-    if (late.length) out.push(group('Просрочено', late, true, '.late'));
+    if (late.length) out.push(group(tr('Просрочено'), late, true, '.late'));
     if (hero.length) out.push(todayWall(hero, t));
     var open = rest.filter(function(o) { return !o.done && !overdue(o); });
     var dates = open.map(function(o) { return o.date; }).filter(function(d, i, a) { return a.indexOf(d) === i; });
     if (t >= state.cal.startDate && t <= state.cal.endDate && dates.indexOf(t) === -1 && !late.length && all.length && !hero.length) {
-      out.push(h('p.clear', {}, 'На сегодня всё.'));
+      out.push(h('p.clear', {}, tr('На сегодня всё.')));
     }
     dates.slice(0, daysShown).forEach(function(d) { out.push(group(dayName(d), open.filter(function(o) { return o.date === d; }))); });
     if (dates.length > daysShown) {
-      out.push(h('button.btn.quiet', { type: 'button', onclick: function() { daysShown += 30; render(); } }, 'Показать следующие дни'));
+      out.push(h('button.btn.quiet', { type: 'button', onclick: function() { daysShown += 30; render(); } }, tr('Показать следующие дни')));
     }
     var done = rest.filter(function(o) { return o.done; }).sort(function(a, b) { return b.doneAt - a.doneAt; });
     if (done.length) {
       out.push(h('details.group', { open: doneOpen, ontoggle: function() { doneOpen = this.open; } },
-        h('summary', {}, 'Выполнено: ' + done.length), h('ul.chores', {}, done.map(function(o) { return row(o, true); }))));
+        h('summary', {}, tr('Выполнено: {n}', { n: done.length })), h('ul.chores', {}, done.map(function(o) { return row(o, true); }))));
     }
     if (!all.length) out.push(empty());
     return out;
@@ -187,15 +188,15 @@
   function todayWall(items, t) {
     var left = items.filter(function(o) { return !o.done; }).length;
     var date = fmt(t, { weekday: 'long', day: 'numeric', month: 'long' });
-    return h('section.group.today-wall', {}, h('h2', {}, 'Сегодня'),
-      h('p', {}, date.charAt(0).toUpperCase() + date.slice(1) + '. ' + (left ? 'Осталось ' + left + ' из ' + items.length : 'Всё сделано') + '.'),
+    return h('section.group.today-wall', {}, h('h2', {}, tr('Сегодня')),
+      h('p', {}, date.charAt(0).toUpperCase() + date.slice(1) + '. ' + (left ? tr('Осталось {left} из {total}.', { left: left, total: items.length }) : tr('Всё сделано.'))),
       h('ul.chores', {}, items.map(function(o) { return row(o); })));
   }
 
   function empty() {
-    if (onlyMine && state.occs.length) return h('p.panel', {}, 'Вам пока ничего не назначили. Снимите «Только мои», чтобы увидеть все дела.');
-    if (!owner) return h('p.panel', {}, 'Дел пока нет. Они появятся здесь, когда автор календаря их добавит.');
-    return h('p.panel', {}, 'Дел пока нет. Добавьте первое: покормить кота, полить цветы, вынести мусор.');
+    if (onlyMine && state.occs.length) return h('p.panel', {}, tr('Вам пока ничего не назначили. Снимите «Только мои», чтобы увидеть все дела.'));
+    if (!owner) return h('p.panel', {}, tr('Дел пока нет. Они появятся здесь, когда автор календаря их добавит.'));
+    return h('p.panel', {}, tr('Дел пока нет. Добавьте первое: покормить кота, полить цветы, вынести мусор.'));
   }
 
   // Whole weeks from the first day of the period to the last one, as a wall of tiles.
@@ -206,14 +207,14 @@
     var last = addDays(cal.endDate, (7 - utc(cal.endDate).getUTCDay()) % 7);
     if (!selected || selected < cal.startDate || selected > cal.endDate) selected = t >= cal.startDate && t <= cal.endDate ? t : cal.startDate;
     var occs = visible();
-    var grid = h('div.wall', {}, ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map(function(d) { return h('span.weekday', {}, d); }));
+    var grid = h('div.wall', {}, [0, 1, 2, 3, 4, 5, 6].map(function(i) { return h('span.weekday', {}, fmt(addDays(first, i), { weekday: 'short' })); }));
     for (var d = first; d <= last; d = addDays(d, 1)) grid.append(tile(d, occs.filter(function(o) { return o.date === d; }), t));
     var items = occs.filter(function(o) { return o.date === selected; });
     var day = items.length ? group(dayName(selected), items)
-      : h('section.group', {}, h('h2', {}, dayName(selected)), h('p.hint', {}, 'На этот день дел нет.'));
+      : h('section.group', {}, h('h2', {}, dayName(selected)), h('p.hint', {}, tr('На этот день дел нет.')));
     if (owner) {
       var date = selected;
-      day.append(h('button.text', { type: 'button', onclick: function() { openTask(null, date); } }, 'Добавить дело на этот день'));
+      day.append(h('button.text', { type: 'button', onclick: function() { openTask(null, date); } }, tr('Добавить дело на этот день')));
     }
     return [grid, day];
   }
@@ -226,14 +227,14 @@
     var label = date === state.cal.startDate || num === '1' ? fmt(date, { day: 'numeric', month: 'short' }).replace('.', '') : num;
     var cls = '.tile' + dayClass(items) + (date === t ? '.today' : '') + (date === selected ? '.selected' : '');
     return h('div' + cls, { onclick: pick },
-      h('button.num', { type: 'button', 'aria-pressed': String(date === selected), 'aria-label': dayName(date) + '. Дел: ' + items.length, onclick: function(e) { e.stopPropagation(); pick(); } }, label),
-      owner ? h('button.plus', { type: 'button', title: 'Добавить дело', 'aria-label': 'Добавить дело: ' + dayName(date), onclick: function(e) { e.stopPropagation(); openTask(null, date); } }, '+') : '',
+      h('button.num', { type: 'button', 'aria-pressed': String(date === selected), 'aria-label': tr('{day}. Дел: {n}', { day: dayName(date), n: items.length }), onclick: function(e) { e.stopPropagation(); pick(); } }, label),
+      owner ? h('button.plus', { type: 'button', title: tr('Добавить дело'), 'aria-label': tr('Добавить дело: {day}', { day: dayName(date) }), onclick: function(e) { e.stopPropagation(); openTask(null, date); } }, '+') : '',
       items.slice(0, 3).map(function(o) {
         return h('button.chip' + (o.done ? '.done' : '') + (overdue(o) ? '.late' : ''), {
           type: 'button', title: o.time + ' ' + o.title, onclick: function(e) { e.stopPropagation(); openCard(o.id); },
         }, o.title);
       }),
-      items.length > 3 ? h('span.more', {}, 'ещё ' + (items.length - 3)) : '');
+      items.length > 3 ? h('span.more', {}, tr('ещё {n}', { n: items.length - 3 })) : '');
   }
 
   function dayClass(items) {
@@ -252,7 +253,7 @@
       var items = state.occs.filter(function(o) { return o.date === d; });
       var done = items.filter(function(o) { return o.done; }).length;
       box.append(h('button.day' + dayClass(items) + (d === t ? '.today' : ''), {
-        type: 'button', 'aria-label': dayName(d) + '. ' + (items.length ? 'Сделано ' + done + ' из ' + items.length : 'Дел нет'),
+        type: 'button', 'aria-label': items.length ? tr('{day}. Сделано {done} из {total}', { day: dayName(d), done: done, total: items.length }) : tr('{day}. Дел нет', { day: dayName(d) }),
         onclick: (function(date) { return function() { selected = date; setView('calendar'); }; })(d),
       }, h('small', {}, fmt(d, { weekday: 'short' })), fmt(d, { day: 'numeric' })));
     }
@@ -272,7 +273,7 @@
     $('cal-period').textContent = state.cal.period;
     var device = Intl.DateTimeFormat().resolvedOptions().timeZone;
     $('cal-tz').hidden = offset(device) === offset(state.cal.tz);
-    $('cal-tz').textContent = 'Время дел: ' + state.cal.tz.split('/').pop().replace(/_/g, ' ') + ', ' + offset(state.cal.tz);
+    $('cal-tz').textContent = tr('Время дел: {place}', { place: state.cal.tz.split('/').pop().replace(/_/g, ' ') + ', ' + offset(state.cal.tz) });
     document.querySelectorAll('[data-view]').forEach(function(b) { b.setAttribute('aria-pressed', String(b.dataset.view === view)); });
     strip();
     $('view').replaceChildren.apply($('view'), view === 'calendar' ? calendarView() : listView());
@@ -324,7 +325,7 @@
   // question: null | 'assign' | 'delete', asked inside the card itself
   function openCard(id, question, uid) {
     var o = byId(id);
-    if (!o) { toast('Этого дела больше нет.'); history.replaceState(null, '', root); return; }
+    if (!o) { toast(tr('Этого дела больше нет.')); history.replaceState(null, '', root); return; }
     var later = state.occs.filter(function(x) { return x.taskId === o.taskId && !x.done && x.date > o.date; });
     var day = fmt(o.date, { day: 'numeric', month: 'long' });
     function act(button, path, body, text) {
@@ -336,41 +337,41 @@
     var body = [
       h('h2', { id: 'card-title' }, o.title),
       h('p.error', { role: 'alert', hidden: true }),
-      h('p.when' + (overdue(o) ? '.late' : ''), {}, dayName(o.date) + ', до ' + o.time + (overdue(o) ? '. Просрочено' : '')),
+      h('p.when' + (overdue(o) ? '.late' : ''), {}, tr(overdue(o) ? '{day}, до {time}. Просрочено' : '{day}, до {time}', { day: dayName(o.date), time: o.time })),
       o.note ? h('p.note', {}, o.note) : '',
     ];
     if (question === 'assign') {
-      var who = uid ? 'Исполнитель: ' + person(uid) + '. Назначить на все оставшиеся даты?' : 'Снять исполнителя на всех оставшихся датах?';
+      var who = uid ? tr('Исполнитель: {name}. Назначить на все оставшиеся даты?', { name: person(uid) }) : tr('Снять исполнителя на всех оставшихся датах?');
       body.push(h('div.ask', {}, h('p', {}, who), h('div.actions', {},
-        h('button.btn', { type: 'button', onclick: function() { act(this, '/assign', { uid: uid, all: true }, 'Изменено на всех датах'); } }, 'На все, их ' + (later.length + 1)),
-        h('button.btn.quiet', { type: 'button', onclick: function() { act(this, '/assign', { uid: uid }, 'Изменено на ' + day); } }, 'Только на ' + day))));
+        h('button.btn', { type: 'button', onclick: function() { act(this, '/assign', { uid: uid, all: true }, tr('Изменено на всех датах')); } }, tr('На все, их {n}', { n: later.length + 1 })),
+        h('button.btn.quiet', { type: 'button', onclick: function() { act(this, '/assign', { uid: uid }, tr('Изменено на {day}', { day: day })); } }, tr('Только на {day}', { day: day })))));
     } else if (question === 'delete') {
-      body.push(h('div.ask', {}, h('p', {}, later.length ? 'Какие даты удалить?' : 'Удалить это дело?'), h('div.actions', {},
-        h('button.btn.alarm', { type: 'button', onclick: function() { act(this, '/delete', { scope: 'one' }, 'Удалено'); } }, later.length ? 'Только ' + day : 'Удалить'),
-        later.length ? h('button.btn.alarm', { type: 'button', onclick: function() { act(this, '/delete', { scope: 'following' }, 'Удалено'); } }, 'Эту и все следующие') : '',
-        h('button.btn.quiet', { type: 'button', onclick: function() { openCard(id); } }, 'Не удалять'))));
+      body.push(h('div.ask', {}, h('p', {}, later.length ? tr('Какие даты удалить?') : tr('Удалить это дело?')), h('div.actions', {},
+        h('button.btn.alarm', { type: 'button', onclick: function() { act(this, '/delete', { scope: 'one' }, tr('Удалено')); } }, later.length ? tr('Только {day}', { day: day }) : tr('Удалить')),
+        later.length ? h('button.btn.alarm', { type: 'button', onclick: function() { act(this, '/delete', { scope: 'following' }, tr('Удалено')); } }, tr('Эту и все следующие')) : '',
+        h('button.btn.quiet', { type: 'button', onclick: function() { openCard(id); } }, tr('Не удалять')))));
     } else {
       if (owner && !o.done) {
         var select = h('select', { id: 'card-assignee', onchange: function() {
           var value = this.value || null;
-          if (later.length) openCard(id, 'assign', value); else act(this, '/assign', { uid: value }, 'Сохранено');
+          if (later.length) openCard(id, 'assign', value); else act(this, '/assign', { uid: value }, tr('Сохранено'));
         } });
         fillGuests(select, o.assigneeId);
-        body.push(h('label', { for: 'card-assignee' }, 'Кто сделает'), select);
-        if (!state.guests.length) body.push(h('p.hint', {}, 'Остальные появятся здесь, когда присоединятся по ссылке.'));
+        body.push(h('label', { for: 'card-assignee' }, tr('Кто сделает')), select);
+        if (!state.guests.length) body.push(h('p.hint', {}, tr('Остальные появятся здесь, когда присоединятся по ссылке.')));
       } else if (!o.done) {
-        body.push(h('p', {}, 'Кто сделает: ' + person(o.assigneeId)));
+        body.push(h('p', {}, tr('Кто сделает: {name}', { name: person(o.assigneeId) })));
       }
-      if (o.done) body.push(h('p', {}, 'Сделано: ' + (o.doneByName || '') + ', ' + timeIn(o.doneAt)));
+      if (o.done) body.push(h('p', {}, tr('Сделано: {name}, {when}', { name: o.doneByName || '', when: timeIn(o.doneAt) })));
       var early = !o.done && ahead(o);
-      if (early) body.push(h('p.hint', {}, 'Отметить можно будет ' + day + '.'));
+      if (early) body.push(h('p.hint', {}, tr('Отметить можно будет {day}.', { day: day })));
       body.push(h('div.actions', {},
-        early ? '' : h('button.btn' + (o.done ? '.quiet' : ''), { type: 'button', onclick: function() { busy(this, mark(o, !o.done)).then(function() { card.close(); }); } }, o.done ? 'Вернуть в список' : 'Выполнено'),
-        h('button.btn.quiet', { type: 'button', 'data-close': true }, 'Закрыть')));
+        early ? '' : h('button.btn' + (o.done ? '.quiet' : ''), { type: 'button', onclick: function() { busy(this, mark(o, !o.done)).then(function() { card.close(); }); } }, o.done ? tr('Вернуть в список') : tr('Выполнено')),
+        h('button.btn.quiet', { type: 'button', 'data-close': true }, tr('Закрыть'))));
       if (owner) {
         body.push(h('div.actions.minor', {},
-          h('button.text', { type: 'button', onclick: function() { card.close(); openTask(o.taskId); } }, 'Изменить дело'),
-          h('button.text.danger', { type: 'button', onclick: function() { openCard(id, 'delete'); } }, 'Удалить')));
+          h('button.text', { type: 'button', onclick: function() { card.close(); openTask(o.taskId); } }, tr('Изменить дело')),
+          h('button.text.danger', { type: 'button', onclick: function() { openCard(id, 'delete'); } }, tr('Удалить'))));
       }
     }
     card.replaceChildren.apply(card, body);
@@ -379,8 +380,8 @@
   }
 
   function fillGuests(select, value) {
-    select.replaceChildren(h('option', { value: '' }, 'Не назначено'));
-    select.append(h('option', { value: state.owner.id }, 'Я')); // only the owner assigns
+    select.replaceChildren(h('option', { value: '' }, tr('Не назначено')));
+    select.append(h('option', { value: state.owner.id }, tr('Я'))); // only the owner assigns
     state.guests.forEach(function(g) { select.append(h('option', { value: g.id }, g.name)); });
     select.value = value || '';
   }
@@ -388,11 +389,11 @@
   function drawGuests() {
     $('invite-url').value = state.inviteUrl;
     $('guest-list').replaceChildren.apply($('guest-list'), state.guests.length ? state.guests.map(function(g) {
-      return h('li', {}, h('div', {}, h('strong', {}, g.name), g.reachable ? '' : h('span', {}, 'напоминания не подключены')),
+      return h('li', {}, h('div', {}, h('strong', {}, g.name), g.reachable ? '' : h('span', {}, tr('напоминания не подключены'))),
         h('button.text', { type: 'button', onclick: function() {
-          if (confirm('Удалить участника ' + g.name + '? Его дела станут неназначенными.')) busy(this, change('/guests/' + g.id + '/remove', {})).catch(function(e) { showError($('guests'), e.message); });
-        } }, 'Удалить'));
-    }) : [h('li', {}, 'Пока никто не присоединился.')]);
+          if (confirm(tr('Удалить участника {name}? Его дела станут неназначенными.', { name: g.name }))) busy(this, change('/guests/' + g.id + '/remove', {})).catch(function(e) { showError($('guests'), e.message); });
+        } }, tr('Удалить')));
+    }) : [h('li', {}, tr('Пока никто не присоединился.'))]);
   }
 
   function formData(form) { return Object.fromEntries(new FormData(form)); }
@@ -411,7 +412,7 @@
     editing = t ? taskId : null;
     form.reset();
     showError($('task-dialog'));
-    $('task-heading').textContent = t ? 'Изменить дело' : 'Новое дело';
+    $('task-heading').textContent = t ? tr('Изменить дело') : tr('Новое дело');
     $('task-hint').hidden = !t;
     $('t-assignee-row').hidden = !!t;
     fillGuests($('t-assignee'), '');
@@ -429,7 +430,7 @@
     $('add-task').addEventListener('click', function() { openTask(null, phone.matches && view === 'calendar' ? selected : null); });
     $('task-form').addEventListener('submit', function(e) {
       e.preventDefault();
-      submit($('task-dialog'), this, editing ? '/tasks/' + editing : '/tasks', editing ? 'Дело изменено' : 'Дело добавлено');
+      submit($('task-dialog'), this, editing ? '/tasks/' + editing : '/tasks', editing ? tr('Дело изменено') : tr('Дело добавлено'));
     });
     $('open-guests').addEventListener('click', function() { showError($('guests')); $('guests').showModal(); });
     $('share').addEventListener('click', function() {
@@ -437,12 +438,12 @@
       if (navigator.share && matchMedia('(pointer: coarse)').matches) return navigator.share({ title: state.cal.name, url: url }).catch(function() {});
       var field = $('invite-url');
       (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function() {
-        $('share').textContent = 'Скопировано';
-        setTimeout(function() { $('share').textContent = 'Поделиться'; }, 2000);
+        $('share').textContent = tr('Скопировано');
+        setTimeout(function() { $('share').textContent = tr('Поделиться'); }, 2000);
       }, function() { field.select(); });
     });
     $('rotate').addEventListener('click', function() {
-      busy(this, change('/invite', {})).then(function() { toast('Ссылка заменена'); }).catch(function(e) { showError($('guests'), e.message); });
+      busy(this, change('/invite', {})).then(function() { toast(tr('Ссылка заменена')); }).catch(function(e) { showError($('guests'), e.message); });
     });
     $('open-settings').addEventListener('click', function() {
       var f = $('settings-form');
@@ -456,10 +457,10 @@
     });
     $('settings-form').addEventListener('submit', function(e) {
       e.preventDefault();
-      submit($('settings'), this, '/settings', 'Настройки сохранены');
+      submit($('settings'), this, '/settings', tr('Настройки сохранены'));
     });
     $('delete-calendar').addEventListener('click', function() {
-      if (!confirm('Удалить календарь «' + state.cal.name + '» со всеми делами? Вернуть его будет нельзя.')) return;
+      if (!confirm(tr('Удалить календарь «{name}» со всеми делами? Вернуть его будет нельзя.', { name: state.cal.name }))) return;
       busy(this, api('/delete', {}).then(function(r) { location.href = r.next; return new Promise(function() {}); })).catch(function(e) { showError($('settings'), e.message); });
     });
   } else {

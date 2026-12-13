@@ -10,17 +10,18 @@ var SW_FILE = path.join(__dirname, '../public/javascripts/home/sw.js');
 
 router.get('/manifest.webmanifest', function(req, res) {
   var v = '?v=' + res.locals.v;
+  var tr = res.locals.tr;
   res.set('Cache-Control', 'no-cache').type('application/manifest+json').send(JSON.stringify({
-    id: '/', start_url: '/', scope: '/', display: 'standalone', lang: 'ru',
-    name: 'Домашние дела', short_name: 'Дела',
-    description: 'Общий список домашних дел с напоминаниями: на время отъезда или для тех, кто живёт вместе.',
+    id: '/', start_url: '/', scope: '/', display: 'standalone', lang: tr.lang,
+    name: tr('Домашние дела'), short_name: tr('Дела'),
+    description: tr('Общий список домашних дел с напоминаниями: на время отъезда или для тех, кто живёт вместе.'),
     background_color: '#e8f0fd', theme_color: '#e8f0fd',
     icons: [
       { src: '/images/home/icon-192.png' + v, sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: '/images/home/icon-512.png' + v, sizes: '512x512', type: 'image/png', purpose: 'any' },
       { src: '/images/home/icon-512.png' + v, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
-    shortcuts: [{ name: 'Новый календарь', url: '/new' }],
+    shortcuts: [{ name: tr('Новый календарь'), url: '/new' }],
   }));
 });
 
@@ -33,7 +34,7 @@ router.get('/sw.js', function(req, res, next) {
 });
 
 router.get('/offline', function(req, res) {
-  res.set('Cache-Control', 'no-cache').render('home/offline', { title: 'Нет связи' });
+  res.set('Cache-Control', 'no-cache').render('home/offline', { title: res.locals.tr('Нет связи') });
 });
 
 module.exports = router;

@@ -5,33 +5,46 @@ var express = require('express');
 var users = require('../lib/home-users');
 var data = require('../lib/home-data');
 var access = require('../lib/home-access');
+var i18n = require('../lib/home-i18n');
 
 var router = express.Router();
 var ORIGIN = process.env.HOME_BASE_URL || 'https://home.dimazvali.com';
 
-function period(cal) {
-  var fmt = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+function period(cal, tr) {
+  var fmt = new Intl.DateTimeFormat(tr.locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   return fmt.formatRange(new Date(cal.startDate + 'T00:00:00Z'), new Date(cal.endDate + 'T00:00:00Z'));
 }
 
 function missing(res) {
-  res.status(404).render('home/missing', { title: 'Календарь не найден' });
+  res.status(404).render('home/missing', { title: res.locals.tr('Календарь не найден') });
 }
 
 // ---------------- pages ----------------
 router.get('/', function(req, res, next) {
   if (res.locals.user) return next();
-  // tells the service worker that nobody is signed in here any more, see sw.js
-  res.set('X-Home-Guest', '1').render('home/landing', { title: 'Домашние дела на всех' });
+  var tr = res.locals.tr;
+  // The only page for search engines. "/" speaks the visitor's language, and Russian to a crawler that
+  // names none; English has an address of its own.
+  var urls = { ru: ORIGIN + '/', en: ORIGIN + '/?lang=en' };
+  res.removeHeader('X-Robots-Tag');
+  res.vary('Accept-Language');
+  // X-Home-Guest tells the service worker that nobody is signed in here any more, see sw.js
+  res.set('X-Home-Guest', '1').render('home/landing', {
+    title: tr('Домашние дела на всех'),
+    page: {
+      index: true, url: urls[tr.lang], title: tr('Уезжаете из дома или собираете коммуну?'),
+      alternates: [{ lang: 'ru', url: urls.ru }, { lang: 'en', url: urls.en }, { lang: 'x-default', url: urls.ru }],
+    },
+  });
 }, users.requireUser, async function(req, res, next) {
   try {
     var cals = await data.listForUser(res.locals.user.id);
-    res.render('home/index', { title: 'Мои календари', calendars: cals, period: period });
+    res.render('home/index', { title: res.locals.tr('Мои календари'), calendars: cals, period: function(c) { return period(c, res.locals.tr); } });
   } catch (e) { next(e); }
 });
 
 router.get('/new', users.requireUser, function(req, res) {
-  res.render('home/new', { title: 'Новый календарь', values: {}, error: null });
+  res.render('home/new', { title: res.locals.tr('Новый календарь'), values: {}, error: null });
 });
 
 router.post('/new', users.requireUser, async function(req, res, next) {
@@ -40,7 +53,7 @@ router.post('/new', users.requireUser, async function(req, res, next) {
     res.redirect('/c/' + cal.id + '#guests');
   } catch (e) {
     if (!e.input) return next(e);
-    res.status(400).render('home/new', { title: 'Новый календарь', values: req.body, error: e.message });
+    res.status(400).render('home/new', { title: res.locals.tr('Новый календарь'), values: req.body, error: res.locals.tr(e.message) });
   }
 });
 
@@ -48,23 +61,33 @@ router.post('/new', users.requireUser, async function(req, res, next) {
 router.get('/join/:token', async function(req, res, next) {
   try {
     var cal = await data.getByInvite(req.params.token);
-    if (!cal) return res.status(404).render('home/missing', { title: 'Приглашение не работает', invite: true });
+    if (!cal) return res.status(404).render('home/missing', { title: res.locals.tr('Приглашение не работает'), invite: true });
     var user = res.locals.user;
     if (user && (await access.load(cal.id, user.id))) return res.redirect('/c/' + cal.id);
     var owner = await users.getUserById(cal.ownerId);
-    res.render('home/join', { title: cal.name, cal: cal, period: period(cal), ownerName: (owner && owner.name) || '', path: '/join/' + cal.inviteToken });
+    // a messenger drawing the preview of the link names no language: use the one of the inviter
+    if (!user && !req.query.lang && !req.get('accept-language')) i18n.use(res, owner && owner.lang);
+    var tr = res.locals.tr;
+    var ownerName = (owner && owner.name) || '';
+    res.render('home/join', {
+      title: cal.name, cal: cal, period: period(cal, tr), ownerName: ownerName, path: '/join/' + cal.inviteToken,
+      page: {
+        url: ORIGIN + '/join/' + cal.inviteToken, title: cal.name,
+        text: (ownerName ? tr('{name} приглашает вас помочь с домашними делами.', { name: ownerName }) : tr('Вас приглашают помочь с домашними делами.')) + ' ' + tr('Вы увидите список и получите напоминания.'),
+      },
+    });
   } catch (e) { next(e); }
 });
 
 router.post('/join/:token', users.requireUser, async function(req, res, next) {
   try {
     var cal = await data.getByInvite(req.params.token);
-    if (!cal) return res.status(404).render('home/missing', { title: 'Приглашение не работает', invite: true });
+    if (!cal) return res.status(404).render('home/missing', { title: res.locals.tr('Приглашение не работает'), invite: true });
     if (!(await access.load(cal.id, res.locals.user.id))) await data.join(cal.id, res.locals.user.id);
     res.redirect('/c/' + cal.id);
   } catch (e) {
     if (!e.input) return next(e);
-    res.status(400).render('home/missing', { title: 'Не получилось присоединиться', message: e.message });
+    res.status(400).render('home/missing', { title: res.locals.tr('Не получилось присоединиться'), message: res.locals.tr(e.message) });
   }
 });
 
@@ -72,9 +95,9 @@ async function calendarPage(req, res, next) {
   try {
     var found = await access.load(req.params.id, res.locals.user.id);
     if (!found) return missing(res);
-    var state = await buildState(found, res.locals.user);
+    var state = await buildState(found, res.locals.user, res.locals.tr);
     res.render('home/calendar', {
-      title: found.cal.name, role: found.role, name: found.cal.name, period: period(found.cal),
+      title: found.cal.name, role: found.role, name: found.cal.name, period: period(found.cal, res.locals.tr),
       // `<` is escaped so that a title cannot close the <script> tag it is embedded in
       stateJson: JSON.stringify(state).replace(/</g, '\\u003c'),
       noChannel: !res.locals.user.email && !(res.locals.user.tgUserId && !res.locals.user.tgBlocked),
@@ -85,17 +108,17 @@ router.get('/c/:id', users.requireUser, calendarPage);
 router.get('/c/:id/o/:occ', users.requireUser, calendarPage);
 
 // ---------------- state ----------------
-async function buildState(found, user) {
+async function buildState(found, user, tr) {
   var cal = found.cal;
   var owner = found.role === 'owner';
   var parts = await Promise.all([data.listMembers(cal.id), data.listTasks(cal.id), data.listOccurrences(cal.id), owner ? user : users.getUserById(cal.ownerId)]);
   var guests = (await Promise.all(parts[0].map(function(m) { return users.getUserById(m.uid); }))).filter(Boolean);
   var state = {
     me: user.id, role: found.role,
-    cal: { id: cal.id, name: cal.name, startDate: cal.startDate, endDate: cal.endDate, tz: cal.tz, period: period(cal) },
-    owner: { id: cal.ownerId, name: (parts[3] && parts[3].name) || 'Автор календаря' },
+    cal: { id: cal.id, name: cal.name, startDate: cal.startDate, endDate: cal.endDate, tz: cal.tz, period: period(cal, tr) },
+    owner: { id: cal.ownerId, name: (parts[3] && parts[3].name) || tr('Автор календаря') },
     guests: guests.map(function(g) {
-      return { id: g.id, name: g.name || 'Без имени', reachable: !!(g.email || (g.tgUserId && !g.tgBlocked)) };
+      return { id: g.id, name: g.name || tr('Без имени'), reachable: !!(g.email || (g.tgUserId && !g.tgBlocked)) };
     }),
     tasks: {},
     occs: parts[2].map(function(o) {
@@ -119,7 +142,7 @@ router.use('/api/c/:id', users.requireUser, api);
 api.use(async function(req, res, next) {
   try {
     var found = await access.load(req.params.id, res.locals.user.id);
-    if (!found) return res.status(404).json({ error: 'Календарь не найден или вас из него удалили.' });
+    if (!found) return res.status(404).json({ error: res.locals.tr('Календарь не найден или вас из него удалили.') });
     req.found = found;
     next();
   } catch (e) { next(e); }
@@ -129,13 +152,13 @@ api.use(async function(req, res, next) {
 function change(action, fn) {
   return async function(req, res, next) {
     try {
-      if (!access.can(req.found.role, action)) return res.status(403).json({ error: 'Это может сделать только автор календаря.' });
+      if (!access.can(req.found.role, action)) return res.status(403).json({ error: res.locals.tr('Это может сделать только автор календаря.') });
       await fn(req, res);
       var found = await access.load(req.params.id, res.locals.user.id);
-      res.json(await buildState(found, res.locals.user));
+      res.json(await buildState(found, res.locals.user, res.locals.tr));
     } catch (e) {
       if (!e.input) return next(e);
-      res.status(400).json({ error: e.message });
+      res.status(400).json({ error: res.locals.tr(e.message) });
     }
   };
 }
@@ -173,7 +196,7 @@ api.post('/invite', change('edit', async function(req) { await data.rotateInvite
 api.post('/guests/:uid/remove', change('edit', async function(req) { await data.removeMember(req.found.cal.id, req.params.uid); }));
 api.post('/delete', async function(req, res, next) {
   try {
-    if (!access.can(req.found.role, 'edit')) return res.status(403).json({ error: 'Это может сделать только автор календаря.' });
+    if (!access.can(req.found.role, 'edit')) return res.status(403).json({ error: res.locals.tr('Это может сделать только автор календаря.') });
     await data.deleteCalendar(req.found.cal.id);
     res.json({ next: '/' });
   } catch (e) { next(e); }
@@ -181,7 +204,7 @@ api.post('/delete', async function(req, res, next) {
 
 router.use('/api', function(err, req, res, next) { // eslint-disable-line no-unused-vars
   console.error('[home-api]', req.method, req.originalUrl, err);
-  res.status(500).json({ error: 'Не получилось сохранить. Попробуйте ещё раз.' });
+  res.status(500).json({ error: res.locals.tr('Не получилось сохранить. Попробуйте ещё раз.') });
 });
 
 module.exports = router;

@@ -157,7 +157,7 @@ summary { font: 600 18px/1.35 var(--body); cursor: pointer; }
 
 /* the calendar as a wall of tiles */
 .wall { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-bottom: 26px; }
-.weekday { font-size: 13px; color: var(--soft); text-align: center; }
+.weekday { text-transform: capitalize; font-size: 13px; color: var(--soft); text-align: center; }
 .tile { background: var(--tile); border-radius: 5px; min-height: 104px; padding: 4px; position: relative; display: flex; flex-direction: column; gap: 3px; cursor: pointer; }
 .tile.out { background: rgba(255, 255, 255, .25); cursor: default; }
 .num { align-self: flex-start; border: 0; background: none; color: inherit; font: 600 15px/1 var(--body); padding: 5px 6px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
@@ -223,7 +223,9 @@ h1 + .g-rows { margin-top: 24px; }
 .needs li { padding: 12px 0; border-top: 1px solid var(--grout); }
 .needs { margin-bottom: 20px; }
 
-.foot { margin-top: 56px; font-size: 14px; color: var(--soft); }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 56px; font-size: 14px; color: var(--soft); }
+
+.other-lang { margin: 18px 4px 0; font-size: 14px; color: var(--soft); }
 
 /* admin panel */
 .sheet.wide { max-width: 1120px; }

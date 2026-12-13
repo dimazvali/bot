@@ -1,5 +1,6 @@
 // Time zone inputs: the device zone by default, a searchable list, and the current time there.
 (function() {
+  var tr = window.homeI18n;
   var list = document.getElementById('tz-list');
   function offset(tz) {
     return new Intl.DateTimeFormat('en', { timeZone: tz, timeZoneName: 'shortOffset' }).formatToParts(new Date())
@@ -19,8 +20,8 @@
     var base = hint.textContent;
     function show() {
       var now = null;
-      try { now = new Intl.DateTimeFormat('ru', { timeZone: input.value, hour: '2-digit', minute: '2-digit' }).format(new Date()) + ', ' + offset(input.value); } catch (e) { /* still typing */ }
-      hint.textContent = now ? 'Сейчас там ' + now + '. ' + base : 'Начните вводить город латиницей, например Tbilisi.';
+      try { now = new Intl.DateTimeFormat(tr.locale, { timeZone: input.value, hour: '2-digit', minute: '2-digit' }).format(new Date()) + ', ' + offset(input.value); } catch (e) { /* still typing */ }
+      hint.textContent = now ? tr('Сейчас там {now}.', { now: now }) + ' ' + base : tr('Начните вводить город латиницей, например Tbilisi.');
     }
     if (!input.value) input.value = device;
     input.addEventListener('input', show);

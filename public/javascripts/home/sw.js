@@ -4,7 +4,7 @@ var VERSION = '__VERSION__';
 var STATIC = 'home-static-' + VERSION;
 var PAGES = 'home-pages'; // personal: emptied on sign-out; calendar.js also keeps the fresh state here
 var V = '?v=' + VERSION;
-var SHELL = ['/offline', '/stylesheets/home/style.css' + V, '/javascripts/home/calendar.js' + V, '/javascripts/home/pwa.js' + V, '/javascripts/home/tz.js' + V];
+var SHELL = ['/offline', '/stylesheets/home/style.css' + V, '/javascripts/home/i18n.js' + V, '/javascripts/home/calendar.js' + V, '/javascripts/home/pwa.js' + V, '/javascripts/home/tz.js' + V];
 
 self.addEventListener('install', function(e) {
   e.waitUntil(caches.open(STATIC).then(function(c) { return c.addAll(SHELL); }).then(function() { return self.skipWaiting(); }));
@@ -42,6 +42,8 @@ function page(e, url) {
     if (url.pathname === '/login' || res.headers.get('X-Home-Guest')) e.waitUntil(caches.delete(PAGES));
     else if (key && res.ok) { var copy = res.clone(); e.waitUntil(caches.open(PAGES).then(function(c) { return c.put(key, copy); })); }
     else if (key && res.status === 404) e.waitUntil(caches.open(PAGES).then(function(c) { return Promise.all([c.delete(key), c.delete(key + '/state')]); }));
+    // another language was chosen: the page for "no connection" was saved in the old one
+    if (res.ok && url.searchParams.has('lang')) e.waitUntil(caches.open(STATIC).then(function(c) { return c.add(new Request('/offline', { cache: 'reload' })); }).catch(function() {}));
     return res;
   }, function() {
     return (key ? caches.match(key) : Promise.resolve()).then(function(hit) { return hit || caches.match('/offline'); });

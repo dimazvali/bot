@@ -152,3 +152,18 @@ test('inside a shared bot: only updates with the secret are trusted, the webhook
   await settle();
   assert.equal((await users.getUserById(x.anna.id)).tgBlocked, false);
 });
+
+test('everybody is addressed in their own language', async function(t) {
+  var x = await setup(t);
+  await users.setLang(x.anna.id, 'en');
+  await users.setLang(x.owner.id, 'en');
+  await reminders.tick(DUE);
+  assert.match(x.tg[0].text, /^<b>It’s time: Кот &lt;3<\/b>\nDue: 20 December, 08:00/);
+  assert.deepEqual(x.tg[0].reply_markup.inline_keyboard[0].map(function(b) { return b.text; }), ['✅ Done', 'Open']);
+  await reminders.tick(s.localToUtc('2026-12-21', '09:00', TZ));
+  assert.equal(x.mail[0].msg.title, 'Left undone: Кот <3');
+  // signing in: the language of the site wins over the one of the app
+  var r = await users.issueTelegram({ lang: 'en' });
+  await bot.handleUpdate({ message: { chat: { id: 7, type: 'private' }, from: { id: 7, language_code: 'ru' }, text: '/start login_' + r.id } });
+  assert.match(x.tg[x.tg.length - 1].text, /^Sign in to Home Chores\?/);
+});

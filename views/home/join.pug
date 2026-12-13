@@ -1,17 +1,19 @@
 extends layout
+include _lang
 block body
   main.sheet.narrow
     .panel
       h1= cal.name
       p.lead
         if ownerName
-          = ownerName + ' приглашает вас помочь с домашними делами. '
+          = tr('{name} приглашает вас помочь с домашними делами.', { name: ownerName }) + ' '
         else
-          = 'Вас приглашают помочь с домашними делами. '
-        | Вы увидите список и получите напоминания.
+          = tr('Вас приглашают помочь с домашними делами.') + ' '
+        = tr('Вы увидите список и получите напоминания.')
       p.when= period
       if user
         form(method='post' action=path)
-          button.btn.wide(type='submit') Присоединиться
+          button.btn.wide(type='submit')= tr('Присоединиться')
       else
-        a.btn.wide(href='/login?next=' + encodeURIComponent(path)) Войти и присоединиться
+        a.btn.wide(href='/login?next=' + encodeURIComponent(path))= tr('Войти и присоединиться')
+    p.other-lang: +langLink

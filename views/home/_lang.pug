@@ -1,0 +1,4 @@
+//- The same page in the other language, named in that language
+mixin langLink
+  - var other = lang === 'ru' ? 'en' : 'ru'
+  a(href=langHref(other) lang=other hreflang=other)= other === 'en' ? 'English' : 'Русский'

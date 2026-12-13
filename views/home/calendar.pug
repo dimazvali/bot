@@ -5,7 +5,7 @@ include _install
 include _dock
 block body
   main.sheet#app(data-role=role)
-    +bar('/', 'Мои календари')
+    +bar('/', tr('Мои календари'))
     .head
       div
         h1#cal-name= name
@@ -13,26 +13,26 @@ block body
         p.hint#cal-tz(hidden)
       if role === 'owner'
         .tools
-          button.btn.quiet#open-guests(type='button') Участники
-          button.btn.quiet#open-settings(type='button') Настройки
-    p.notice#offline(hidden) Нет связи. Показываем последний сохранённый список.
+          button.btn.quiet#open-guests(type='button')= tr('Участники')
+          button.btn.quiet#open-settings(type='button')= tr('Настройки')
+    p.notice#offline(hidden)= tr('Нет связи. Показываем последний сохранённый список.')
     +install()
     if noChannel
-      p.notice Напоминания пока некуда отправлять. 
-        a(href='/me') Подключите Telegram или почту
-    #strip.strip(role='group' aria-label='Дни периода')
+      p.notice= tr('Напоминания пока некуда отправлять.') + ' '
+        a(href='/me')= tr('Подключите Telegram или почту')
+    #strip.strip(role='group' aria-label=tr('Дни периода'))
     .controls
-      .switch(role='group' aria-label='Вид')
-        button(type='button' data-view='list') Список
-        button(type='button' data-view='calendar') Календарь
+      .switch(role='group' aria-label=tr('Вид'))
+        button(type='button' data-view='list')= tr('Список')
+        button(type='button' data-view='calendar')= tr('Календарь')
       if role === 'guest'
         label.mine
           input#only-mine(type='checkbox')
-          | Только мои
+          = tr('Только мои')
       else
-        button.btn#add-task(type='button') Добавить дело
+        button.btn#add-task(type='button')= tr('Добавить дело')
     #view
-    noscript: p.error Чтобы увидеть дела, включите JavaScript.
+    noscript: p.error= tr('Чтобы увидеть дела, включите JavaScript.')
 
   +dock
 
@@ -41,65 +41,65 @@ block body
   if role === 'owner'
     dialog#task-dialog(aria-labelledby='task-heading')
       form.stack#task-form
-        h2#task-heading Новое дело
+        h2#task-heading= tr('Новое дело')
         p.error(role='alert' hidden)
-        label(for='t-title') Что сделать
-        input#t-title(name='title' maxlength='120' required placeholder='Покормить кота')
-        label(for='t-note') Подробности
-        textarea#t-note(name='note' maxlength='1000' rows='3' placeholder='Корм в шкафу слева, полпакетика')
+        label(for='t-title')= tr('Что сделать')
+        input#t-title(name='title' maxlength='120' required placeholder=tr('Покормить кота'))
+        label(for='t-note')= tr('Подробности')
+        textarea#t-note(name='note' maxlength='1000' rows='3' placeholder=tr('Корм в шкафу слева, полпакетика'))
         .pair
           div
-            label(for='t-date') Дата
+            label(for='t-date')= tr('Дата')
             input#t-date(type='date' name='startDate' required)
           div
-            label(for='t-time') Успеть к
+            label(for='t-time')= tr('Успеть к')
             input#t-time(type='time' name='time' required)
-        label(for='t-repeat') Повторять
+        label(for='t-repeat')= tr('Повторять')
         select#t-repeat(name='repeat')
-          option(value='once') Один раз
-          option(value='daily') Каждый день
-          option(value='weekly') Раз в неделю
+          option(value='once')= tr('Один раз')
+          option(value='daily')= tr('Каждый день')
+          option(value='weekly')= tr('Раз в неделю')
         div#t-assignee-row
-          label(for='t-assignee') Кто сделает
+          label(for='t-assignee')= tr('Кто сделает')
           select#t-assignee(name='assigneeId')
-        p.hint#task-hint(hidden) Изменения коснутся этого и всех будущих дней. Прошедшие и выполненные останутся как есть.
+        p.hint#task-hint(hidden)= tr('Изменения коснутся этого и всех будущих дней. Прошедшие и выполненные останутся как есть.')
         .actions
-          button.btn(type='submit') Сохранить дело
-          button.btn.quiet(type='button' data-close) Отмена
+          button.btn(type='submit')= tr('Сохранить дело')
+          button.btn.quiet(type='button' data-close)= tr('Отмена')
 
     dialog#guests(aria-labelledby='guests-heading')
-      h2#guests-heading Участники
+      h2#guests-heading= tr('Участники')
       p.error(role='alert' hidden)
-      p Отправьте ссылку тем, с кем делите дела. По ней они войдут и увидят список.
+      p= tr('Отправьте ссылку тем, с кем делите дела. По ней они войдут и увидят список.')
       .inline
-        input#invite-url(readonly aria-label='Пригласительная ссылка')
-        button.btn#share(type='button') Поделиться
+        input#invite-url(readonly aria-label=tr('Пригласительная ссылка'))
+        button.btn#share(type='button')= tr('Поделиться')
       ul.methods#guest-list
-      p.hint Ссылка попала не к тем людям? 
-        button.text#rotate(type='button') Замените её.
-        |  Старая перестанет работать, участники останутся.
+      p.hint= tr('Ссылка попала не к тем людям?') + ' '
+        button.text#rotate(type='button')= tr('Замените её.')
+        = ' ' + tr('Старая перестанет работать, участники останутся.')
       .actions
-        button.btn.quiet(type='button' data-close) Закрыть
+        button.btn.quiet(type='button' data-close)= tr('Закрыть')
 
     dialog#settings(aria-labelledby='settings-heading')
       form.stack#settings-form
-        h2#settings-heading Настройки календаря
+        h2#settings-heading= tr('Настройки календаря')
         p.error(role='alert' hidden)
-        label(for='s-name') Название
+        label(for='s-name')= tr('Название')
         input#s-name(name='name' maxlength='80' required)
         .pair
           div
-            label(for='s-start') Начало
+            label(for='s-start')= tr('Начало')
             input#s-start(type='date' name='startDate' required)
           div
-            label(for='s-end') Конец
+            label(for='s-end')= tr('Конец')
             input#s-end(type='date' name='endDate' required)
         +tzField('s-tz', '')
-        p.hint Если сменить пояс, дело на 08:00 останется на 08:00, но по новому времени.
+        p.hint= tr('Если сменить пояс, дело на 08:00 останется на 08:00, но по новому времени.')
         .actions
-          button.btn(type='submit') Сохранить настройки
-          button.btn.quiet(type='button' data-close) Отмена
-        button.text.danger#delete-calendar(type='button') Удалить календарь
+          button.btn(type='submit')= tr('Сохранить настройки')
+          button.btn.quiet(type='button' data-close)= tr('Отмена')
+        button.text.danger#delete-calendar(type='button')= tr('Удалить календарь')
 
   #toast(role='status')
   script#state(type='application/json') !{stateJson}

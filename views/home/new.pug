@@ -3,21 +3,21 @@ include _bar
 include _tz
 block body
   main.sheet.narrow
-    +bar('/', 'Мои календари')
+    +bar('/', tr('Мои календари'))
     .panel
-      h1 Новый календарь
+      h1= tr('Новый календарь')
       if error
         p.error(role='alert')= error
       form.stack(method='post' action='/new')
-        label(for='name') Название
-        input#name(name='name' maxlength='80' required value=values.name placeholder='Отпуск в январе')
+        label(for='name')= tr('Название')
+        input#name(name='name' maxlength='80' required value=values.name placeholder=tr('Отпуск в январе'))
         .pair
           div
-            label(for='startDate') Начало
+            label(for='startDate')= tr('Начало')
             input#startDate(type='date' name='startDate' required value=values.startDate)
           div
-            label(for='endDate') Конец
+            label(for='endDate')= tr('Конец')
             input#endDate(type='date' name='endDate' required value=values.endDate)
         +tzField('tz', values.tz)
-        button.btn.wide(type='submit') Создать календарь
+        button.btn.wide(type='submit')= tr('Создать календарь')
   script(src='/javascripts/home/tz.js?v=' + v)
