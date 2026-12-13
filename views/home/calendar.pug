@@ -13,7 +13,7 @@ block body
         p.hint#cal-tz(hidden)
       if role === 'owner'
         .tools
-          button.btn.quiet#open-guests(type='button') Гости
+          button.btn.quiet#open-guests(type='button') Участники
           button.btn.quiet#open-settings(type='button') Настройки
     p.notice#offline(hidden) Нет связи. Показываем последний сохранённый список.
     +install()
@@ -68,16 +68,16 @@ block body
           button.btn.quiet(type='button' data-close) Отмена
 
     dialog#guests(aria-labelledby='guests-heading')
-      h2#guests-heading Гости
+      h2#guests-heading Участники
       p.error(role='alert' hidden)
-      p Отправьте ссылку тем, кто остаётся дома. По ней они войдут и увидят дела.
+      p Отправьте ссылку тем, с кем делите дела. По ней они войдут и увидят список.
       .inline
         input#invite-url(readonly aria-label='Пригласительная ссылка')
         button.btn#share(type='button') Поделиться
       ul.methods#guest-list
       p.hint Ссылка попала не к тем людям? 
         button.text#rotate(type='button') Замените её.
-        |  Старая перестанет работать, гости останутся.
+        |  Старая перестанет работать, участники останутся.
       .actions
         button.btn.quiet(type='button' data-close) Закрыть
 

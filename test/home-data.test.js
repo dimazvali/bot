@@ -150,6 +150,19 @@ test('a chore of a later day cannot be done ahead, its own day is counted in the
   assert.equal((await data.setDone(id, false, ANNA, TZ, NOW)).status, 'open');
 });
 
+test('the owner can take a chore too, a stranger cannot get one', async function() {
+  var t = await setup();
+  await data.createTask(t.cal, cat({ assigneeId: 'owner' }), NOW);
+  var occ = await data.listOccurrences(t.cal.id);
+  assert.equal(occ[0].assigneeId, 'owner');
+  await data.assign(occ[0], 'anna', false);
+  await data.assign(occ[1], 'owner', true);
+  occ = await data.listOccurrences(t.cal.id);
+  assert.deepEqual([occ[0].assigneeId, occ[1].assigneeId, occ[2].assigneeId], ['anna', 'owner', 'owner']);
+  await assert.rejects(data.assign(occ[0], 'stranger', false), { input: true });
+  await assert.rejects(data.createTask(t.cal, cat({ assigneeId: 'stranger' }), NOW), { input: true });
+});
+
 test('deleted dates do not come back after an edit', async function() {
   var t = await setup();
   var task = await data.createTask(t.cal, cat(), NOW);

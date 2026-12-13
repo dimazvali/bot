@@ -22,7 +22,7 @@ function missing(res) {
 router.get('/', function(req, res, next) {
   if (res.locals.user) return next();
   // tells the service worker that nobody is signed in here any more, see sw.js
-  res.set('X-Home-Guest', '1').render('home/landing', { title: 'Домашние дела, пока вас нет' });
+  res.set('X-Home-Guest', '1').render('home/landing', { title: 'Домашние дела на всех' });
 }, users.requireUser, async function(req, res, next) {
   try {
     var cals = await data.listForUser(res.locals.user.id);
@@ -88,13 +88,14 @@ router.get('/c/:id/o/:occ', users.requireUser, calendarPage);
 async function buildState(found, user) {
   var cal = found.cal;
   var owner = found.role === 'owner';
-  var parts = await Promise.all([data.listMembers(cal.id), data.listTasks(cal.id), data.listOccurrences(cal.id)]);
+  var parts = await Promise.all([data.listMembers(cal.id), data.listTasks(cal.id), data.listOccurrences(cal.id), owner ? user : users.getUserById(cal.ownerId)]);
   var guests = (await Promise.all(parts[0].map(function(m) { return users.getUserById(m.uid); }))).filter(Boolean);
   var state = {
     me: user.id, role: found.role,
     cal: { id: cal.id, name: cal.name, startDate: cal.startDate, endDate: cal.endDate, tz: cal.tz, period: period(cal) },
+    owner: { id: cal.ownerId, name: (parts[3] && parts[3].name) || 'Автор календаря' },
     guests: guests.map(function(g) {
-      return { id: g.id, name: g.name || 'Гость', reachable: !!(g.email || (g.tgUserId && !g.tgBlocked)) };
+      return { id: g.id, name: g.name || 'Без имени', reachable: !!(g.email || (g.tgUserId && !g.tgBlocked)) };
     }),
     tasks: {},
     occs: parts[2].map(function(o) {

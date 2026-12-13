@@ -102,13 +102,14 @@ router.get('/c/:id', async function(req, res, next) {
     var parts = await Promise.all([data.listMembers(cal.id), data.listTasks(cal.id), data.listOccurrences(cal.id), users.getUserById(cal.ownerId)]);
     var guests = await Promise.all(parts[0].map(async function(m) { return { user: await users.getUserById(m.uid), uid: m.uid, joinedAt: m.joinedAt }; }));
     var names = guests.reduce(function(m, g) { m[g.uid] = label(g.user); return m; }, {});
+    names[cal.ownerId] = label(parts[3]);
     var now = Date.now();
     res.render('home/admin/calendar', {
       title: cal.name, nav: 'calendars', cal: cal, owner: parts[3], guests: guests,
       tasks: parts[1].map(function(t) {
         var occs = parts[2].filter(function(o) { return o.taskId === t.id; });
         return {
-          task: t, who: t.assigneeId ? names[t.assigneeId] || 'Бывший гость' : 'Не назначено',
+          task: t, who: t.assigneeId ? names[t.assigneeId] || 'Бывший участник' : 'Не назначено',
           done: occs.filter(function(o) { return o.status === 'done'; }).length, total: occs.length,
           late: occs.filter(function(o) { return o.status === 'open' && o.dueAt <= now; }).length,
         };

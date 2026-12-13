@@ -1,5 +1,6 @@
 extends layout
 include _bar
+include _footer
 include _google
 mixin method(kind, label, detail)
   li
@@ -44,3 +45,4 @@ block body
               button.btn.quiet(type='submit') Прислать код
     form.logout(method='post' action='/auth/logout')
       button.text(type='submit') Выйти
+    +footer

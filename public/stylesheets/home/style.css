@@ -223,6 +223,8 @@ h1 + .g-rows { margin-top: 24px; }
 .needs li { padding: 12px 0; border-top: 1px solid var(--grout); }
 .needs { margin-bottom: 20px; }
 
+.foot { margin-top: 56px; font-size: 14px; color: var(--soft); }
+
 /* admin panel */
 .sheet.wide { max-width: 1120px; }
 .wide h1 { margin-bottom: 14px; }

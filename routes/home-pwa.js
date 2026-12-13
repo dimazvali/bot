@@ -13,7 +13,7 @@ router.get('/manifest.webmanifest', function(req, res) {
   res.set('Cache-Control', 'no-cache').type('application/manifest+json').send(JSON.stringify({
     id: '/', start_url: '/', scope: '/', display: 'standalone', lang: 'ru',
     name: 'Домашние дела', short_name: 'Дела',
-    description: 'Список дел по дому для тех, кто остаётся, пока вас нет.',
+    description: 'Общий список домашних дел с напоминаниями: на время отъезда или для тех, кто живёт вместе.',
     background_color: '#e8f0fd', theme_color: '#e8f0fd',
     icons: [
       { src: '/images/home/icon-192.png' + v, sizes: '192x192', type: 'image/png', purpose: 'any' },

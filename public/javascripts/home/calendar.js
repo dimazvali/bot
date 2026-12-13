@@ -64,8 +64,9 @@
   function person(id) {
     if (!id) return 'Не назначено';
     if (id === state.me) return 'Вы';
+    if (id === state.owner.id) return state.owner.name;
     var g = state.guests.find(function(x) { return x.id === id; });
-    return g ? g.name : 'Бывший гость';
+    return g ? g.name : 'Бывший участник';
   }
 
   function api(path, body) {
@@ -356,7 +357,7 @@
         } });
         fillGuests(select, o.assigneeId);
         body.push(h('label', { for: 'card-assignee' }, 'Кто сделает'), select);
-        if (!state.guests.length) body.push(h('p.hint', {}, 'Назначить можно гостя, который уже присоединился по ссылке.'));
+        if (!state.guests.length) body.push(h('p.hint', {}, 'Остальные появятся здесь, когда присоединятся по ссылке.'));
       } else if (!o.done) {
         body.push(h('p', {}, 'Кто сделает: ' + person(o.assigneeId)));
       }
@@ -379,6 +380,7 @@
 
   function fillGuests(select, value) {
     select.replaceChildren(h('option', { value: '' }, 'Не назначено'));
+    select.append(h('option', { value: state.owner.id }, 'Я')); // only the owner assigns
     state.guests.forEach(function(g) { select.append(h('option', { value: g.id }, g.name)); });
     select.value = value || '';
   }
@@ -388,7 +390,7 @@
     $('guest-list').replaceChildren.apply($('guest-list'), state.guests.length ? state.guests.map(function(g) {
       return h('li', {}, h('div', {}, h('strong', {}, g.name), g.reachable ? '' : h('span', {}, 'напоминания не подключены')),
         h('button.text', { type: 'button', onclick: function() {
-          if (confirm('Удалить гостя ' + g.name + '? Его дела станут неназначенными.')) busy(this, change('/guests/' + g.id + '/remove', {})).catch(function(e) { showError($('guests'), e.message); });
+          if (confirm('Удалить участника ' + g.name + '? Его дела станут неназначенными.')) busy(this, change('/guests/' + g.id + '/remove', {})).catch(function(e) { showError($('guests'), e.message); });
         } }, 'Удалить'));
     }) : [h('li', {}, 'Пока никто не присоединился.')]);
   }
