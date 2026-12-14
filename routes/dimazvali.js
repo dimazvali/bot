@@ -1677,6 +1677,13 @@ router.get(['/lab/ktm-5/', '/lab/ktm-5/index.html'], (req, res) => {
     res.type('html').send(labKtm5Page.render(labKtm5Html, labKtm5Page.lang(req)));
 });
 
+// the TV tower: the static page as is, except ?lang=en, which gets an English <head> (lib/lab-tv-tower-page.js)
+var labTvTowerEn = require('../lib/lab-tv-tower-page').renderEn(fs.readFileSync(path.join(__dirname, '../public/lab/tv-tower/index.html'), 'utf8'));
+router.get('/lab/tv-tower/', (req, res, next) => {
+    if (req.query.lang !== 'en' || !/^\/lab\/tv-tower\/(\?|$)/.test(req.url)) return next();
+    res.type('html').send(labTvTowerEn);
+});
+
 // "Что в имени" (Georgian place names): same scheme, plus a head of its own for every word page ?w=<slug>
 // (lib/lab-toponyms-page.js); the word pages go to the sitemap too
 var labToponymsPage = require('../lib/lab-toponyms-page');
