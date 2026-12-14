@@ -325,10 +325,8 @@ module.exports = function createConsole(deps) {
     var url = String(req.body.url || HOOK_URL).trim();
     if (!/^https:\/\/\S+$/.test(url)) return go(res, '/bot', 'error', 'Адрес вебхука — https://…');
     try {
-      var hook = { url: url };
-      // home.dimazvali.com shares this bot and only trusts updates that carry the secret
-      if (homeBot.status().shared) hook.secret_token = homeBot.webhookSecret();
-      await tg.call('setWebhook', hook);
+      // home.dimazvali.com shares this bot and only trusts updates that carry its secret
+      await tg.call('setWebhook', homeBot.hookFor(url));
       log({ silent: true, admin: res.locals.admin.id, text: res.locals.admin.name + ' ставит вебхук ' + url });
       go(res, '/bot', 'ok', 'Вебхук: ' + url);
     } catch (err) {

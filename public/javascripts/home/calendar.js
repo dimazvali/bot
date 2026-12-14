@@ -134,6 +134,7 @@
   function fail(e) { toast(e.message); }
 
   function mark(o, done) {
+    if (done && navigator.vibrate) navigator.vibrate([15, 60, 30]); // stronger than an ordinary press, see pwa.js
     justDone = done ? o.id : null;
     return change('/o/' + o.id + '/done', { done: done }, o.id).then(function() {
       if (done) toast(tr('Сделано: {title}', { title: o.title }), tr('Отменить'), function() { mark(o, false); });
@@ -322,11 +323,12 @@
   var card = $('card');
   card.addEventListener('close', function() { history.replaceState(null, '', root); });
 
-  // question: null | 'assign' | 'delete', asked inside the card itself
+  // question: null | 'assign' | 'take' | 'delete', asked inside the card itself
   function openCard(id, question, uid) {
     var o = byId(id);
     if (!o) { toast(tr('Этого дела больше нет.')); history.replaceState(null, '', root); return; }
     var later = state.occs.filter(function(x) { return x.taskId === o.taskId && !x.done && x.date > o.date; });
+    var free = later.filter(function(x) { return !x.assigneeId; });
     var day = fmt(o.date, { day: 'numeric', month: 'long' });
     function act(button, path, body, text) {
       busy(button, change('/o/' + o.id + path, body)).then(function() {
@@ -345,6 +347,10 @@
       body.push(h('div.ask', {}, h('p', {}, who), h('div.actions', {},
         h('button.btn', { type: 'button', onclick: function() { act(this, '/assign', { uid: uid, all: true }, tr('Изменено на всех датах')); } }, tr('На все, их {n}', { n: later.length + 1 })),
         h('button.btn.quiet', { type: 'button', onclick: function() { act(this, '/assign', { uid: uid }, tr('Изменено на {day}', { day: day })); } }, tr('Только на {day}', { day: day })))));
+    } else if (question === 'take') {
+      body.push(h('div.ask', {}, h('p', {}, tr('Забрать себе и все следующие свободные даты?')), h('div.actions', {},
+        h('button.btn', { type: 'button', onclick: function() { act(this, '/take', { all: true }, tr('Теперь это ваше дело')); } }, tr('На все, их {n}', { n: free.length + 1 })),
+        h('button.btn.quiet', { type: 'button', onclick: function() { act(this, '/take', {}, tr('Теперь это ваше дело')); } }, tr('Только на {day}', { day: day })))));
     } else if (question === 'delete') {
       body.push(h('div.ask', {}, h('p', {}, later.length ? tr('Какие даты удалить?') : tr('Удалить это дело?')), h('div.actions', {},
         h('button.btn.alarm', { type: 'button', onclick: function() { act(this, '/delete', { scope: 'one' }, tr('Удалено')); } }, later.length ? tr('Только {day}', { day: day }) : tr('Удалить')),
@@ -367,6 +373,9 @@
       if (early) body.push(h('p.hint', {}, tr('Отметить можно будет {day}.', { day: day })));
       body.push(h('div.actions', {},
         early ? '' : h('button.btn' + (o.done ? '.quiet' : ''), { type: 'button', onclick: function() { busy(this, mark(o, !o.done)).then(function() { card.close(); }); } }, o.done ? tr('Вернуть в список') : tr('Выполнено')),
+        owner || o.done || o.assigneeId ? '' : h('button.btn' + (early ? '' : '.quiet'), { type: 'button', onclick: function() {
+          if (free.length) openCard(id, 'take'); else act(this, '/take', {}, tr('Теперь это ваше дело'));
+        } }, tr('Забрать себе')),
         h('button.btn.quiet', { type: 'button', 'data-close': true }, tr('Закрыть'))));
       if (owner) {
         body.push(h('div.actions.minor', {},

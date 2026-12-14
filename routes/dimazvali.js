@@ -132,8 +132,9 @@ async function uploadImageSizes(buffer, storagePath) {
 }
 
 
-setTimeout(function () {
-    axios.get(`https://api.telegram.org/bot${token}/setWebHook?url=https://bot.dimazvali.com/hook`).then(() => {
+// hookFor adds the secret home.dimazvali.com relies on. A local copy must not touch the production webhook.
+if (process.env.develop !== 'true') setTimeout(function () {
+    axios.post(`https://api.telegram.org/bot${token}/setWebhook`, homeBot.hookFor('https://bot.dimazvali.com/hook')).then(() => {
         console.log(`dimazvali hook set on ${ngrok}`)
     }).catch(handleError)
 }, 1000)

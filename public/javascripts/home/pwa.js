@@ -90,3 +90,11 @@
   button.addEventListener('click', function() { if (prompt) prompt.prompt(); box.hidden = true; });
   addEventListener('appinstalled', function() { box.hidden = true; });
 })();
+
+// A light tap in the hand for every pressed button. Safari has no vibration API, so iPhones stay silent.
+// Listens before the button's own handler: that one may replace the tap with a stronger one.
+if (navigator.vibrate) {
+  document.addEventListener('click', function(e) {
+    if (e.isTrusted && e.target.closest('button, .btn, summary, input[type=checkbox]')) navigator.vibrate(12);
+  }, true);
+}

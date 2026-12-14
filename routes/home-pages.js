@@ -190,6 +190,9 @@ api.post('/o/:occ/done', change('complete', async function(req, res) {
 api.post('/o/:occ/assign', change('edit', async function(req) {
   await data.assign(await occurrence(req), req.body.uid, req.body.all === true);
 }));
+api.post('/o/:occ/take', change('take', async function(req, res) {
+  await data.take(await occurrence(req), res.locals.user.id, req.body.all === true);
+}));
 api.post('/o/:occ/delete', change('edit', async function(req) {
   await data.deleteOccurrence(await occurrence(req), req.body.scope === 'following' ? 'following' : 'one');
 }));

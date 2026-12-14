@@ -163,6 +163,32 @@ test('the owner can take a chore too, a stranger cannot get one', async function
   await assert.rejects(data.createTask(t.cal, cat({ assigneeId: 'stranger' }), NOW), { input: true });
 });
 
+test('taking a free chore: one date or all free ones, never somebody else\'s', async function() {
+  var x = await setup();
+  await data.createTask(x.cal, cat(), NOW);
+  async function list() { return data.listOccurrences(x.cal.id); }
+  await data.assign(at(await list(), '2026-12-23'), 'boris', false);
+  await data.take(at(await list(), '2026-12-20'), 'anna', false);
+  assert.deepEqual((await list()).map(function(o) { return o.assigneeId; }), ['anna', null, null, 'boris', null, null, null]);
+  await data.take(at(await list(), '2026-12-21'), 'anna', true);
+  assert.deepEqual((await list()).map(function(o) { return o.assigneeId; }), ['anna', 'anna', 'anna', 'boris', 'anna', 'anna', 'anna']);
+  await assert.rejects(data.take(at(await list(), '2026-12-23'), 'anna', false), { input: true });
+  await assert.rejects(data.take(at(await list(), '2026-12-20'), 'boris', true), { input: true });
+  await assert.rejects(data.take(at(await list(), '2026-12-20'), 'stranger', false), { input: true });
+  assert.equal(access.can('guest', 'take'), true);
+  assert.equal(access.can(null, 'take'), false);
+});
+
+test('two guests taking a chore at once: one gets it', async function() {
+  var x = await setup();
+  await data.createTask(x.cal, cat({ repeat: 'once' }), NOW);
+  var occ = (await data.listOccurrences(x.cal.id))[0];
+  var r = await Promise.allSettled([data.take(occ, 'anna', true), data.take(occ, 'boris', true)]);
+  assert.deepEqual(r.map(function(i) { return i.status; }).sort(), ['fulfilled', 'rejected']);
+  await data.setDone(occ.id, true, ANNA, TZ, NOW);
+  await assert.rejects(data.take(occ, 'anna', false), { input: true });
+});
+
 test('deleted dates do not come back after an edit', async function() {
   var t = await setup();
   var task = await data.createTask(t.cal, cat(), NOW);

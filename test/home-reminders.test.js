@@ -134,6 +134,9 @@ test('inside a shared bot: only updates with the secret are trusted, the webhook
   var set = calls.find(function(c) { return c.method === 'setWebhook'; });
   assert.deepEqual([set.url, set.secret_token], ['https://big.example/hook', bot.webhookSecret()]);
 
+  // whoever else sets this webhook must keep the secret: without it sign-in by Telegram dies
+  assert.deepEqual(bot.hookFor('https://big.example/hook'), { url: 'https://big.example/hook', secret_token: bot.webhookSecret() });
+
   var settle = function() { return new Promise(function(r) { setTimeout(r, 30); }); };
   var r = await users.issueTelegram({});
   // a forged press must neither sign anybody in nor reach the other bot's handlers
@@ -166,4 +169,14 @@ test('everybody is addressed in their own language', async function(t) {
   var r = await users.issueTelegram({ lang: 'en' });
   await bot.handleUpdate({ message: { chat: { id: 7, type: 'private' }, from: { id: 7, language_code: 'ru' }, text: '/start login_' + r.id } });
   assert.match(x.tg[x.tg.length - 1].text, /^Sign in to Home Chores\?/);
+});
+
+test('nobody sets the webhook of the shared bot past hookFor()', function() {
+  var fs = require('fs');
+  var path = require('path');
+  ['dimazvali.js', 'dimazvali-console.js'].forEach(function(f) {
+    fs.readFileSync(path.join(__dirname, '../routes', f), 'utf8').split(/\r?\n/).forEach(function(line) {
+      if (/setwebhook/i.test(line) && !/^\s*\/\//.test(line)) assert.match(line, /hookFor\(/, f);
+    });
+  });
 });
