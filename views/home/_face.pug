@@ -1,0 +1,6 @@
+//- A person: picture or letter. f: what view() in lib/home-avatars.js returns; calendar.js draws the same.
+mixin face(f)
+  if f.url
+    img.face(src=f.url alt='' width='256' height='256')&attributes(attributes)
+  else
+    b.face(class='tone-' + f.tone aria-hidden='true')&attributes(attributes)= f.letter

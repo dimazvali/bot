@@ -7,6 +7,8 @@ var data = require('../lib/home-data');
 var access = require('../lib/home-access');
 var i18n = require('../lib/home-i18n');
 var alerts = require('../lib/home-alerts');
+var avatars = require('../lib/home-avatars');
+var og = require('../lib/home-og');
 
 var router = express.Router();
 var ORIGIN = process.env.HOME_BASE_URL || 'https://home.dimazvali.com';
@@ -44,6 +46,12 @@ router.get('/', function(req, res, next) {
   } catch (e) { next(e); }
 });
 
+// The same description for those who are signed in: for them "/" is the list of calendars.
+router.get('/about', function(req, res) {
+  if (!res.locals.user) return res.redirect(i18n.known(req.query.lang) ? '/?lang=' + req.query.lang : '/');
+  res.render('home/landing', { title: res.locals.tr('О сервисе') });
+});
+
 router.get('/new', users.requireUser, function(req, res) {
   res.render('home/new', { title: res.locals.tr('Новый календарь'), values: {}, error: null });
 });
@@ -71,13 +79,26 @@ router.get('/join/:token', async function(req, res, next) {
     if (!user && !req.query.lang && !req.get('accept-language')) i18n.use(res, owner && owner.lang);
     var tr = res.locals.tr;
     var ownerName = (owner && owner.name) || '';
+    var about = { name: cal.name, period: period(cal, tr) };
     res.render('home/join', {
       title: cal.name, cal: cal, period: period(cal, tr), ownerName: ownerName, path: '/join/' + cal.inviteToken,
       page: {
         url: ORIGIN + '/join/' + cal.inviteToken, title: cal.name,
+        image: ORIGIN + '/join/' + cal.inviteToken + '/' + tr.lang + '-' + og.version(about, tr.lang) + '.jpg', imageAlt: cal.name + ', ' + about.period,
         text: (ownerName ? tr('{name} приглашает вас помочь с домашними делами.', { name: ownerName }) : tr('Вас приглашают помочь с домашними делами.')) + ' ' + tr('Вы увидите список и получите напоминания.'),
       },
     });
+  } catch (e) { next(e); }
+});
+
+// The secret of the link opens its picture too, and a replaced link closes it. The version is only there
+// to make messengers ask again: the answer is always the current name.
+router.get('/join/:token/:lang(ru|en)-:version.jpg', async function(req, res, next) {
+  try {
+    var cal = await data.getByInvite(req.params.token);
+    if (!cal) return res.sendStatus(404);
+    var image = await og.image({ name: cal.name, period: period(cal, i18n.translator(req.params.lang)) }, req.params.lang);
+    res.set('Cache-Control', 'public, max-age=86400').type('image/jpeg').send(image);
   } catch (e) { next(e); }
 });
 
@@ -118,9 +139,9 @@ async function buildState(found, user, tr) {
   var state = {
     me: user.id, role: found.role,
     cal: { id: cal.id, name: cal.name, startDate: cal.startDate, endDate: cal.endDate, tz: cal.tz, period: period(cal, tr) },
-    owner: { id: cal.ownerId, name: (parts[3] && parts[3].name) || tr('Автор календаря') },
+    owner: { id: cal.ownerId, name: (parts[3] && parts[3].name) || tr('Автор календаря'), face: parts[3] ? avatars.view(parts[3]) : null },
     guests: guests.map(function(g) {
-      return { id: g.id, name: g.name || tr('Без имени'), reachable: !!(g.email || (g.tgUserId && !g.tgBlocked)) };
+      return { id: g.id, name: g.name || tr('Без имени'), face: avatars.view(g), reachable: !!(g.email || (g.tgUserId && !g.tgBlocked)) };
     }),
     tasks: {},
     occs: parts[2].map(function(o) {

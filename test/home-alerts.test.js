@@ -51,7 +51,7 @@ async function serve(t, api) {
 
 test('a new account is reported once, the next sign-in is not', async function(t) {
   var sent = [];
-  var s = await serve(t, async function(method, p) { sent.push(p); return {}; });
+  var s = await serve(t, async function(method, p) { if (method === 'sendMessage') sent.push(p); return {}; });
   assert.equal((await s.signIn('anna@example.com')).status, 302);
   assert.equal(sent.length, 1);
   assert.equal(sent[0].chat_id, '42');
@@ -64,7 +64,7 @@ test('a new account is reported once, the next sign-in is not', async function(t
 
 test('a new calendar is reported with its owner, a rejected form is not', async function(t) {
   var sent = [];
-  var s = await serve(t, async function(method, p) { sent.push(p); return {}; });
+  var s = await serve(t, async function(method, p) { if (method === 'sendMessage') sent.push(p); return {}; });
   var owner = await users.login({ kind: 'telegram', id: '1', name: 'Анна', username: 'anna' });
   var cookie = await s.session(owner.id);
   assert.equal((await s.post('/new', { name: '', startDate: DAY, endDate: DAY, tz: 'UTC' }, cookie)).status, 400);

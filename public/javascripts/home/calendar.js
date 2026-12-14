@@ -70,6 +70,18 @@
     return g ? g.name : tr('Бывший участник');
   }
 
+  // The same as the mixin in _face.pug. Nothing for people who have left.
+  function face(id) {
+    var p = id === state.owner.id ? state.owner : state.guests.find(function(x) { return x.id === id; });
+    if (!p || !p.face) return '';
+    return p.face.url ? h('img.face', { src: p.face.url, alt: '' }) : h('b.face.tone-' + p.face.tone, { 'aria-hidden': 'true' }, p.face.letter);
+  }
+  function drawPeople() {
+    var all = [state.owner].concat(state.guests).map(function(p) { return h('li', { title: p.name }, face(p.id), h('bdi', {}, person(p.id))); });
+    if (owner) all.push(h('li', {}, h('button', { type: 'button', onclick: function() { $('open-guests').click(); } }, h('i.face', { 'aria-hidden': 'true' }, '+'), h('bdi', {}, tr('Пригласить')))));
+    $('people').replaceChildren.apply($('people'), all);
+  }
+
   function api(path, body) {
     return fetch('/api' + root + path, {
       method: body === undefined ? 'GET' : 'POST',
@@ -152,7 +164,7 @@
       h('button.open', { type: 'button', onclick: function() { openCard(o.id); } },
         h('strong', {}, o.title),
         h('span', {}, o.done ? tr('Сделано: {name}', { name: o.doneByName || '' }) : when),
-        h('em' + (o.assigneeId ? '' : '.nobody'), {}, person(o.assigneeId))));
+        h('em' + (o.assigneeId ? '' : '.nobody'), {}, face(o.assigneeId), h('bdi', {}, person(o.assigneeId)))));
   }
   function group(title, items, withDate, cls) {
     return h('section.group' + (cls || ''), {}, h('h2', {}, title), h('ul.chores', {}, items.map(function(o) { return row(o, withDate); })));
@@ -276,6 +288,7 @@
     $('cal-tz').hidden = offset(device) === offset(state.cal.tz);
     $('cal-tz').textContent = tr('Время дел: {place}', { place: state.cal.tz.split('/').pop().replace(/_/g, ' ') + ', ' + offset(state.cal.tz) });
     document.querySelectorAll('[data-view]').forEach(function(b) { b.setAttribute('aria-pressed', String(b.dataset.view === view)); });
+    drawPeople();
     strip();
     $('view').replaceChildren.apply($('view'), view === 'calendar' ? calendarView() : listView());
     if (owner) drawGuests();
@@ -366,7 +379,7 @@
         body.push(h('label', { for: 'card-assignee' }, tr('Кто сделает')), select);
         if (!state.guests.length) body.push(h('p.hint', {}, tr('Остальные появятся здесь, когда присоединятся по ссылке.')));
       } else if (!o.done) {
-        body.push(h('p', {}, tr('Кто сделает: {name}', { name: person(o.assigneeId) })));
+        body.push(h('p.doer', {}, face(o.assigneeId), tr('Кто сделает: {name}', { name: person(o.assigneeId) })));
       }
       if (o.done) body.push(h('p', {}, tr('Сделано: {name}, {when}', { name: o.doneByName || '', when: timeIn(o.doneAt) })));
       var early = !o.done && ahead(o);
@@ -398,7 +411,7 @@
   function drawGuests() {
     $('invite-url').value = state.inviteUrl;
     $('guest-list').replaceChildren.apply($('guest-list'), state.guests.length ? state.guests.map(function(g) {
-      return h('li', {}, h('div', {}, h('strong', {}, g.name), g.reachable ? '' : h('span', {}, tr('напоминания не подключены'))),
+      return h('li', {}, face(g.id), h('div', {}, h('strong', {}, g.name), g.reachable ? '' : h('span', {}, tr('напоминания не подключены'))),
         h('button.text', { type: 'button', onclick: function() {
           if (confirm(tr('Удалить участника {name}? Его дела станут неназначенными.', { name: g.name }))) busy(this, change('/guests/' + g.id + '/remove', {})).catch(function(e) { showError($('guests'), e.message); });
         } }, tr('Удалить')));

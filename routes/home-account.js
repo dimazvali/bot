@@ -1,6 +1,7 @@
 'use strict';
 // Sign-in (Google, email, Telegram), profile and the bot webhook of home.dimazvali.com.
 var express = require('express');
+var bodyParser = require('body-parser');
 var { OAuth2Client } = require('google-auth-library');
 var users = require('../lib/home-users');
 var data = require('../lib/home-data');
@@ -8,6 +9,7 @@ var bot = require('../lib/home-bot');
 var mailer = require('../lib/home-mailer');
 var i18n = require('../lib/home-i18n');
 var alerts = require('../lib/home-alerts');
+var avatars = require('../lib/home-avatars');
 
 var router = express.Router();
 var ORIGIN = process.env.HOME_BASE_URL || 'https://home.dimazvali.com';
@@ -27,6 +29,7 @@ var ERRORS = {
   taken: 'Этот способ входа уже привязан к другому аккаунту с календарями. Войдите в тот аккаунт и отвяжите его там.',
   last: 'Это единственный способ входа. Сначала подключите другой.',
   name: 'Напишите имя.',
+  photo: 'Фото не загрузилось. Попробуйте другое.',
 };
 function errorText(req, res) {
   var key = String(req.query.error || '');
@@ -68,6 +71,8 @@ router.use(async function(req, res, next) {
       var lang = chosen || user.lang || res.locals.lang;
       if (lang !== user.lang) await users.setLang(user.id, lang);
       i18n.use(res, lang);
+      res.locals.myFace = avatars.view(user);
+      avatars.find(user);
     }
     next();
   } catch (e) { next(e); }
@@ -94,6 +99,7 @@ function requestOptions(req, res) {
 async function finish(res, opts, identity) {
   if (opts.purpose === 'link') {
     var r = await users.link(opts.uid, identity, data.isUserIdle);
+    if (r.ok) avatars.find(r.user, true);
     return r.ok ? '/me' : '/me?error=' + r.reason;
   }
   var user = await users.login(identity);
@@ -225,6 +231,30 @@ router.post('/me/name', async function(req, res, next) {
     var target = users.safeNext(req.body.next, '/me');
     var ok = await users.rename(res.locals.user.id, req.body.name);
     res.redirect(ok ? target : (res.locals.user.name ? '/me?error=name' : '/welcome?error=name&next=' + encodeURIComponent(target)));
+  } catch (e) { next(e); }
+});
+
+// me.js sends a ready square picture; whatever arrives is decoded and saved anew
+router.post('/me/avatar', users.requireUser, bodyParser.raw({ type: 'image/*', limit: '3mb' }), async function(req, res) {
+  try {
+    await avatars.save(res.locals.user.id, req.body);
+    res.json({ ok: true });
+  } catch (e) { res.status(400).json({ error: res.locals.tr(ERRORS.photo) }); }
+});
+
+router.post('/me/avatar/remove', users.requireUser, async function(req, res, next) {
+  try {
+    await avatars.remove(res.locals.user.id);
+    res.redirect('/me');
+  } catch (e) { next(e); }
+});
+
+// The address changes with the picture, so it can be kept for good.
+router.get('/avatar/:uid/:version', async function(req, res, next) {
+  try {
+    var image = res.locals.user && await avatars.read(req.params.uid, req.params.version);
+    if (!image) return res.sendStatus(404);
+    res.set('Cache-Control', 'private, max-age=31536000, immutable').type('image/webp').send(image);
   } catch (e) { next(e); }
 });
 

@@ -17,6 +17,15 @@ block body
       h1= tr('Профиль')
       if error
         p.error(role='alert')= error
+      .portrait
+        +face(myFace)
+        div
+          input#photo(type='file' accept='image/*' hidden)
+          button.btn.quiet#photo-pick(type='button')= myFace.url ? tr('Сменить фото') : tr('Добавить фото')
+          if myFace.url
+            form(method='post' action='/me/avatar/remove')
+              button.text(type='submit')= tr('Убрать фото')
+      p.error#photo-error(role='alert' hidden)
       form.stack(method='post' action='/me/name')
         input(type='hidden' name='next' value='/me')
         label(for='name')= tr('Имя')
@@ -46,3 +55,4 @@ block body
     form.logout(method='post' action='/auth/logout')
       button.text(type='submit')= tr('Выйти')
     +footer
+  script(src='/javascripts/home/me.js?v=' + v)

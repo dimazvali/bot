@@ -10,6 +10,7 @@ var bot = require('../lib/home-bot');
 var mailer = require('../lib/home-mailer');
 var reminders = require('../lib/home-reminders');
 var alerts = require('../lib/home-alerts');
+var avatars = require('../lib/home-avatars');
 
 // Same project and credentials as routes/memories.js; collections are prefixed with `home`.
 var homeApp = getApps().find(function(a) { return a.name === 'home'; }) || initializeApp({
@@ -24,6 +25,7 @@ var homeApp = getApps().find(function(a) { return a.name === 'home'; }) || initi
 var db = getFirestore(homeApp);
 data.init(db);
 users.init(db);
+avatars.init(db);
 mailer.init();
 
 // A local copy shares the database with production: it must neither send anything nor take the webhook.

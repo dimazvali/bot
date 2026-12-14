@@ -1,4 +1,5 @@
 extends layout
+include _bar
 include _footer
 mixin chore(time, title, who, done)
   li.chore(class=done ? 'done' : '')
@@ -15,15 +16,19 @@ mixin step(time, title, text)
       span= text
 block body
   main.sheet.landing
-    header.bar
-      span.brand= tr('Домашние дела')
-      a(href='/login')= tr('Войти')
+    if user
+      +bar('/', tr('Мои календари'))
+    else
+      header.bar
+        span.brand= tr('Домашние дела')
+        a(href='/login')= tr('Войти')
     .hero
       .pitch
         h1= tr('Уезжаете из дома или собираете коммуну?')
         p.lead= tr('Запишите домашние дела, распределите их и отправьте ссылку тем, кто будет помогать. Сервис напомнит каждому вовремя, а вам напишет, если что-то забыли.')
-        a.btn(href='/login?next=/new')= tr('Создать календарь')
-        p.hint= tr('Вас пригласили? Откройте ссылку, которую вам прислали.')
+        a.btn(href=user ? '/new' : '/login?next=/new')= tr('Создать календарь')
+        if !user
+          p.hint= tr('Вас пригласили? Откройте ссылку, которую вам прислали.')
       section.today-wall(aria-label=tr('Пример календаря'))
         h2= tr('Сегодня')
         p#demo-left(role='status')= tr('Осталось {left} из {total}.', { left: 3, total: 4 }) + ' ' + tr('Попробуйте отметить.')
@@ -47,6 +52,6 @@ block body
           li= tr('Период: пока вас нет или пока живёте вместе.')
           li= tr('Список дел: разовых, ежедневных или раз в неделю.')
           li= tr('Ссылка для тех, кто помогает. Устанавливать им ничего не нужно.')
-        a.btn.quiet(href='/login?next=/new')= tr('Создать календарь')
+        a.btn.quiet(href=user ? '/new' : '/login?next=/new')= tr('Создать календарь')
     +footer
   script(src='/javascripts/home/landing.js?v=' + v)

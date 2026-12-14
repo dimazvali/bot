@@ -15,6 +15,7 @@ block body
         .tools
           button.btn.quiet#open-guests(type='button')= tr('Участники')
           button.btn.quiet#open-settings(type='button')= tr('Настройки')
+    ul.people#people(aria-label=tr('Участники'))
     p.notice#offline(hidden)= tr('Нет связи. Показываем последний сохранённый список.')
     +install()
     if noChannel

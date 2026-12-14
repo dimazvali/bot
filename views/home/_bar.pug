@@ -1,7 +1,10 @@
+include _face
 mixin bar(backHref, backText)
   header.bar
     if backHref
       a(href=backHref)= backText
     else
       span.brand= tr('Домашние дела')
-    a(href='/me')= user.name || tr('Профиль')
+    a.who(href='/me')
+      +face(myFace)
+      bdi= user.name || tr('Профиль')

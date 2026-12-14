@@ -4,4 +4,6 @@ mixin footer
     span
       = tr('Автор сервиса:') + ' '
       a(href='https://it.dimazvali.com/cv/' target='_blank' rel='noopener')= tr('Дмитрий Шестаков')
+    if user
+      a(href='/about')= tr('О сервисе')
     +langLink
