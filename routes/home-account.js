@@ -10,6 +10,7 @@ var mailer = require('../lib/home-mailer');
 var i18n = require('../lib/home-i18n');
 var alerts = require('../lib/home-alerts');
 var avatars = require('../lib/home-avatars');
+var push = require('../lib/home-push');
 
 var router = express.Router();
 var ORIGIN = process.env.HOME_BASE_URL || 'https://home.dimazvali.com';
@@ -39,6 +40,7 @@ function errorText(req, res) {
 router.use(function(req, res, next) {
   res.locals.v = ASSET_VER;
   res.locals.origin = ORIGIN;
+  res.locals.pushKey = push.publicKey();
   i18n.use(res, i18n.fromRequest(req));
   // this page in another language; a page shown in answer to a form keeps only its address
   res.locals.langHref = function(lang) {
@@ -246,6 +248,25 @@ router.post('/me/avatar/remove', users.requireUser, async function(req, res, nex
   try {
     await avatars.remove(res.locals.user.id);
     res.redirect('/me');
+  } catch (e) { next(e); }
+});
+
+// The first message comes at once: the person sees that it works and what it will look like.
+router.post('/me/push', users.requireUser, express.json(), async function(req, res, next) {
+  try {
+    var user = res.locals.user;
+    var tr = res.locals.tr;
+    var r = push.publicKey() ? await push.subscribe(user.id, req.body) : 'invalid';
+    if (r === 'invalid') return res.status(400).json({ error: tr('Не получилось. Попробуйте ещё раз.') });
+    res.json({ ok: true });
+    if (r === 'new') push.send(user, { lang: tr.lang, title: tr('Уведомления включены'), text: tr('Сюда будут приходить напоминания о делах.'), url: ORIGIN + '/' }).catch(function(e) { console.error('[home-account] push:', e.message); });
+  } catch (e) { next(e); }
+});
+
+router.post('/me/push/remove', users.requireUser, express.json(), async function(req, res, next) {
+  try {
+    await push.unsubscribe(res.locals.user.id, req.body.endpoint);
+    res.json({ ok: true });
   } catch (e) { next(e); }
 });
 

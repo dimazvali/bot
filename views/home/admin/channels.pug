@@ -15,6 +15,11 @@ block body
         p= 'Работает через @' + tg.name + (tg.shared ? ', общий с другими сервисами.' : '.')
       else
         p.error Бот не подключён: нет токена или Telegram не ответил при запуске.
+      h2 Уведомления на устройства
+      if push
+        p Ключи заданы, уведомления можно включить в профиле.
+      else
+        p.error На сервере не заданы HOME_VAPID_PUBLIC и HOME_VAPID_PRIVATE.
       h2 Google
       if google
         p Ключ задан. Адрес сайта должен быть в списке Authorized JavaScript origins.

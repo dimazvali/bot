@@ -291,6 +291,11 @@ dialog .late { color: var(--tomato); }
 #toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px); opacity: 0; visibility: hidden; display: flex; gap: 16px; align-items: center; width: max-content; max-width: calc(100vw - 32px); background: rgba(29, 43, 80, .8); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); color: #fff; border-radius: 10px; padding: 12px 18px; transition: opacity .2s, transform .2s, visibility .2s; }
 #toast.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
 #install { display: none; }
+.offer { display: flex; align-items: center; gap: 12px; background: var(--tile); box-shadow: var(--edge); border-radius: 8px; padding: 8px 8px 8px 14px; margin: 4px 0 16px; font-size: 15px; line-height: 1.35; }
+.offer p { flex: 1; }
+.offer .btn { flex: none; padding: 8px 12px; font-size: 14px; }
+.offer [data-hide] { flex: none; width: 36px; height: 44px; border: 0; background: none; color: var(--soft); font: 400 24px/1 var(--body); cursor: pointer; }
+.panel .offer { margin: 14px 0; background: var(--wall); }
 .dock { display: none; }
 
 /* ---------------- phones: an app made of tiles ----------------
@@ -361,6 +366,7 @@ dialog .late { color: var(--tomato); }
 
   #install { display: flex; align-items: center; gap: 4px; background: var(--tile); border-radius: 8px; padding: 6px 2px 6px 14px; margin: 4px 0 16px; font-size: 14px; line-height: 1.35; }
   #install p { flex: 1; }
+  .offer:not([hidden]) ~ #install { display: none; } /* one offer at a time */
   #install .btn { flex: none; padding: 9px 12px; font-size: 14px; }
   #install [data-hide] { flex: none; width: 44px; height: 44px; border: 0; background: none; color: var(--soft); font: 400 24px/1 var(--body); }
   .head > .btn { width: 100%; }

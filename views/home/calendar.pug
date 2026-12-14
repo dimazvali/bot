@@ -2,6 +2,7 @@ extends layout
 include _bar
 include _tz
 include _install
+include _push
 include _dock
 block body
   main.sheet#app(data-role=role)
@@ -17,6 +18,7 @@ block body
           button.btn.quiet#open-settings(type='button')= tr('Настройки')
     ul.people#people(aria-label=tr('Участники'))
     p.notice#offline(hidden)= tr('Нет связи. Показываем последний сохранённый список.')
+    +push(false)
     +install()
     if noChannel
       p.notice= tr('Напоминания пока некуда отправлять.') + ' '
@@ -107,3 +109,4 @@ block body
   if role === 'owner'
     script(src='/javascripts/home/tz.js?v=' + v)
   script(src='/javascripts/home/calendar.js?v=' + v)
+  script(src='/javascripts/home/push.js?v=' + v)

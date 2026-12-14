@@ -55,6 +55,7 @@
     "swagger-ui": "^4.10.3",
     "swagger-ui-express": "^4.3.0",
     "vdata-parser": "^0.1.5",
-    "vhost": "^3.0.2"
+    "vhost": "^3.0.2",
+    "web-push": "^3.6.7"
   }
 }

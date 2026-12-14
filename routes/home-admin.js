@@ -9,6 +9,7 @@ var bot = require('../lib/home-bot');
 var mailer = require('../lib/home-mailer');
 var schedule = require('../lib/home-schedule');
 var i18n = require('../lib/home-i18n');
+var push = require('../lib/home-push');
 
 var router = express.Router();
 var COOKIE = 'homeAdmin';
@@ -141,7 +142,7 @@ router.get('/users', async function(req, res, next) {
 
 router.get('/channels', async function(req, res, next) {
   try {
-    res.render('home/admin/channels', { title: 'Связь', nav: 'channels', mail: await mailer.check(), mailbox: process.env.GMAIL_USER || '', tg: bot.status(), google: !!process.env.GOOGLE_CLIENT_ID });
+    res.render('home/admin/channels', { title: 'Связь', nav: 'channels', mail: await mailer.check(), mailbox: process.env.GMAIL_USER || '', tg: bot.status(), push: !!push.publicKey(), google: !!process.env.GOOGLE_CLIENT_ID });
   } catch (e) { next(e); }
 });
 

@@ -1,0 +1,8 @@
+//- push.js decides what to show. full: the profile; otherwise an offer that can be hidden
+mixin push(full)
+  if pushKey
+    #push.offer(hidden data-key=pushKey data-full=full)
+      p
+      button.btn(type='button' class=full ? 'quiet' : '')
+      unless full
+        button(type='button' data-hide aria-label=tr('Скрыть')) ×

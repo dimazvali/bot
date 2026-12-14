@@ -9,6 +9,7 @@ var i18n = require('../lib/home-i18n');
 var alerts = require('../lib/home-alerts');
 var avatars = require('../lib/home-avatars');
 var og = require('../lib/home-og');
+var notify = require('../lib/home-notify');
 
 var router = express.Router();
 var ORIGIN = process.env.HOME_BASE_URL || 'https://home.dimazvali.com';
@@ -123,7 +124,7 @@ async function calendarPage(req, res, next) {
       title: found.cal.name, role: found.role, name: found.cal.name, period: period(found.cal, res.locals.tr),
       // `<` is escaped so that a title cannot close the <script> tag it is embedded in
       stateJson: JSON.stringify(state).replace(/</g, '\\u003c'),
-      noChannel: !res.locals.user.email && !(res.locals.user.tgUserId && !res.locals.user.tgBlocked),
+      noChannel: !notify.reachable(res.locals.user),
     });
   } catch (e) { next(e); }
 }
@@ -141,7 +142,7 @@ async function buildState(found, user, tr) {
     cal: { id: cal.id, name: cal.name, startDate: cal.startDate, endDate: cal.endDate, tz: cal.tz, period: period(cal, tr) },
     owner: { id: cal.ownerId, name: (parts[3] && parts[3].name) || tr('Автор календаря'), face: parts[3] ? avatars.view(parts[3]) : null },
     guests: guests.map(function(g) {
-      return { id: g.id, name: g.name || tr('Без имени'), face: avatars.view(g), reachable: !!(g.email || (g.tgUserId && !g.tgBlocked)) };
+      return { id: g.id, name: g.name || tr('Без имени'), face: avatars.view(g), reachable: notify.reachable(g) };
     }),
     tasks: {},
     occs: parts[2].map(function(o) {

@@ -2,6 +2,7 @@ extends layout
 include _bar
 include _footer
 include _google
+include _push
 mixin method(kind, label, detail)
   li
     div
@@ -33,7 +34,8 @@ block body
           input#name(name='name' maxlength='60' required value=user.name)
           button.btn.quiet(type='submit')= tr('Сохранить')
       h2= tr('Вход и напоминания')
-      p.hint= tr('Напоминания приходят в Telegram, а если он не подключён, на почту.')
+      p.hint= pushKey ? tr('Напоминания приходят в Telegram и уведомлениями на устройства, а если ничего из этого не подключено, на почту.') : tr('Напоминания приходят в Telegram, а если он не подключён, на почту.')
+      +push(true)
       ul.methods
         +method('telegram', 'Telegram', user.tgBlocked ? tr('бот заблокирован, напишите ему, чтобы включить напоминания') : (user.tgUsername ? '@' + user.tgUsername : tr('подключён')))
         +method('email', tr('Почта'), user.email)
@@ -56,3 +58,4 @@ block body
       button.text(type='submit')= tr('Выйти')
     +footer
   script(src='/javascripts/home/me.js?v=' + v)
+  script(src='/javascripts/home/push.js?v=' + v)
