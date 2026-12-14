@@ -351,5 +351,6 @@ html(lang=lang)
         p.flinks
           a(href=venuesHref)= t.venues
           +suggestLink(base, user)
+          a(href='https://dimazvali.com/lab/' target='_blank' rel='noopener') made by
           each l in langLinks
             a(href=l.href)= l.code
