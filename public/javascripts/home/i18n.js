@@ -24,6 +24,8 @@
     'до {time}': 'by {time}',
     'Покормить кота': 'Feed the cat',
     'Полить фикус': 'Water the ficus',
+    'Полить кота': 'Water the cat',
+    'Накормить фикус': 'Feed the ficus',
     'Забрать почту': 'Collect the mail',
     'Вынести мусор': 'Take out the rubbish',
     'Анна': 'Anna',

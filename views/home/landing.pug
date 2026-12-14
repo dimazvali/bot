@@ -33,8 +33,8 @@ block body
         h2= tr('Сегодня')
         p#demo-left(role='status')= tr('Осталось {left} из {total}.', { left: 3, total: 4 }) + ' ' + tr('Попробуйте отметить.')
         ul.chores
-          +chore(tr('до {time}', { time: '9:00' }), tr('Покормить кота'), tr('Анна'), true)
-          +chore(tr('до {time}', { time: '12:00' }), tr('Полить фикус'), tr('Анна'))
+          +chore(tr('до {time}', { time: '9:00' }), tr('Полить кота'), tr('Анна'), true)
+          +chore(tr('до {time}', { time: '12:00' }), tr('Накормить фикус'), tr('Анна'))
           +chore(tr('до {time}', { time: '18:00' }), tr('Забрать почту'), tr('Лёва'))
           +chore(tr('до {time}', { time: '20:00' }), tr('Вынести мусор'), tr('Лёва'))
     .facts

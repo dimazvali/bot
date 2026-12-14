@@ -52,6 +52,14 @@ test('the sign-in letter in English', function() {
   assert.doesNotMatch(mail.html + mail.text + mail.from, /[а-яё]/i);
 });
 
+test('letters go from the mailbox of the domain, Gmail is the second choice', function() {
+  var gmail = { GMAIL_USER: 'g@gmail.com', GMAIL_PASS: 'p' };
+  var own = { HOME_MAIL_USER: 'home@example.com', HOME_MAIL_PASS: 'p' };
+  assert.deepEqual([mailer.settings(Object.assign({}, gmail, own)).auth.user, mailer.settings(own).host], ['home@example.com', 'smtp.hostinger.com']);
+  assert.equal(mailer.settings(gmail).service, 'gmail');
+  assert.equal(mailer.settings({ HOME_MAIL_USER: 'home@example.com' }), null);
+});
+
 async function serve(t) {
   var db = makeFakeDb();
   data.init(db);

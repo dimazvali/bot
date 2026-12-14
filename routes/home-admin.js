@@ -142,7 +142,7 @@ router.get('/users', async function(req, res, next) {
 
 router.get('/channels', async function(req, res, next) {
   try {
-    res.render('home/admin/channels', { title: 'Связь', nav: 'channels', mail: await mailer.check(), mailbox: process.env.GMAIL_USER || '', tg: bot.status(), push: !!push.publicKey(), google: !!process.env.GOOGLE_CLIENT_ID });
+    res.render('home/admin/channels', { title: 'Связь', nav: 'channels', mail: await mailer.check(), mailbox: mailer.sender() || '', tg: bot.status(), push: !!push.publicKey(), google: !!process.env.GOOGLE_CLIENT_ID });
   } catch (e) { next(e); }
 });
 
