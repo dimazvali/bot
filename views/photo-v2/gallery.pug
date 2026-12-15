@@ -69,11 +69,13 @@ block content
     var _coverPhoto = (focus && heroPhotoId && photos.find(function(p) { return p.id === heroPhotoId })) || photos[0]
     var _cover = _coverPhoto ? (_coverPhoto.urls ? _coverPhoto.urls.preview : ('/images/photo/' + _coverPhoto.countryKey + '/' + _coverPhoto.seriesKey + '/' + _coverPhoto.file)) : null
     var _offerSelection = focus && offerSelection
-    // feed tiles planted between photos; inside a shoot only the IG tile, and only if the shoot allows it
+    // feed tiles planted between photos; inside a shoot only the IG tile (if the shoot allows it) and the snowflake
     var _igAt = (focus && !showInstagramCard) ? -1 : Math.min(4, photos.length)
     var _subAt = (focus || _photoUserSubscribed) ? -1 : Math.min(13, photos.length)
-    // the snowflake tile, in season (lib/photo-snow-tile.js); never in client shoots
-    var _snow = focus ? null : snowTile(photos.length)
+    // the snowflake tile, in season (lib/photo-snow-tile.js): every feed and every shoot, private ones too
+    // (a short shoot gets it at the end, other short feeds go without)
+    var _snow = snowTile(focus && photos.length ? Math.max(photos.length, 9) : photos.length)
+    if (_snow) _snow.at = Math.min(_snow.at, photos.length)
     // the blackout game tile: Georgia country/series lists only, somewhere among the first dozen cards
     // (a random slot down a 300-photo list would never be seen), not next to the other tiles
     var _gameAt = -1
@@ -231,6 +233,8 @@ block content
         +instagramCard()
       if _subAt === photos.length
         +subscribeCard()
+      if _snow && _snow.at === photos.length
+        +snowCard(_snow.kind, lang)
       if _gameAt === photos.length
         +blackoutCard(lang)
     .filter-empty#filter-empty(style='display:none')

@@ -12,7 +12,10 @@ block content
   else
     .works
       .masonry
-        each shoot in shoots
+        - var _snow = snowTile(shoots.length)
+        each shoot, _si in shoots
+          if _snow && _si === _snow.at
+            +snowCard(_snow.kind, lang)
           - var cover = (shoot.heroPhotoId && shoot.photos.find(function(p) { return p.id === shoot.heroPhotoId; })) || shoot.photos[0]
           a.photo-card(href=`${LP}/shoot/${shoot.key}`)
             if cover
