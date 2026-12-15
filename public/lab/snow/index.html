@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- On dimazvali.com the server swaps this block for the visitor's language (lib/lab-snow-page.js). -->
+<!--META-->
+<title>Снежинка с письмом — новогоднее пожелание, вырезанное из бумаги</title>
+<link rel="canonical" href="https://dimazvali.com/lab/snow/">
+<!--/META-->
+<meta name="theme-color" content="#2a46a8">
+<link rel="icon" type="image/x-icon" href="/images/dimazvali/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Onest:wght@400;600&family=Noto+Sans+Georgian:wght@400;600;900&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LDMN4XFB42"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+(function(){try{var m=/[?&]notrack=([01])/.exec(location.search);if(m)document.cookie='ga_optout='+(m[1]==='1'?'1; max-age=315360000':'; max-age=0')+'; path=/; domain=dimazvali.com';if(!/(^|\.)dimazvali\.com$/.test(location.hostname)||/(^|; )ga_optout=1/.test(document.cookie))window['ga-disable-G-LDMN4XFB42']=true;}catch(e){}})();
+// the greeting lives after the # — keep it out of the statistics
+gtag('config', 'G-LDMN4XFB42', { page_location: location.href.split('#')[0] });
+</script>
+<style>
+:root{--dusk:#2a46a8;--night:#1d3388;--paper:#fbfbf7;--frost:#c9d6ff;--mandarin:#ff8b1a;--ink:#14225e;--ghost:#8096dd;
+  --display:'Dela Gothic One','Noto Sans Georgian',sans-serif;--text:Onest,'Noto Sans Georgian',sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--dusk)}
+body{margin:0;color:var(--paper);font:400 17px/1.5 var(--text);-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+a{color:inherit;text-underline-offset:.2em}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--mandarin);outline-offset:4px;border-radius:4px}
+
+.page{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0 4vw;padding:0 clamp(20px,4vw,64px)}
+header{grid-column:1/-1;position:relative;z-index:1;display:flex;align-items:baseline;gap:24px;height:72px;padding-top:22px;font-size:15px}
+header h1{margin:0;font:400 19px/1.2 var(--display)}
+header nav{margin-left:auto;display:flex;gap:16px}
+header nav button{color:var(--frost)}
+header nav button[aria-pressed=true]{color:var(--paper);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.3em}
+
+/* the flake stays in view while the words scroll */
+.sky{grid-column:2;grid-row:2;position:sticky;top:0;height:100vh;height:100svh;margin-top:-72px;display:grid;place-items:center}
+.sky canvas{width:min(100%,calc(100svh - 64px));aspect-ratio:1;height:auto;display:block;filter:drop-shadow(0 12px 14px rgba(13,26,84,.5))}
+.sky canvas{touch-action:pan-y pinch-zoom}
+:is(.beams,.letter) .sky canvas,.sky.folded canvas{touch-action:auto}
+.sky.folded{cursor:pointer}
+.words{grid-column:1;grid-row:2;min-width:0}
+
+.first{min-height:calc(100svh - 72px);display:flex;flex-direction:column;justify-content:center;padding:24px 0 72px}
+.lead{margin:0 0 14px;color:var(--frost);max-width:34em}
+.wish{display:block;width:100%;margin:0;padding:0;font:400 64px/1.08 var(--display);font-size:clamp(34px,5vw,80px);color:var(--paper);overflow-wrap:break-word}
+.wish.m{font-size:clamp(30px,3.9vw,62px)}
+.wish.s{font-size:clamp(26px,3.1vw,48px)}
+textarea.wish{background:none;border:0;border-radius:0;resize:none;overflow:hidden;caret-color:var(--mandarin)}
+textarea.wish::placeholder{color:var(--ghost);opacity:1}
+textarea.wish:focus{outline:0}
+.under{border-top:3px solid var(--frost);margin-top:14px;padding-top:8px;display:flex;justify-content:space-between;gap:20px;font-size:15px;color:var(--frost);min-height:34px}
+.wish:focus+.under{border-color:var(--mandarin)}
+.under button{flex:none}
+.under button,.plain{text-decoration:underline;text-underline-offset:.25em}
+.under button:hover,.plain:hover{color:var(--paper);text-decoration-thickness:2px}
+
+fieldset{border:0;margin:26px 0 0;padding:0}
+.papers{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}
+.papers label{display:flex;align-items:center;gap:9px;cursor:pointer}
+.style{display:flex;border:2px solid var(--frost);border-radius:99px;padding:3px}
+.papers .style label{gap:0}
+.papers .style label>span{padding:6px 16px 7px;border-radius:99px;font-weight:600;text-decoration:none}
+.papers .style input:checked~span{text-decoration:none;background:var(--paper);color:var(--ink)}
+.papers .style label:has(:focus-visible){border-radius:99px}
+.kinds{display:flex;flex-wrap:wrap;gap:10px 20px}
+:is(.beams,.letter) .kinds{display:none}
+/* beams need the dark */
+html,.words :is(.key button){transition:background-color .5s}
+.beams{--dusk:#0d1650;--night:#1c2b80}
+.letter{--dusk:#26070f;--night:#4b1526;--paper:#fbf3e0;--frost:#e6cf9f;--ghost:#9a6a5c;--ink:#2f0a14;
+  background-image:radial-gradient(circle at 72% 46%,#54142a 0,#26070f 70%);background-attachment:fixed}
+:is(.beams,.letter) .sky canvas{filter:none}
+.key svg.curl{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+.papers i{width:30px;height:30px;background:var(--paper);clip-path:polygon(50% 0,64% 26%,93% 25%,78% 50%,93% 75%,64% 74%,50% 100%,36% 74%,7% 75%,22% 50%,7% 25%,36% 26%)}
+.papers .p1{background:repeating-linear-gradient(0deg,#86a9e6 0 1.5px,transparent 1.5px 6px),repeating-linear-gradient(90deg,#86a9e6 0 1.5px,transparent 1.5px 6px),var(--paper)}
+.papers .p2{background:#ffcfdc}
+.papers input{position:absolute;opacity:0;width:1px;height:1px}
+.papers input:checked~span{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.3em}
+.papers label:has(:focus-visible){outline:3px solid var(--mandarin);outline-offset:4px;border-radius:4px}
+
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:16px 26px;margin-top:34px}
+.go{background:var(--mandarin);color:var(--ink);font-weight:600;font-size:19px;line-height:1.2;padding:17px 30px 18px;border-radius:99px}
+.go:focus-visible{outline-color:var(--paper);border-radius:99px}
+.go:hover{background:#ffa245}
+.go:active{transform:translateY(1px)}
+#gotText:focus{outline:0}
+.acts.wait :is(#reply,#save2){visibility:hidden}
+#cv2{display:none}
+button:disabled{opacity:.45;cursor:default}
+.note{margin:18px 0 0;min-height:1.5em;max-width:34em;overflow-wrap:anywhere}
+
+.more{padding:0 0 88px;max-width:36em}
+.more h2{margin:0 0 16px;font:400 clamp(26px,2.5vw,36px)/1.15 var(--display)}
+.more p{margin:0 0 16px}
+.more section+section{margin-top:64px}
+.key{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px;padding:0;list-style:none}
+.key button{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:38px;padding:8px 9px 10px;background:var(--night);font:400 21px/1.2 var(--display);border-radius:3px}
+.key button:hover,.key button:focus-visible,.key button.on{background:var(--mandarin);color:var(--ink)}
+.key svg{display:block;height:13px;fill:currentColor}
+.drop{display:inline-block;cursor:pointer;border:2px solid var(--frost);border-radius:99px;padding:12px 24px 13px;font-weight:600}
+.drop:hover{background:var(--paper);border-color:var(--paper);color:var(--ink)}
+.drop:focus-within{outline:3px solid var(--mandarin);outline-offset:4px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+body.over .sky{outline:3px dashed var(--mandarin);outline-offset:-20px}
+footer{background:#f4f1ea;padding:28px clamp(20px,4vw,64px) 24px}
+/* Dela Gothic has one weight; 900 is for the Georgian letters next to it */
+header h1,h2.wish,textarea.wish,.more h2,.key button{font-weight:900;font-synthesis:none}
+
+@media (max-width:820px){
+  .page{display:block}
+  header{gap:14px;height:auto;padding:16px 0 4px}
+  header>a{display:none} /* the footer leads to the lab */
+  header h1{font-size:16px;white-space:nowrap}
+  #cv2{display:block;width:min(64vw,44svh);aspect-ratio:1;margin:0 auto 16px}
+  .sky{position:static;height:auto;margin:0 -8px}
+  .sky canvas{width:min(100%,56svh)}
+  .first{min-height:0;padding:14px 0 64px;display:block}
+  .acts .go{width:100%}
+  .papers .style label>span{padding:6px 12px 7px}
+  .letter{background-image:radial-gradient(circle at 50% 30%,#54142a 0,#26070f 80%)}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1 data-t="name"></h1>
+    <a href="/lab/" data-t="lab"></a>
+    <nav id="langs"><button type="button" data-l="ru" lang="ru">рус</button><button type="button" data-l="en" lang="en">eng</button><button type="button" data-l="ka" lang="ka">ქარ</button></nav>
+  </header>
+
+  <div class="sky" id="sky"><canvas id="cv" role="img"></canvas></div>
+
+  <main class="words">
+    <div class="first" id="write">
+      <p class="lead"><label for="text" data-t="lead"></label></p>
+      <textarea class="wish" id="text" rows="1" maxlength="50" autocomplete="off" spellcheck="false" enterkeyhint="done"></textarea>
+      <div class="under"><button type="button" id="other" data-t="other"></button><span id="left" aria-live="polite"></span></div>
+      <fieldset id="papers" data-a="style"><div class="papers">
+        <span class="style">
+          <label><input type="radio" name="style" id="paperOn" checked><span data-t="sPaper"></span></label>
+          <label><input type="radio" name="style" id="beamsOn"><span data-t="sBeams"></span></label>
+          <label><input type="radio" name="style" id="letterOn"><span data-t="sLetter"></span></label>
+        </span>
+        <span class="kinds" role="group" data-a="paper">
+        <label><input type="radio" name="paper" value="0" checked><i></i><span data-t="p0"></span></label>
+        <label><input type="radio" name="paper" value="1"><i class="p1"></i><span data-t="p1"></span></label>
+        <label><input type="radio" name="paper" value="2"><i class="p2"></i><span data-t="p2"></span></label>
+        </span>
+      </div></fieldset>
+      <div class="acts">
+        <button type="button" class="go" id="send" data-t="send"></button>
+        <button type="button" class="plain" id="save" data-t="save"></button>
+      </div>
+      <p class="note" id="sent" role="status"></p>
+    </div>
+
+    <div class="first" id="got" hidden>
+      <p class="lead" id="gotLead"></p>
+      <h2 class="wish" id="gotText" tabindex="-1"></h2>
+      <div class="acts" id="gotActs">
+        <button type="button" class="go" id="open" data-t="open"></button>
+        <button type="button" class="go" id="reply" data-t="reply" hidden></button>
+        <button type="button" class="plain" id="save2" data-t="save" hidden></button>
+      </div>
+    </div>
+
+    <div class="more">
+      <section id="how">
+        <h2 data-t="howH"></h2>
+        <p data-t="how1"></p>
+        <canvas id="cv2" aria-hidden="true"></canvas>
+        <ul class="key" id="key"></ul>
+        <p data-t="how2"></p>
+        <p data-t="how3"></p>
+      </section>
+      <section>
+        <h2 data-t="readH"></h2>
+        <p data-t="read1"></p>
+        <label class="drop"><input type="file" id="file" accept="image/*"><span data-t="pick"></span></label>
+        <p class="note" id="readNote" role="status"></p>
+      </section>
+    </div>
+  </main>
+</div>
+<footer><div data-lab-more></div></footer>
+
+<script src="/lab/snow/flake.js?v=3"></script>
+<script src="/lab/snow/letter.js?v=1"></script>
+<script src="/lab/snow/app.js?v=6"></script>
+<script src="/lab/more.js?v=5" defer></script>
+</body>
+</html>
