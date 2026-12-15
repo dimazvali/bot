@@ -7,6 +7,8 @@ var { getFirestore } = require('firebase-admin/firestore');
 var { getStorage } = require('firebase-admin/storage');
 var itData = require('../lib/it-data');
 var storageCache = require('../lib/storage-cache');
+var indexnow = require('../lib/indexnow');
+var projectUrls = require('../lib/indexnow-changes').projectUrls;
 
 var itApp = getApps().find(function(a) { return a.name === 'it'; });
 if (!itApp) throw new Error('it-admin: Firebase "it" app not initialized — load it.js first');
@@ -22,6 +24,11 @@ var upload = multer({
     cb(null, true);
   },
 });
+
+// Tell Bing and Yandex about changed pages; only from the live site, not from a local copy
+function indexNowSubmit(req, urls) {
+  if (req.hostname === 'it.dimazvali.com' && urls.length) indexnow.submit(urls, { raw: true });
+}
 
 // ── AUTH ────────────────────────────────────────────────
 async function isAdmin(req) {
@@ -121,6 +128,7 @@ router.post('/projects/:id/edit', requireAuth, upload.single('coverImage'), asyn
       .map(function(t, i) { return { title: t.trim(), desc: (detailDescs[i] || '').trim() }; })
       .filter(function(d) { return d.title || d.desc; });
 
+    var before = id ? await itData.getProject(id) : null;
     var savedId = await itData.saveProject(id, data);
 
     // Cover image upload
@@ -137,6 +145,7 @@ router.post('/projects/:id/edit', requireAuth, upload.single('coverImage'), asyn
       await itData.saveProject(savedId, { cover: coverUrl });
     }
 
+    indexNowSubmit(req, projectUrls(before, data));
     res.redirect('/admin/projects/' + savedId + '/edit');
   } catch (e) { next(e); }
 });
@@ -154,7 +163,9 @@ router.post('/projects/reorder', requireAuth, express.json(), async function(req
 // ── DELETE PROJECT ───────────────────────────────────────
 router.post('/projects/:id/delete', requireAuth, async function(req, res, next) {
   try {
+    var before = await itData.getProject(req.params.id);
     await itData.deleteProject(req.params.id);
+    indexNowSubmit(req, projectUrls(before, null));
     res.redirect('/admin/');
   } catch (e) { next(e); }
 });
@@ -286,6 +297,7 @@ router.post('/cv/publish', requireAuth, form, async function(req, res, next) {
   try {
     var r = await cvStore().publish();
     if (r.errors) return back(res, '', 'error', 'Не опубликовано — в черновике ошибки (список ниже)');
+    indexNowSubmit(req, ['https://it.dimazvali.com/cv']);
     back(res, '', 'ok', 'Опубликовано: ' + r.steps + ' шага');
   } catch (e) { next(e); }
 });

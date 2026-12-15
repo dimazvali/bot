@@ -27,6 +27,10 @@ itData.init(fb);
 var cvStore = require('../lib/it-cv-store').init(fb);
 var cvEditor = require('../lib/it-cv-editor');
 
+// Before express.static: on the server public/cv/ is a folder with the PDFs, and static would redirect /cv to
+// /cv/, away from the canonical address. /cv/ answers too and is not redirected back: browsers have cached
+// the old permanent /cv → /cv/ redirect, so that would loop.
+router.get('/cv', cvPage);
 router.use(express.static(path.join(__dirname, '../public')));
 var itAdmin = require('./it-admin');
 router.use('/admin', itAdmin);
@@ -88,7 +92,7 @@ var CV_UI = {
 };
 
 // Content is edited in /admin/cv; ?draft=1 previews the unpublished draft (admins only)
-router.get('/cv', async function(req, res, next) {
+async function cvPage(req, res, next) {
   try {
     var quest;
     var draft = false;
@@ -108,7 +112,7 @@ router.get('/cv', async function(req, res, next) {
     res.vary('Accept-Language');
     res.render('it/cv', { quest: quest, questJson: questJson, draft: draft, lang: lang, ui: CV_UI[lang] });
   } catch (e) { next(e); }
-});
+}
 
 // Mini-game: whack-a-mole on the Tbilisi district map (district outlines from OSM)
 var tbilisiMap = require('../lib/it-tbilisi-districts.json');

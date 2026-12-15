@@ -19,6 +19,9 @@ jobs:
             export NVM_DIR="$HOME/.nvm"
             [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
             cd /srv/bot
+            OLD=$(git rev-parse HEAD)
             git pull origin main
             npm install --omit=dev
             pm2 restart dimazvalibot
+            # tell Bing and Yandex which pages have changed; must never fail the deploy
+            timeout 120 node scripts/indexnow-deploy.js "$OLD" HEAD || true

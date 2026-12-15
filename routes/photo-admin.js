@@ -70,6 +70,9 @@ var indexingAuth = new JWT({
 var fb = getFirestore(photoApp);
 var bucket = getStorage(photoApp).bucket();
 var adminTokens = fb.collection('PHOTOadminTokens');
+// keep the admin out of search: /admin/login had made it into Google's results
+router.use(function(req, res, next) { res.set('X-Robots-Tag', 'noindex, nofollow'); next(); });
+
 // Every admin page extends views/photo/admin/layout.pug, which builds the side menu from this.
 router.use(function(req, res, next) {
   res.locals.adminNav = adminNav.navFor;
