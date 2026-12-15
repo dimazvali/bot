@@ -44,7 +44,7 @@ header nav button[aria-pressed=true]{color:var(--paper);text-decoration:underlin
 .sky{grid-column:2;grid-row:2;position:sticky;top:0;height:100vh;height:100svh;margin-top:-72px;display:grid;place-items:center}
 .sky canvas{width:min(100%,calc(100svh - 64px));aspect-ratio:1;height:auto;display:block;filter:drop-shadow(0 12px 14px rgba(13,26,84,.5))}
 .sky canvas{touch-action:pan-y pinch-zoom}
-:is(.beams,.letter) .sky canvas,.sky.folded canvas{touch-action:auto}
+.letter .sky canvas,.sky.folded canvas{touch-action:auto}
 .sky.folded{cursor:pointer}
 .words{grid-column:1;grid-row:2;min-width:0}
 
@@ -158,6 +158,7 @@ header h1,h2.wish,textarea.wish,.more h2,.key button{font-weight:900;font-synthe
       </div></fieldset>
       <div class="acts">
         <button type="button" class="go" id="send" data-t="send"></button>
+        <button type="button" class="plain" id="copy" data-t="copyLink"></button>
         <button type="button" class="plain" id="save" data-t="save"></button>
       </div>
       <p class="note" id="sent" role="status"></p>
@@ -195,7 +196,7 @@ header h1,h2.wish,textarea.wish,.more h2,.key button{font-weight:900;font-synthe
 
 <script src="/lab/snow/flake.js?v=3"></script>
 <script src="/lab/snow/letter.js?v=1"></script>
-<script src="/lab/snow/app.js?v=6"></script>
+<script src="/lab/snow/app.js?v=7"></script>
 <script src="/lab/more.js?v=5" defer></script>
 </body>
 </html>

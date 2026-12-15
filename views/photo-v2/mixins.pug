@@ -95,6 +95,20 @@ mixin blackoutCard(lang)
       span.photo-card-game-kicker= ui.gameKicker
       span.photo-card-game-url it.dimazvali.com/blackout →
 
+//- "A letter in a snowflake" tile, three looks: paper | beams | letter (lib/photo-snow-tile.js picks one).
+//- Closes like the Instagram tile, with a cookie of its own. Images: scripts/lab-snow/og.js
+mixin snowCard(kind, lang)
+  - var _sn = lang === 'en' ? 'en' : 'ru'
+  .photo-card.photo-card--snow(class=`photo-card--snow-${kind}`)
+    button.photo-card-promo-close.photo-card-snow-close(type='button' aria-label=ui.snowClose) ✕
+    a.photo-card-snow-link(
+      href=`https://dimazvali.com/lab/snow/?style=${kind}&lang=${_sn}&utm_source=photo&utm_medium=banner&utm_campaign=snow`
+      onclick=`window.photoTrack && window.photoTrack('snow_banner_click', { look: '${kind}' });`
+    )
+      img(src=`/images/snow/tile-${kind}.webp` alt=ui.snowAlt[kind] width='630' height='630' loading='lazy')
+      span.photo-card-snow-text= ui.snowText[kind]
+      span.photo-card-promo-cta #{ui.snowCta} →
+
 //- "Don't forget to tag the author" — opened by /javascripts/photo-v2/tag-author.js after a download, max once a day
 mixin tagAuthorPopup()
   .selection-popup#tag-author-popup(role='dialog' aria-modal='true')
@@ -227,11 +241,14 @@ mixin filterbarFor(list, title, opts)
 mixin feedMasonry(list)
   - var _fl = lang === 'en' ? '/en' : ''
   - var _fIg = Math.min(4, list.length)
+  - var _fSnow = snowTile(list.length)
   .works#works
     .masonry
       each photo, _pi in list
         if _pi === _fIg
           +instagramCard()
+        if _fSnow && _pi === _fSnow.at
+          +snowCard(_fSnow.kind, lang)
         +photoCard(photo, `${_fl}/${photo.countryKey}/${photo.seriesKey}/${photo.id}`)
       if _fIg === list.length
         +instagramCard()

@@ -44,25 +44,26 @@
     else if (a.matches('.lang-switch, .lang-seg a, .fb-lang')) window.photoTrack && window.photoTrack('language_switch', { to: document.documentElement.lang === 'en' ? 'ru' : 'en' });
   });
 
-  // ── Instagram promo card: closable, stays hidden for ~2 weeks once dismissed ──
-  (function () {
-    var COOKIE_NAME = 'photoIgDismiss';
+  // ── Instagram and snowflake tiles: closable, each stays hidden once dismissed (2 weeks / till the season ends) ──
+  function closableTile(tileSel, btnSel, COOKIE_NAME, maxAge, event) {
     function hasDismissCookie() {
       return document.cookie.split('; ').some(function (c) { return c.indexOf(COOKIE_NAME + '=') === 0; });
     }
     if (hasDismissCookie()) {
-      document.querySelectorAll('.photo-card--promo').forEach(function (card) { card.remove(); });
+      document.querySelectorAll(tileSel).forEach(function (card) { card.remove(); });
       return;
     }
-    document.querySelectorAll('.photo-card-promo-close').forEach(function (btn) {
+    document.querySelectorAll(btnSel).forEach(function (btn) {
       btn.addEventListener('click', function () {
-        document.cookie = COOKIE_NAME + '=1; max-age=1209600; path=/';
-        window.photoTrack && window.photoTrack('instagram_card_dismiss');
-        var card = btn.closest('.photo-card--promo');
+        document.cookie = COOKIE_NAME + '=1; max-age=' + maxAge + '; path=/';
+        window.photoTrack && window.photoTrack(event);
+        var card = btn.closest(tileSel);
         if (card) card.remove();
       });
     });
-  }());
+  }
+  closableTile('.photo-card--promo', '.photo-card--promo .photo-card-promo-close', 'photoIgDismiss', 1209600, 'instagram_card_dismiss');
+  closableTile('.photo-card--snow', '.photo-card-snow-close', 'photoSnowDismiss', 45 * 86400, 'snow_card_dismiss');
 
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);

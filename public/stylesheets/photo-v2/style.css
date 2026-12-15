@@ -630,6 +630,23 @@ a.cdot:hover, .cdot.is-active, button.cdot:hover { box-shadow: 0 0 0 2px var(--b
 }
 .photo-card-promo-close:hover { opacity: 1; }
 
+/* "A letter in a snowflake" tile: the colours of /lab/snow/, the same in both themes */
+.photo-card.photo-card--snow { animation: none; color: #fbfbf7; background: #2a46a8; }
+.photo-card.photo-card--snow-beams { background: #0d1650; }
+.photo-card.photo-card--snow-letter { color: #fbf3e0; background: radial-gradient(circle at 50% 38%, #54142a, #26070f 85%); }
+.photo-card-snow-link { display: flex; flex-direction: column; gap: 14px; padding: 18px; }
+.photo-card--snow .photo-card-snow-link img { width: 100%; height: auto; min-height: 0; aspect-ratio: 1; background: none; }
+.photo-card--snow:hover .photo-card-snow-link img { transform: none; }
+.photo-card-snow-text { font-family: var(--f-serif); font-style: italic; font-size: 20px; line-height: 1.25; }
+.photo-card--snow .photo-card-promo-cta { border-top-color: currentColor; }
+.photo-card-snow-close { opacity: .8; }
+@media (prefers-reduced-motion: no-preference) {
+  .photo-card--snow-paper .photo-card-snow-link img { transition: transform 1.4s cubic-bezier(.2, .7, .2, 1); }
+  .photo-card--snow-paper:hover .photo-card-snow-link img { transform: rotate(60deg); } /* six rays: lands on itself */
+  .photo-card--snow-beams .photo-card-snow-link img { animation: snow-pulse 3.6s ease-in-out infinite; }
+  @keyframes snow-pulse { 50% { filter: brightness(1.35) drop-shadow(0 0 10px rgba(110, 150, 255, .8)); } }
+}
+
 /* subscribe tile */
 .photo-card.action-card {
   background: none;

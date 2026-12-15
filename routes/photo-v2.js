@@ -20,6 +20,7 @@ var { getTags } = require('../lib/photo-tags');
 var { getPhotoColorFamilies } = require('../lib/color-utils');
 var i18n = require('../lib/photo-i18n');
 var V2_UI = require('../lib/photo-v2-strings');
+var snowTile = require('../lib/photo-snow-tile');
 var siteTexts = require('../lib/photo-site-texts');
 var pageMeta = require('../lib/photo-page-meta');
 var shoots = require('../lib/photo-shoots');
@@ -115,6 +116,7 @@ router.use(function(req, res, next) {
       t: Object.assign({}, V2_UI[lang], siteTexts.get(lang)),
       allTags: i18n.localizeTags(getTags(), lang),
       photoColors: getPhotoColorFamilies,
+      snowTile: function(count) { return snowTile.pick(count); }, // the New Year tile in the feeds
       // layout needs to know up front whether this page carries the unified filter bar
       // (child-template variables aren't visible to the layout)
       hasFilterbar: /^photo\/(gallery|tag-gallery|color-gallery)$/.test(view) && !(options && options.isShoot && options.shootSlug),

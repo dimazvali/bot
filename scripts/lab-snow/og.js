@@ -1,4 +1,6 @@
-// Link previews for /lab/snow/: node scripts/lab-snow/og.js → public/lab/snow/og-{paper,beams,letter}.jpg
+// Pictures of the three /lab/snow/ styles: node scripts/lab-snow/og.js →
+//   public/lab/snow/og-{paper,beams,letter}.jpg — link previews;
+//   public/images/snow/tile-{paper,beams,letter}.webp — the same without the ground, for the tile on photo.dimazvali.com.
 // Drawn with the page's own geometry (flake.js, letter.js); the greeting in them is readable, too.
 const path = require('path'), sharp = require('sharp');
 const dir = path.join(__dirname, '../../public/lab/snow/');
@@ -25,5 +27,12 @@ function letter() {
         + l.curls.map((c) => `<path d="${d(c.pts)}" stroke="${tint[c.lv]}" stroke-width="${w[c.lv] * u}"/>`).join('')
         + L.base.map((p) => `<path d="${d(p)}" stroke="#fbf3e0" stroke-width="${6.6 * u}"/>`).join('') + '</g>');
 }
-Promise.all(Object.entries({ paper, beams, letter }).map(([name, f]) => sharp(f()).jpeg({ quality: 88, chromaSubsampling: '4:4:4' }).toFile(dir + 'og-' + name + '.jpg')
+const tiles = path.join(__dirname, '../../public/images/snow/');
+require('fs').mkdirSync(tiles, { recursive: true });
+// the ground is the only full-size rectangle; the tile is the middle square
+function tile(f, name) {
+    const bare = f().toString().replace(/<rect width="100%" height="100%"[^>]*\/>/, '');
+    return sharp(Buffer.from(bare), { density: 110 }).resize(W, H).extract({ left: (W - H) / 2, top: 0, width: H, height: H }).webp({ quality: 80, alphaQuality: 70 }).toFile(tiles + 'tile-' + name + '.webp');
+}
+Promise.all(Object.entries({ paper, beams, letter }).map(([name, f]) => tile(f, name).then(() => sharp(f()).jpeg({ quality: 88, chromaSubsampling: '4:4:4' }).toFile(dir + 'og-' + name + '.jpg'))
     .then((i) => console.log(name, i.size)))).catch((e) => { console.error(e); process.exit(1); });

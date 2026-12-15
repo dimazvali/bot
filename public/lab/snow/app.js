@@ -24,6 +24,7 @@
         full: function (n) { return 'На букве поместилось знаков: ' + n + '. Сократите текст.'; },
         how1: 'Каждая буква пожелания — это несколько завитков подряд. Важно, в какую сторону закручен каждый. Выберите букву, и её завитки загорятся оранжевым.',
         how2: 'Начало пожелания лежит в крупных завитках, продолжение — в средних и мелких, которые растут из крупных. Копий здесь нет, но соседние линии помогают друг друга распознать, поэтому текст можно прочитать и с картинки.' },
+      copyLink: 'Скопировать ссылку', shareFail: 'Окно «Поделиться» не открылось, поэтому ссылка скопирована. Вставьте её в сообщение.',
       style: 'Вид', sPaper: 'Бумага', sBeams: 'Лучи', sLetter: 'Буква ღ',
       wishes: ['С Новым годом!', 'Пусть всё получится с первого раза', 'Тепла, снега и мандаринов', 'Пусть ёлка стоит до марта', 'Меньше созвонов, больше снега', 'Пусть найдётся второй носок', 'Высыпайтесь в новом году', 'Хороших новостей каждый день', 'Обнимаю. Увидимся в новом году!'] },
     en: { name: 'A letter in a snowflake', lab: 'The lab', lead: 'Write a wish. It becomes the cuts in a paper snowflake.', ph: 'Happy New Year!', other: 'Another wish',
@@ -48,6 +49,7 @@
         full: function (n) { return 'Characters that fit the letter: ' + n + '. Shorten the text.'; },
         how1: 'Every character of the wish is a few curls in a row. What matters is which way each one winds. Pick a character and its curls turn orange.',
         how2: 'The wish begins in the big curls and goes on in the middle and small ones that grow from them. There are no copies here, but neighbouring lines help to tell each other apart, so the text can be read from a picture too.' },
+      copyLink: 'Copy the link', shareFail: 'The share window did not open, so the link is copied. Paste it into a message.',
       style: 'Style', sPaper: 'Paper', sBeams: 'Light', sLetter: 'Letter ღ',
       wishes: ['Happy New Year!', 'May it all work out the first time', 'Warmth, snow and mandarins', 'Fewer calls, more snow', 'May the other sock turn up', 'Sleep well all year long', 'Good news every single day', 'Hugs. See you next year!'] },
     ka: { name: 'წერილი ფიფქში', lab: 'ლაბორატორია', lead: 'დაწერეთ სურვილი. ის ქაღალდის ფიფქის ჭრილებად იქცევა.', ph: 'გილოცავთ ახალ წელს!', other: 'სხვა სურვილი',
@@ -72,6 +74,7 @@
         full: function (n) { return 'ასოზე დაეტია სიმბოლო: ' + n + '. შეამოკლეთ ტექსტი.'; },
         how1: 'სურვილის ყოველი ასო რამდენიმე ხვეულია. მნიშვნელოვანია, საით არის დახვეული თითოეული. აირჩიეთ ასო და მისი ხვეულები ნარინჯისფრად აინთება.',
         how2: 'სურვილი დიდ ხვეულებში იწყება და მათგან ამოზრდილ საშუალო და პატარა ხვეულებში გრძელდება. ასლები აქ არ არის, მაგრამ მეზობელი ხაზები ერთმანეთის ამოცნობას უწყობს ხელს, ამიტომ ტექსტი სურათიდანაც იკითხება.' },
+      copyLink: 'ბმულის კოპირება', shareFail: 'გაზიარების ფანჯარა არ გაიხსნა, ამიტომ ბმული დაკოპირდა. ჩასვით შეტყობინებაში.',
       style: 'სახე', sPaper: 'ქაღალდი', sBeams: 'სხივები', sLetter: 'ასო ღ',
       wishes: ['გილოცავთ ახალ წელს!', 'სითბო, თოვლი და მანდარინები', 'კარგი ამბები ყოველდღე', 'ბედნიერ ახალ წელს გისურვებთ!'] },
   };
@@ -230,7 +233,7 @@
   function draw() {
     var W = cv.width, R = radius();
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, W); ctx.translate(W / 2, W / 2);
-    if (spin && style() === 'paper') ctx.rotate(spin);
+    if (spin && style() !== 'letter') ctx.rotate(spin);
     if (style() === 'letter') drawLetter(ctx, R, flake, fold, lit >= 0 && fold >= 3 && msg && msg.spans[lit]);
     else if (beams()) drawBeams(W, R);
     else if (fold >= 3) ctx.drawImage(sheetCv, -W / 2, -W / 2);
@@ -276,7 +279,7 @@
     })(t0);
   }
 
-  /* ---------- a small secret: on a touch screen the paper flake spins like a wheel ----------
+  /* ---------- a small secret: on a touch screen the flake, paper or light, spins like a wheel ----------
      Sideways strokes turn it, vertical ones still scroll the page (touch-action in the CSS). */
   var spin = 0, spinRun = 0, grip = null, SLOW = 1.3; // SLOW: seconds in which the speed falls e times
   function angleAt(e) {
@@ -284,7 +287,7 @@
     return Math.hypot(x, y) < r.width * .06 ? null : Math.atan2(y, x); // at the very centre the angle means nothing
   }
   cv.addEventListener('pointerdown', function (e) {
-    if (e.pointerType === 'mouse' || !e.isPrimary || style() !== 'paper' || fold < 3 || mode === 'folded') return;
+    if (e.pointerType === 'mouse' || !e.isPrimary || style() === 'letter' || fold < 3 || mode === 'folded') return;
     spinRun++; grip = { id: e.pointerId, a: angleAt(e), log: [[e.timeStamp, spin]] };
   });
   cv.addEventListener('pointermove', function (e) {
@@ -329,7 +332,7 @@
     if (tooLong) for (fits = m.chars.length - 1; fits > 0 && !f; fits--) { msg = Flake.encode(m.chars.slice(0, fits).join(''), paper()); f = cutOf(msg); } // show what fits
     var free = text.maxLength - text.value.length;
     $('left').textContent = tooLong ? full(fits + 1) : free <= 12 ? t.left(free) : '';
-    $('send').disabled = $('save').disabled = !m || tooLong;
+    $('send').disabled = $('copy').disabled = $('save').disabled = !m || tooLong;
     $('sent').textContent = '';
     if (!tooLong) msg = m;
     flake = f;
@@ -355,20 +358,27 @@
   }
   $('other').onclick = function () { nextWish(); run++; fold = 3; lit = -1; compose(); };
 
-  function copy(url) {
-    var ok = function () { $('sent').textContent = tr('copied'); }, no = function () { $('sent').textContent = t.manual + url; };
+  // s and l are for the preview in the messenger only, see lib/lab-snow-page.js
+  function link() { return location.origin + '/lab/snow/?s=' + style() + (lang === 'ru' ? '' : '&l=' + lang) + '#' + Flake.toCode(msg); }
+  function copy(url, note) {
+    var ok = function () { $('sent').textContent = note || tr('copied'); }, no = function () { $('sent').textContent = t.manual + url; };
     if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, no); else no();
   }
+  $('copy').onclick = function () { track('snow_send', { paper: msg.paper, way: 'copy' }); copy(link()); };
   $('send').onclick = function () {
-    // s and l are for the preview in the messenger only, see lib/lab-snow-page.js
-    var url = location.origin + '/lab/snow/?s=' + style() + (lang === 'ru' ? '' : '&l=' + lang) + '#' + Flake.toCode(msg), share = matchMedia('(pointer: coarse)').matches && navigator.share;
-    if (!share) { track('snow_send', { paper: msg.paper, way: 'copy' }); copy(url); return; }
-    // with the picture where the phone can; the link goes inside the text, because apps that take a file often drop the url field
-    var data = { text: tr('share'), url: url }, file = pictureFile(), full = file && { files: [file], text: tr('share') + ' ' + url };
-    if (full && navigator.canShare && navigator.canShare(full)) data = full;
-    track('snow_send', { paper: msg.paper, way: data.files ? 'picture' : 'share' });
-    navigator.share(data).catch(function (e) { if (e.name !== 'AbortError') copy(url); });
+    var url = link(), kind = msg.paper;
+    if (!navigator.share) { $('copy').onclick(); return; } // Firefox on a computer, some in-app browsers
+    // with the picture where possible; the link goes inside the text, because apps that take a file often drop the url field
+    var data = { text: tr('share'), url: url }, file = pictureFile(), whole = file && { files: [file], text: tr('share') + ' ' + url };
+    if (whole && navigator.canShare && navigator.canShare(whole)) data = whole;
+    navigator.share(data).then(function () {
+      track('snow_send', { paper: kind, way: data.files ? 'picture' : 'share' });
+    }, function (e) {
+      if (e.name === 'AbortError') return; // closed without sending
+      track('snow_share_fail', { error: e.name }); copy(url, t.shareFail);
+    });
   };
+
   // 1280 px is the side messengers keep; the cuts stay readable after their recompression
   function picture() {
     var W = 1280, out = document.createElement('canvas'), s = document.createElement('canvas'), c;
@@ -518,7 +528,10 @@
     speak(l);
   };
 
-  text.value = t.wishes[wishAt];
+  // ?style=beams|letter opens the page in that look (the tile on photo.dimazvali.com links this way)
+  var asked = { beams: BEAMS, letter: LETTER }[(/[?&]style=(\w+)/.exec(location.search) || [])[1]];
+  if (asked && !location.hash) setPaper(asked);
+  text.value = t.wishes[wishAt]; if (!cutOf(Flake.encode(text.value, paper()))) nextWish();
   speak(lang);
   if (!fromHash() && !location.hash) { fold = 0; draw(); setTimeout(unfold, calm ? 0 : 350); }
   new ResizeObserver(function () { if (mode === 'write') grow(); repaint(); }).observe(cv);
