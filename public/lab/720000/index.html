@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- On dimazvali.com the server swaps this block for the visitor's language (lib/lab-720000-page.js). -->
+<!--META-->
+<title>Каждые 3 минуты 21 секунду</title>
+<link rel="canonical" href="https://dimazvali.com/lab/720000/">
+<!--/META-->
+<meta name="theme-color" content="#d4d4d4">
+<link rel="icon" type="image/x-icon" href="/images/dimazvali/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@400;600&family=Noto+Sans+Georgian:wdth,wght@75,400;75,600&display=swap" rel="stylesheet">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LDMN4XFB42"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+(function(){try{var m=/[?&]notrack=([01])/.exec(location.search);if(m)document.cookie='ga_optout='+(m[1]==='1'?'1; max-age=315360000':'; max-age=0')+'; path=/; domain=dimazvali.com';if(!/(^|\.)dimazvali\.com$/.test(location.hostname)||/(^|; )ga_optout=1/.test(document.cookie))window['ga-disable-G-LDMN4XFB42']=true;}catch(e){}})();
+gtag('config', 'G-LDMN4XFB42');
+</script>
+<style>
+:root{--sky:#d4d4d4;--earth:#000;--ash:#9a9a9a;--pad:clamp(20px,4vw,64px)}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--earth)}
+body{margin:0;color:var(--earth);font:400 19px/1.45 'Sofia Sans Condensed','Noto Sans Georgian',sans-serif;font-variant-numeric:tabular-nums}
+a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}
+button{font:inherit;color:inherit;background:none;border:0;padding:8px 0;cursor:pointer;text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px}
+a:hover,button:hover{text-decoration-thickness:3px}
+:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+p,h1,h2{margin:0}
+
+.screen{position:relative;height:100vh;height:100svh;min-height:340px;overflow:hidden;background:var(--sky)}
+canvas{position:absolute;left:0;top:0;display:block}
+#scene,#dots,#heap,#fly{image-rendering:pixelated}
+#dots,#heap,#fly{width:100%;height:100%}
+
+.side{display:flex;flex-direction:column;align-items:flex-end}
+header{display:flex;align-items:baseline;gap:24px}
+nav{display:flex;gap:18px}
+nav button{text-decoration:none}
+nav button[aria-pressed=true]{text-decoration:underline;text-decoration-thickness:3px}
+
+.say{position:relative;padding:clamp(20px,7vh,72px) var(--pad) 0}
+h1{font-weight:600;font-size:clamp(28px,min(5.2vw,8vh),80px);line-height:1.02;letter-spacing:-.012em;max-width:17em;text-wrap:balance}
+html[lang=ka] h1{font-size:clamp(24px,min(4.1vw,6.4vh),62px);line-height:1.12;letter-spacing:0}
+.foot{position:absolute;left:var(--pad);right:var(--pad);bottom:max(20px,env(safe-area-inset-bottom))}
+#grave .foot{color:var(--sky)}
+/* white over grey turns dark, white over black stays white: the words outlive the field */
+#field .foot{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:4px 32px;color:#fff;mix-blend-mode:difference}
+#count{display:block;font-weight:600;font-size:clamp(44px,8vw,120px);line-height:1;letter-spacing:-.012em}
+.ctl{display:flex;flex-wrap:wrap;gap:0 24px}
+
+.notes{background:var(--earth);color:var(--sky);padding:clamp(72px,14vh,160px) var(--pad) 48px}
+.notes>div{max-width:37em}
+.notes h2{font-weight:600;font-size:34px;line-height:1.1;margin:56px 0 14px;text-wrap:balance}
+.notes h2:first-child{margin-top:0}
+.notes p{font-size:21px;margin-bottom:.8em}
+.notes .src{font-size:18px;color:var(--ash)}
+.back{display:inline-block;margin-top:56px}
+@media (max-width:900px){.side{align-items:flex-start}}
+@media (max-width:600px){.notes h2{font-size:29px}.notes p{font-size:19px}}
+</style>
+</head>
+<body>
+
+<section class="screen" id="field">
+  <canvas id="dots" aria-hidden="true"></canvas>
+  <canvas id="heap" aria-hidden="true" hidden></canvas>
+  <canvas id="fly" aria-hidden="true"></canvas>
+  <div class="foot">
+    <div>
+      <span id="count">0</span>
+      <span data-l="ru">Одна точка&nbsp;— один российский военный, погибший на&nbsp;войне в&nbsp;Украине</span>
+      <span data-l="en" hidden>One dot is one Russian soldier killed in&nbsp;the&nbsp;war in&nbsp;Ukraine</span>
+      <span data-l="ka" hidden>ერთი წერტილი უკრაინის ომში დაღუპული ერთი რუსი სამხედროა</span>
+    </div>
+    <div class="side">
+      <div class="ctl"><button type="button" id="tilt" hidden>Включить наклон</button><button type="button" id="pause">Пауза</button><button type="button" id="jump">Заполнить сразу</button></div>
+      <header>
+        <a href="/lab/">dimazvali.com/lab</a>
+        <nav aria-label="Language"><button type="button" data-lang="ru" lang="ru">ру</button><button type="button" data-lang="en" lang="en">en</button><button type="button" data-lang="ka" lang="ka">ქა</button></nav>
+      </header>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="grave">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="say">
+    <h1>
+      <span data-l="ru">Каждые 3&nbsp;минуты 21&nbsp;секунду на&nbsp;войне в&nbsp;Украине погибал один российский военный</span>
+      <span data-l="en" hidden>Every 3&nbsp;minutes 21&nbsp;seconds one Russian soldier was killed in&nbsp;the&nbsp;war in&nbsp;Ukraine</span>
+      <span data-l="ka" hidden>ყოველ 3&nbsp;წუთსა და 21&nbsp;წამში უკრაინის ომში ერთი რუსი სამხედრო იღუპებოდა</span>
+    </h1>
+  </div>
+  <div class="foot"><div id="clock"></div><div id="dug"></div></div>
+</section>
+
+<section class="notes">
+  <div data-l="ru">
+    <h2>Откуда число</h2>
+    <p>720&nbsp;000&nbsp;— оценка того, сколько российских военных погибло к&nbsp;осени 2026&nbsp;года. Её сделали «Медуза» и&nbsp;«Медиазона» по&nbsp;утечке данных Росстата. 490&nbsp;тысяч смертей видны в&nbsp;реестрах, остальные&nbsp;— пропавшие без вести, и&nbsp;это расчёт, а&nbsp;не&nbsp;подсчёт. Настоящее число может быть и&nbsp;меньше, и&nbsp;больше.</p>
+    <p>С&nbsp;24&nbsp;февраля 2022 по&nbsp;30&nbsp;сентября 2026&nbsp;года прошло 1679&nbsp;дней. Если разделить их на&nbsp;720&nbsp;000, получится 3&nbsp;минуты 21&nbsp;секунда. Это среднее: в&nbsp;одни месяцы люди гибли реже, в&nbsp;другие&nbsp;— чаще.</p>
+    <p>Оценка заканчивается сентябрём, а&nbsp;война нет. Поэтому страница продолжает счёт с&nbsp;той&nbsp;же скоростью до&nbsp;минуты, когда вы её открыли: <span data-total>720&nbsp;000</span>. Это наше продление, а&nbsp;не&nbsp;данные исследователей.</p>
+    <h2>Кого нет на&nbsp;этом поле</h2>
+    <p>Россия напала на&nbsp;Украину, а&nbsp;здесь посчитаны только российские военные. Убитых украинцев на&nbsp;этом поле нет.</p>
+    <p>Проект UALosses собрал имена 115&nbsp;952&nbsp;погибших украинских военных, ещё 105&nbsp;788&nbsp;числятся пропавшими без вести. Только за&nbsp;июнь–ноябрь 2026&nbsp;года и&nbsp;только на&nbsp;территории под контролем Украины ООН подтвердила гибель 2087&nbsp;мирных жителей.</p>
+    <p class="src">Источники: <a href="https://meduza.io/feature/2026/11/23/700-tysyach-pogibshih-voennyh-eto-nasha-novaya-otsenka-rossiyskih-poter-vo-vremya-voyny">«Медуза»</a> и&nbsp;<a href="https://zona.media/article/2026/11/23/rosstat-leaks">«Медиазона»</a>, 23&nbsp;ноября 2026; <a href="https://ualosses.org/en/soldiers/">UALosses</a>, записи по&nbsp;25&nbsp;октября 2026; <a href="https://ukraine.ohchr.org/en/In-Ukraine-Civilian-Harm-Highest-since-2022-New-UN-Human-Rights-Report-Finds">Управление ООН по&nbsp;правам человека</a>, 9&nbsp;декабря 2026.</p>
+    <a class="back" href="/lab/">Другие проекты лаборатории</a>
+  </div>
+  <div data-l="en" hidden>
+    <h2>Where the number comes from</h2>
+    <p>720,000 is an estimate of how many Russian soldiers had been killed by autumn 2026. Meduza and Mediazona made it from leaked Rosstat data. 490,000 of the deaths appear in the registries. The rest are missing in action, and that part is calculated, not counted. The true number may be lower or higher.</p>
+    <p>There were 1,679 days between 24&nbsp;February 2022 and 30&nbsp;September 2026. Divide them by 720,000 and you get 3&nbsp;minutes 21&nbsp;seconds. It is an average: in some months people died less often, in others more.</p>
+    <p>The estimate ends in September; the war did not. So the page carries the count on at the same pace to the minute you opened it: <span data-total>720,000</span>. This is our extension, not the researchers’ data.</p>
+    <h2>Who is not on this field</h2>
+    <p>Russia attacked Ukraine, and only Russian soldiers are counted here. The Ukrainians who were killed are not on this field.</p>
+    <p>The UALosses project has collected the names of 115,952 Ukrainian soldiers killed; another 105,788 are listed as missing. From June to November 2026 alone, and only in territory under Ukrainian control, the UN verified the deaths of 2,087 civilians.</p>
+    <p class="src">Sources: <a href="https://meduza.io/feature/2026/11/23/700-tysyach-pogibshih-voennyh-eto-nasha-novaya-otsenka-rossiyskih-poter-vo-vremya-voyny">Meduza</a> and <a href="https://zona.media/article/2026/11/23/rosstat-leaks">Mediazona</a> (in Russian), 23&nbsp;November 2026; <a href="https://ualosses.org/en/soldiers/">UALosses</a>, records to 25&nbsp;October 2026; <a href="https://ukraine.ohchr.org/en/In-Ukraine-Civilian-Harm-Highest-since-2022-New-UN-Human-Rights-Report-Finds">UN Human Rights Office</a>, 9&nbsp;December 2026.</p>
+    <a class="back" href="/lab/">Other projects from the lab</a>
+  </div>
+  <div data-l="ka" hidden>
+    <h2>საიდან არის ეს რიცხვი</h2>
+    <p>720&nbsp;000 არის შეფასება, რამდენი რუსი სამხედრო დაიღუპა 2026 წლის შემოდგომისთვის. ის „მედუზამ“ და „მედიაზონამ“ როსსტატის გაჟონილი მონაცემებით გამოთვალეს. 490&nbsp;ათასი სიკვდილი რეესტრებში ჩანს, დანარჩენი უგზო-უკვლოდ დაკარგულები არიან: ეს ნაწილი გამოთვლილია და არა დათვლილი. ნამდვილი რიცხვი შეიძლება ნაკლებიც იყოს და მეტიც.</p>
+    <p>2022 წლის 24&nbsp;თებერვლიდან 2026 წლის 30&nbsp;სექტემბრამდე 1679&nbsp;დღე გავიდა. თუ მათ 720&nbsp;000-ზე გავყოფთ, 3&nbsp;წუთსა და 21&nbsp;წამს მივიღებთ. ეს საშუალოა: ზოგ თვეში ადამიანები უფრო იშვიათად იღუპებოდნენ, ზოგში უფრო ხშირად.</p>
+    <p>შეფასება სექტემბერში მთავრდება, ომი კი არა. ამიტომ გვერდი იმავე ტემპით აგრძელებს თვლას იმ წუთამდე, როცა ის გახსენით: <span data-total>720&nbsp;000</span>. ეს ჩვენი გაგრძელებაა და არა მკვლევართა მონაცემები.</p>
+    <h2>ვინ არ არის ამ ველზე</h2>
+    <p>რუსეთი თავს დაესხა უკრაინას, აქ კი მხოლოდ რუსი სამხედროები არიან დათვლილი. დაღუპული უკრაინელები ამ ველზე არ არიან.</p>
+    <p>პროექტმა UALosses 115&nbsp;952 დაღუპული უკრაინელი სამხედროს სახელი შეაგროვა, კიდევ 105&nbsp;788 უგზო-უკვლოდ დაკარგულად ითვლება. მხოლოდ 2026 წლის ივნის-ნოემბერში და მხოლოდ უკრაინის მიერ კონტროლირებად ტერიტორიაზე გაერომ 2087&nbsp;მშვიდობიანი მოქალაქის დაღუპვა დაადასტურა.</p>
+    <p class="src">წყაროები: <a href="https://meduza.io/feature/2026/11/23/700-tysyach-pogibshih-voennyh-eto-nasha-novaya-otsenka-rossiyskih-poter-vo-vremya-voyny">„მედუზა“</a> და <a href="https://zona.media/article/2026/11/23/rosstat-leaks">„მედიაზონა“</a> (რუსულად), 2026 წლის 23&nbsp;ნოემბერი; <a href="https://ualosses.org/en/soldiers/">UALosses</a>, ჩანაწერები 2026 წლის 25&nbsp;ოქტომბრამდე; <a href="https://ukraine.ohchr.org/en/In-Ukraine-Civilian-Harm-Highest-since-2022-New-UN-Human-Rights-Report-Finds">გაეროს ადამიანის უფლებათა ოფისი</a>, 2026 წლის 9&nbsp;დეკემბერი.</p>
+    <a class="back" href="/lab/">ლაბორატორიის სხვა პროექტები</a>
+  </div>
+</section>
+
+<script src="/lab/720000/model.js"></script>
+<script src="/lab/720000/sand.js"></script>
+<script src="/lab/720000/app.js"></script>
+</body>
+</html>

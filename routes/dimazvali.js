@@ -1678,6 +1678,15 @@ router.get(['/lab/snow/', '/lab/snow/index.html'], (req, res) => {
     res.type('html').send(labSnowPage.render(labSnowHtml, labSnowPage.lang(req), req.query));
 });
 
+// "720 000": same scheme, <head> in the visitor's language (lib/lab-720000-page.js). Not listed yet: no card in
+// lab/index.html and more.js, not in the sitemap, noindex in the head
+var lab720000Page = require('../lib/lab-720000-page');
+var lab720000Html = fs.readFileSync(path.join(__dirname, '../public/lab/720000/index.html'), 'utf8');
+router.get(['/lab/720000/', '/lab/720000/index.html'], (req, res) => {
+    res.vary('Accept-Language');
+    res.type('html').send(lab720000Page.render(lab720000Html, lab720000Page.lang(req)));
+});
+
 // "КТМ-5 в разобранном виде": same scheme, <head> in the visitor's language (lib/lab-ktm5-page.js)
 var labKtm5Page = require('../lib/lab-ktm5-page');
 var labKtm5Html = fs.readFileSync(path.join(__dirname, '../public/lab/ktm-5/index.html'), 'utf8');
