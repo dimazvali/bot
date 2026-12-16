@@ -1650,7 +1650,8 @@ router.get(`/robots.txt`, (req, res) => {
 var SITEMAP_PATHS = ['/', '/lab/', '/lab/twins/', '/lab/mosaic/', '/lab/underground/', '/lab/ktm-5/', '/lab/tiflis-1913/',
     '/lab/tiflis-1913/?lang=en', '/lab/tiflis-1913/?lang=ka', '/lab/ktm-5/?lang=en', '/lab/ktm-5/?lang=ka', '/lab/tv-tower/', '/lab/tv-tower/?lang=en',
     '/lab/mountains/', '/lab/mountains/?lang=en', '/lab/mountains/?lang=ka',
-    '/lab/snow/', '/lab/snow/?lang=en', '/lab/snow/?lang=ka'];
+    '/lab/snow/', '/lab/snow/?lang=en', '/lab/snow/?lang=ka',
+    '/lab/harvest/', '/lab/harvest/?lang=en', '/lab/harvest/?lang=ka'];
 // hidden for now, put back with its card in lab/index.html and more.js: '/lab/wine/', '/lab/wine/?lang=en'
 // /lab/toponyms/ and its word pages are appended below, where that page is set up
 
@@ -1676,6 +1677,14 @@ var labSnowHtml = fs.readFileSync(path.join(__dirname, '../public/lab/snow/index
 router.get(['/lab/snow/', '/lab/snow/index.html'], (req, res) => {
     res.vary('Accept-Language');
     res.type('html').send(labSnowPage.render(labSnowHtml, labSnowPage.lang(req), req.query));
+});
+
+// "Что растим, кого разводим": same scheme, <head> in the visitor's language (lib/lab-harvest-page.js)
+var labHarvestPage = require('../lib/lab-harvest-page');
+var labHarvestHtml = fs.readFileSync(path.join(__dirname, '../public/lab/harvest/index.html'), 'utf8');
+router.get(['/lab/harvest/', '/lab/harvest/index.html'], (req, res) => {
+    res.vary('Accept-Language');
+    res.type('html').send(labHarvestPage.render(labHarvestHtml, labHarvestPage.lang(req)));
 });
 
 // "720 000": same scheme, <head> in the visitor's language (lib/lab-720000-page.js). Not listed yet: no card in
