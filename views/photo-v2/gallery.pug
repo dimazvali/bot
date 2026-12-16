@@ -110,6 +110,12 @@ block content
       .kicker= t.countryWord
       h1.hero-title= _country.label
       p.hero-meta #{photos.length} #{ui.photosSuffix}
+      if activeCountry === 'horeca'
+        p.hero-lead= t.horecaLead
+        .hero-actions
+          a.btn.btn--ink(href='#order') #{t.orderShoot} →
+          a.btn.btn--line(href='https://wa.me/995555542110' target='_blank' rel='noopener') WhatsApp
+          a.btn.btn--line(href='https://telegram.me/dimazvali' target='_blank' rel='noopener') Telegram
     +seriesShowcase(activeCountry, 12)
 
   //- ───────────────────────── SERIES ─────────────────────────
@@ -240,6 +246,9 @@ block content
     .filter-empty#filter-empty(style='display:none')
       p= t.noMatches
       button.fb-btn(type='button' id='filter-reset')= t.resetFilters
+
+  if mode === 'country' && activeCountry === 'horeca'
+    +orderBlock()
 
   if focus || mode === 'series'
     .presentation-overlay#presentation-overlay

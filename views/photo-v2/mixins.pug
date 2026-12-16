@@ -189,6 +189,37 @@ mixin filterbar(cfg)
       if cfg.map
         button.fb-btn.gallery-map-trigger(type='button')= t.map
 
+//- Shoot request form → POST /shoot-request (wired in main.js by [data-shoot-request]; may appear more than once on a page)
+mixin shootRequestForm(messagePlaceholder)
+  .shoot-request(data-shoot-request)
+    form.inquiry-form(data-err-required=ui.promoError data-err-network=ui.networkError)
+      input.inquiry-input(type='text' name='name' placeholder=ui.nameCaps aria-label=ui.nameCaps required maxlength='100' autocomplete='name')
+      input.inquiry-input(type='text' name='contact' placeholder=ui.promoContactPlaceholder aria-label=ui.promoContactPlaceholder required maxlength='200')
+      textarea.inquiry-input.inquiry-textarea(name='message' placeholder=messagePlaceholder aria-label=messagePlaceholder maxlength='1000' rows='2')
+      p.inquiry-error(role='alert' style='display:none')
+      button.btn.btn--ink.btn--block.inquiry-submit(type='submit')= t.promoSubmit
+    .promo-popup-success(role='status' style='display:none')
+      p.inquiry-success= ui.promoSuccessText
+
+//- Request form + contacts right on the page, for sections clients come to (/horeca)
+mixin orderBlock()
+  section.order-block#order
+    .order-text
+      .kicker= t.promoKicker
+      h2.order-title= t.horecaOrderTitle
+      p.hero-lead= t.horecaOrderText
+      dl.order-contacts
+        dt WhatsApp
+        dd: a(href='https://wa.me/995555542110' target='_blank' rel='noopener') +995 555 54 21 10
+        dt Telegram
+        dd: a(href='https://telegram.me/dimazvali' target='_blank' rel='noopener') @dimazvali
+        dt Email
+        dd: a(href='mailto:dimazvali@gmail.com') dimazvali@gmail.com
+        dt Instagram
+        dd: a(href='https://instagram.com/dimazvali2' target='_blank' rel='noopener') @dimazvali2
+    .order-form
+      +shootRequestForm(t.horecaMessage)
+
 //- "Want a shoot?" modal (+ floating bar when ?promo). Available on every page; auto-opens only with ?promo.
 mixin promoPopup()
   //- noindex = Yandex, data-nosnippet = Google: keep the boilerplate promo out of every page's indexed text/snippets
@@ -202,14 +233,7 @@ mixin promoPopup()
         span.kicker= t.promoKicker
         p.promo-popup-title= ui.promoTitle
         p.promo-popup-subtitle= t.promoSubtitle
-        form.inquiry-form#promo-form(data-err-required=ui.promoError data-err-network=ui.networkError)
-          input.inquiry-input(type='text' name='name' placeholder=ui.nameCaps required autocomplete='name')
-          input.inquiry-input(type='text' name='contact' placeholder=ui.promoContactPlaceholder required)
-          textarea.inquiry-input.inquiry-textarea(name='message' placeholder=t.promoMessage rows='2')
-          p.inquiry-error#promo-form-msg(style='display:none')
-          button.btn.btn--ink.btn--block.inquiry-submit(type='submit')= t.promoSubmit
-        .promo-popup-success#promo-popup-success(style='display:none')
-          p.inquiry-success= ui.promoSuccessText
+        +shootRequestForm(t.promoMessage)
         .promo-contacts
           span.promo-contacts-label= t.promoDirect
           .promo-contacts-links

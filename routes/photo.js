@@ -337,7 +337,7 @@ router.post('/:country/:series/:id/review', express.urlencoded({ extended: false
   res.redirect(i18n.langPrefix(lang) + '/' + countryKey + '/' + seriesKey + '/' + id + '?review=ok');
 });
 
-// POST /shoot-request — "want a shoot?" promo popup form (see ?promo on /shoot/:slug and /:country/:series)
+// POST /shoot-request — shoot request form: the "want a shoot?" popup and the order block on /horeca
 router.post('/shoot-request', express.urlencoded({ extended: false }), async (req, res) => {
   var name = (req.body.name || '').trim().slice(0, 100);
   var contact = (req.body.contact || '').trim().slice(0, 200);
@@ -345,11 +345,12 @@ router.post('/shoot-request', express.urlencoded({ extended: false }), async (re
   var source = (req.body.source || '').trim().slice(0, 200);
   if (!name || !contact) return res.status(400).json({ ok: false });
 
-  var text = '🎬 <b>Заявка на съёмку (promo)</b>\n'
-    + 'Имя: ' + name + '\n'
-    + 'Контакт: ' + contact
-    + (source ? '\nСтраница: ' + BASE + source : '')
-    + (message ? '\n\n' + message : '');
+  var text = '🎬 <b>Заявка на съёмку</b>\n'
+    // escaped: Telegram rejects the whole message on a stray "<" and the request would be lost
+    + 'Имя: ' + escHtml(name) + '\n'
+    + 'Контакт: ' + escHtml(contact)
+    + (source ? '\nСтраница: ' + BASE + escHtml(source) : '')
+    + (message ? '\n\n' + escHtml(message) : '');
   tgSend(text);
   res.json({ ok: true });
 });

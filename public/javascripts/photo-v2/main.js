@@ -8,6 +8,8 @@
     if (el.closest('.photo-card--promo')) return 'feed_card';
     if (el.closest('.sidebar')) return 'sidebar';
     if (el.closest('.promo-card')) return 'promo_popup';
+    if (el.closest('.order-block')) return 'order_block';
+    if (el.closest('.hero')) return 'hero';
     if (el.closest('#tag-author-popup')) return 'tag_author_popup';
     if (el.closest('.photo-actions')) return 'photo_page';
     if (el.closest('.about-page')) return 'about';
@@ -288,10 +290,6 @@
     if (!popup) return;
     var closeBtn = document.getElementById('promo-popup-close');
     var footerBar = document.getElementById('promo-footer-bar');
-    var form = document.getElementById('promo-form');
-    var msgEl = document.getElementById('promo-form-msg');
-    var successView = document.getElementById('promo-popup-success');
-    var submitBtn = form ? form.querySelector('.inquiry-submit') : null;
     var seenKey = 'photoPromoPopupSeen';
     var autoShown = false;
     var timer = null;
@@ -332,8 +330,15 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && popup.classList.contains('is-open')) { e.stopImmediatePropagation(); closePopup(); }
     }, true);
+  }());
 
-    if (!form) return;
+  // ── shoot request forms: the modal above and the in-page block on /horeca (mixin shootRequestForm) ──
+  document.querySelectorAll('[data-shoot-request]').forEach(function (box) {
+    var form = box.querySelector('form');
+    var msgEl = box.querySelector('.inquiry-error');
+    var successView = box.querySelector('.promo-popup-success');
+    var submitBtn = box.querySelector('.inquiry-submit');
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var name = form.name.value.trim();
@@ -356,7 +361,7 @@
         .then(function (res) {
           submitBtn.disabled = false;
           if (!res.ok) { msgEl.textContent = form.getAttribute('data-err-network') || ''; msgEl.style.display = ''; return; }
-          window.photoTrack && window.photoTrack('generate_lead', { form: 'shoot_request', source: location.pathname });
+          window.photoTrack && window.photoTrack('generate_lead', { form: 'shoot_request', source: location.pathname, placement: placement(box) });
           form.style.display = 'none';
           successView.style.display = '';
         })
@@ -366,7 +371,7 @@
           msgEl.style.display = '';
         });
     });
-  }());
+  });
 
   window.sharePhoto = function () {
     window.photoTrack && window.photoTrack('share', Object.assign({ method: navigator.share ? 'web_share' : 'copy_link', content_type: 'photo' }, window.photoTrack.photo()));

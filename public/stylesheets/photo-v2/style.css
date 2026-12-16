@@ -362,6 +362,8 @@ a.cdot:hover, .cdot.is-active, button.cdot:hover { box-shadow: 0 0 0 2px var(--b
 .hero--compact .hero-lead { font-size: 20px; line-height: 1.45; max-width: 640px; margin-top: 16px; }
 .hero-meta { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--meta); margin-top: 14px; }
 .hero--country { border-bottom: none; padding-bottom: 0; }
+.hero--country .hero-lead { font-size: 20px; line-height: 1.45; max-width: 640px; margin-top: 16px; }
+.hero--country .hero-actions { margin-top: 20px; }
 .hero-dot { display: inline-block; width: .5em; height: .5em; margin-right: .3em; vertical-align: .05em; }
 
 /* series showcase */
@@ -903,6 +905,24 @@ body.has-selection .photo-card[data-photo-id]:not(.is-selected) img.loaded { opa
 .promo-contacts-links a { border-bottom: 1px solid var(--dim); }
 .promo-contacts-links a:hover { color: var(--ink); }
 
+/* request form + contacts on the page itself (/horeca) */
+.order-block {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: start;
+  padding: 56px 40px 72px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  scroll-margin-top: 54px;
+}
+.order-title { font-family: var(--f-display); font-weight: 700; font-size: clamp(36px, 4.4vw, 60px); text-transform: uppercase; line-height: .95; letter-spacing: -.015em; margin: 12px 0 16px; }
+.order-block .hero-lead { font-size: 18px; line-height: 1.45; max-width: 440px; }
+.order-contacts { display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; align-items: baseline; margin-top: 28px; }
+.order-contacts dt { font-size: 11px; color: var(--meta); }
+.order-contacts a { font-size: 14px; border-bottom: 1px solid var(--dim); }
+.order-contacts a:hover { border-bottom-color: var(--ink); }
+
 .promo-footer-wrap { position: fixed; left: 232px; right: 0; bottom: 20px; z-index: 55; display: flex; justify-content: center; pointer-events: none; }
 .is-focus .promo-footer-wrap { left: 0; }
 .promo-footer-bar {
@@ -1273,6 +1293,7 @@ body.has-selection .photo-card[data-photo-id]:not(.is-selected) img.loaded { opa
   .hero-cover { order: -1; min-height: 0; aspect-ratio: 16 / 10; }
   .pp-body { grid-template-columns: 1fr; gap: 36px; }
   .promo-card { grid-template-columns: 1fr; }
+  .order-block { grid-template-columns: 1fr; gap: 32px; }
   .promo-card-photo { display: none; }
   .focus-title { grid-template-columns: 1fr; gap: 20px; }
   .shoot-collections, .shoot-collections-list { align-items: flex-start; justify-content: flex-start; }
@@ -1363,6 +1384,8 @@ body.has-selection .photo-card[data-photo-id]:not(.is-selected) img.loaded { opa
   .hero-actions .btn { flex: 1 1 100%; }
   .showcase { padding: 24px 16px 4px; }
   .works { padding: 14px 16px 96px; }
+  .order-block { padding: 36px 16px 56px; }
+  .order-contacts a { display: inline-block; padding: 4px 0; }
   .gallery-map-panel { margin: 12px 16px 0; }
   .admin-strip { padding: 10px 16px 0; }
 
