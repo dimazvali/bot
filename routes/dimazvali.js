@@ -1655,6 +1655,13 @@ var SITEMAP_PATHS = ['/', '/lab/', '/lab/twins/', '/lab/mosaic/', '/lab/undergro
 // hidden for now, put back with its card in lab/index.html and more.js: '/lab/wine/', '/lab/wine/?lang=en'
 // /lab/toponyms/ and its word pages are appended below, where that page is set up
 
+// /lab/<page> → /lab/<page>/: the pages below are served by routes, not express.static, so nothing else adds
+// the slash, and without it their relative scripts and data resolve to /lab/app.js etc. and the page is empty
+router.get(/^\/lab\/[a-z0-9-]+$/, (req, res) => {
+    var q = req.originalUrl.indexOf('?');
+    res.redirect(301, req.baseUrl + req.path + '/' + (q === -1 ? '' : req.originalUrl.slice(q)));
+});
+
 // "Тифлис 1913D": the static page with its <head> in the visitor's language (lib/lab-tiflis-page.js)
 var labTiflisPage = require('../lib/lab-tiflis-page');
 var labTiflisHtml = fs.readFileSync(path.join(__dirname, '../public/lab/tiflis-1913/index.html'), 'utf8');
