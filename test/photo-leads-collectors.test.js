@@ -144,3 +144,20 @@ test('collect(reddit) gives up after 3 attempts and throws other errors immediat
   assert.equal(n, 1);
   assert.deepEqual(sleeps, []);
 });
+
+test('collect(hrge) treats the 404 of an empty search as no results, other 404s still throw', async function() {
+  function failing(html) {
+    return { get: async function() { var e = new Error('404'); e.response = { status: 404, data: html }; throw e; } };
+  }
+  var empty = '<script id="ng-state" type="application/json">'
+    + JSON.stringify({ 1: { b: { data: { announcements: { items: [], totalCount: 0 } } } } }) + '</script>';
+  assert.deepEqual(await c.collect({ type: 'hrge', value: 'photographer' }, 0, failing(empty)), []);
+  await assert.rejects(c.collect({ type: 'hrge', value: 'x' }, 0, failing('<script id="ng-state" type="application/json">{}</script>')), /404/);
+});
+
+test('collect(threads) says which key to renew when Apify answers 401', async function() {
+  await assert.rejects(c.collect({ type: 'threads', value: 'x' }, 0, {
+    getThreadsToken: async function() { return null; },
+    apify: async function() { var e = new Error('401'); e.response = { status: 401 }; throw e; },
+  }), /APIFY_TOKEN/);
+});
