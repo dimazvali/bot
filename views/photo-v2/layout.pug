@@ -171,6 +171,10 @@ html(data-theme='light' lang=lang || 'ru')
         .sidebar-overlay#sidebar-overlay
       main.main(class=focus ? 'main--focus' : '')
         block content
+        block order
+          //- every page but closed shoots: a shoot page has to say it is public (shootIsPublic, routes/photo.js)
+          if !focus || shootIsPublic
+            +orderBlock(/^\/horeca(\/|$)/.test(currentPath || ''))
     +promoPopup()
     +tagAuthorPopup()
     script(src='/javascripts/photo/i18n.js')

@@ -337,7 +337,7 @@ router.post('/:country/:series/:id/review', express.urlencoded({ extended: false
   res.redirect(i18n.langPrefix(lang) + '/' + countryKey + '/' + seriesKey + '/' + id + '?review=ok');
 });
 
-// POST /shoot-request — shoot request form: the "want a shoot?" popup and the order block on /horeca
+// POST /shoot-request — shoot request form: the "want a shoot?" popup and the order block at the bottom of the pages
 router.post('/shoot-request', express.urlencoded({ extended: false }), async (req, res) => {
   var name = (req.body.name || '').trim().slice(0, 100);
   var contact = (req.body.contact || '').trim().slice(0, 200);
@@ -630,6 +630,7 @@ router.get('/shoot/:slug', async (req, res) => {
       heroPhotoId: rawShoot.heroPhotoId || null,
       ogUrl: shoot.public ? pageUrl(lang, `/shoot/${slug}`) : null,
       noindex: !shoot.public,
+      shootIsPublic: shoot.public,
       breadcrumbs: [
         { name: lang === 'en' ? 'Shoots' : 'Съёмки', url: pageUrl(lang, '/shoot') },
         { name: shoot.label, url: pageUrl(lang, `/shoot/${slug}`) },
@@ -851,6 +852,7 @@ router.get('/shoot/:slug/:id', async (req, res) => {
       ogImage: photo.urls ? photo.urls.full : null,
       ogUrl: shoot.public ? pageUrl(lang, `/shoot/${slug}/${id}`) : null,
       // private shoot, or a frame left out of an active author's pick
+      shootIsPublic: shoot.public,
       noindex: !shoots.isPhotoIndexable(rawShoot, rawShoot.photos.find(function(p) { return p.id === id; })),
       breadcrumbs: [
         { name: lang === 'en' ? 'Shoots' : 'Съёмки', url: pageUrl(lang, '/shoot') },
@@ -985,6 +987,7 @@ router.get('/shoot/:slug/collections/:id', async (req, res) => {
       isShoot: true,
       shootSlug: slug,
       shootLabel: shoot.label,
+      shootIsPublic: shoot.public,
       collection: signInRequired ? null : { id: collection.id, name: collection.name, authorName: collection.authorName || null, createdAt: created },
       photos: photos,
       signInRequired: signInRequired,

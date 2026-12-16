@@ -9,3 +9,6 @@ block content
       h1.hero-title= ui.unsubErrTitle
       p.about-text= ui.unsubErrText
     a.btn.btn--line(href=lang === 'en' ? '/en' : '/')= ui.backHome
+
+//- no request form for someone who is just unsubscribing
+block order

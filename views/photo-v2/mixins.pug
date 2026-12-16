@@ -201,13 +201,14 @@ mixin shootRequestForm(messagePlaceholder)
     .promo-popup-success(role='status' style='display:none')
       p.inquiry-success= ui.promoSuccessText
 
-//- Request form + contacts right on the page, for sections clients come to (/horeca)
-mixin orderBlock()
-  section.order-block#order
+//- Request form + contacts at the bottom of every page (layout.pug, block order). horeca → texts for restaurants;
+//- elsewhere the general ones, kept out of search snippets like the popup's
+mixin orderBlock(horeca)
+  section.order-block#order(data-nosnippet=!horeca)
     .order-text
       .kicker= t.promoKicker
-      h2.order-title= t.horecaOrderTitle
-      p.hero-lead= t.horecaOrderText
+      h2.order-title= horeca ? t.horecaOrderTitle : ui.promoTitle
+      p.hero-lead= horeca ? t.horecaOrderText : t.promoSubtitle
       dl.order-contacts
         dt WhatsApp
         dd: a(href='https://wa.me/995555542110' target='_blank' rel='noopener') +995 555 54 21 10
@@ -218,7 +219,7 @@ mixin orderBlock()
         dt Instagram
         dd: a(href='https://instagram.com/dimazvali2' target='_blank' rel='noopener') @dimazvali2
     .order-form
-      +shootRequestForm(t.horecaMessage)
+      +shootRequestForm(horeca ? t.horecaMessage : t.promoMessage)
 
 //- "Want a shoot?" modal (+ floating bar when ?promo). Available on every page; auto-opens only with ?promo.
 mixin promoPopup()

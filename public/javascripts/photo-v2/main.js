@@ -116,6 +116,8 @@
   };
 
   document.addEventListener('keydown', function (e) {
+    // typing in a form: arrows move the cursor, Escape must not leave the page with the text
+    if (e.target.closest && e.target.closest('input, textarea, select')) return;
     if (e.key === 'Escape') {
       var presEl = document.getElementById('presentation-overlay');
       if (presEl && presEl.classList.contains('is-open')) { closePresentation(); return; }
@@ -332,45 +334,46 @@
     }, true);
   }());
 
-  // ── shoot request forms: the modal above and the in-page block on /horeca (mixin shootRequestForm) ──
-  document.querySelectorAll('[data-shoot-request]').forEach(function (box) {
-    var form = box.querySelector('form');
+  // ── shoot request forms: the modal above and the block at the bottom of the pages (mixin
+  // shootRequestForm). Delegated: the photo page replaces <main> when it moves to another frame. ──
+  document.addEventListener('submit', function (e) {
+    var box = e.target.closest && e.target.closest('[data-shoot-request]');
+    if (!box) return;
+    e.preventDefault();
+    var form = e.target;
     var msgEl = box.querySelector('.inquiry-error');
     var successView = box.querySelector('.promo-popup-success');
     var submitBtn = box.querySelector('.inquiry-submit');
 
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var name = form.name.value.trim();
-      var contact = form.contact.value.trim();
-      if (!name || !contact) { msgEl.textContent = form.getAttribute('data-err-required') || ''; msgEl.style.display = ''; return; }
+    var name = form.name.value.trim();
+    var contact = form.contact.value.trim();
+    if (!name || !contact) { msgEl.textContent = form.getAttribute('data-err-required') || ''; msgEl.style.display = ''; return; }
 
-      submitBtn.disabled = true;
-      msgEl.style.display = 'none';
-      fetch('/shoot-request', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          name: name,
-          contact: contact,
-          message: form.message.value.trim(),
-          source: window.location.pathname,
-        }),
+    submitBtn.disabled = true;
+    msgEl.style.display = 'none';
+    fetch('/shoot-request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        name: name,
+        contact: contact,
+        message: form.message.value.trim(),
+        source: window.location.pathname,
+      }),
+    })
+      .then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
+      .then(function (res) {
+        submitBtn.disabled = false;
+        if (!res.ok) { msgEl.textContent = form.getAttribute('data-err-network') || ''; msgEl.style.display = ''; return; }
+        window.photoTrack && window.photoTrack('generate_lead', { form: 'shoot_request', source: location.pathname, placement: placement(box) });
+        form.style.display = 'none';
+        successView.style.display = '';
       })
-        .then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
-        .then(function (res) {
-          submitBtn.disabled = false;
-          if (!res.ok) { msgEl.textContent = form.getAttribute('data-err-network') || ''; msgEl.style.display = ''; return; }
-          window.photoTrack && window.photoTrack('generate_lead', { form: 'shoot_request', source: location.pathname, placement: placement(box) });
-          form.style.display = 'none';
-          successView.style.display = '';
-        })
-        .catch(function () {
-          submitBtn.disabled = false;
-          msgEl.textContent = form.getAttribute('data-err-network') || '';
-          msgEl.style.display = '';
-        });
-    });
+      .catch(function () {
+        submitBtn.disabled = false;
+        msgEl.textContent = form.getAttribute('data-err-network') || '';
+        msgEl.style.display = '';
+      });
   });
 
   window.sharePhoto = function () {

@@ -247,9 +247,6 @@ block content
       p= t.noMatches
       button.fb-btn(type='button' id='filter-reset')= t.resetFilters
 
-  if mode === 'country' && activeCountry === 'horeca'
-    +orderBlock()
-
   if focus || mode === 'series'
     .presentation-overlay#presentation-overlay
       button.presentation-close#presentation-close(type='button' aria-label=ui.cancel) ×

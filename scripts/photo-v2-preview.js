@@ -137,7 +137,10 @@ stub('lib/photo-subscriptions.js', { unsubscribe: async function() { return fals
 stub('lib/photo-users.js', {
   upsertSubscriber: async function() {}, unsubscribe: async function() {}, unsubscribeByToken: async function() { return false; },
 });
+var realShoots = require('../lib/photo-shoots'); // the pure helpers; the data below is made up
 stub('lib/photo-shoots.js', {
+  curatorSelectionActive: realShoots.curatorSelectionActive,
+  isPhotoIndexable: realShoots.isPhotoIndexable,
   getData: function() { return shoots; },
   getShoot: function(slug) { return shoots[slug] || null; },
   addCollection: async function() { return { id: 'preview' }; },
