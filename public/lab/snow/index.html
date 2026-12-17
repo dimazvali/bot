@@ -101,6 +101,16 @@ button:disabled{opacity:.45;cursor:default}
 .more h2{margin:0 0 16px;font:400 clamp(26px,2.5vw,36px)/1.15 var(--display)}
 .more p{margin:0 0 16px}
 .more section+section{margin-top:64px}
+.more #feasts[hidden]+section{margin-top:0}
+.soon{margin-top:14px;text-align:left}
+.feasts{margin:28px 0 0;padding:0;list-style:none}
+.feasts li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 20px;padding:20px 0 22px;border-top:1px solid #7a4a3c}
+.feasts li>*{grid-column:2}
+.feasts .when{grid-column:1;grid-row:1;color:var(--frost);line-height:1.35;padding-top:2px}
+.feasts h3{margin:0;font:400 21px/1.3 var(--display);font-weight:900;font-synthesis:none}
+.feasts p{margin:0}
+.says{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:6px}
+.says button{color:var(--frost);font-weight:600;padding:4px 0;text-align:left}
 .key{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px;padding:0;list-style:none}
 .key button{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:38px;padding:8px 9px 10px;background:var(--night);font:400 21px/1.2 var(--display);border-radius:3px}
 .key button:hover,.key button:focus-visible,.key button.on{background:var(--mandarin);color:var(--ink)}
@@ -125,6 +135,8 @@ header h1,h2.wish,textarea.wish,.more h2,.key button{font-weight:900;font-synthe
   .first{min-height:0;padding:14px 0 64px;display:block}
   .acts .go{width:100%}
   .papers .style label>span{padding:6px 12px 7px}
+  .feasts li{display:block}
+  .feasts h3{margin:2px 0 4px}
   .letter{background-image:radial-gradient(circle at 50% 30%,#54142a 0,#26070f 80%)}
 }
 </style>
@@ -144,6 +156,7 @@ header h1,h2.wish,textarea.wish,.more h2,.key button{font-weight:900;font-synthe
       <p class="lead"><label for="text" data-t="lead"></label></p>
       <textarea class="wish" id="text" rows="1" maxlength="50" autocomplete="off" spellcheck="false" enterkeyhint="done"></textarea>
       <div class="under"><button type="button" id="other" data-t="other"></button><span id="left" aria-live="polite"></span></div>
+      <button type="button" class="plain soon" id="soon" hidden></button>
       <fieldset id="papers" data-a="style"><div class="papers">
         <span class="style">
           <label><input type="radio" name="style" id="paperOn" checked><span data-t="sPaper"></span></label>
@@ -175,6 +188,11 @@ header h1,h2.wish,textarea.wish,.more h2,.key button{font-weight:900;font-synthe
     </div>
 
     <div class="more">
+      <section id="feasts" hidden>
+        <h2 data-t="feastsH"></h2>
+        <p data-t="feasts1"></p>
+        <ul class="feasts" id="feastList"></ul>
+      </section>
       <section id="how">
         <h2 data-t="howH"></h2>
         <p data-t="how1"></p>
@@ -196,7 +214,8 @@ header h1,h2.wish,textarea.wish,.more h2,.key button{font-weight:900;font-synthe
 
 <script src="/lab/snow/flake.js?v=3"></script>
 <script src="/lab/snow/letter.js?v=1"></script>
-<script src="/lab/snow/app.js?v=7"></script>
+<script src="/lab/snow/holidays.js?v=1"></script>
+<script src="/lab/snow/app.js?v=8"></script>
 <script src="/lab/more.js?v=6" defer></script>
 </body>
 </html>

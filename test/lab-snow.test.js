@@ -98,7 +98,28 @@ test('the preview follows the style and the language of the sender, and junk is 
     assert.match(ka, /og:image" content="https:\/\/dimazvali.com\/lab\/snow\/og-letter.jpg"/);
     assert.match(ka, /canonical" href="https:\/\/dimazvali.com\/lab\/snow\/\?lang=en"/);
     assert.match(page.render(html, 'ru', { s: 'beams' }), /Вам прислали снежинку[\s\S]*og-beams.jpg/);
+    assert.match(page.render(html, 'en', { s: 'letter' }), /Вам прислали букву ღ/); // no l: an old link from a Russian page
     ['"><script>', ['letter'], 'constructor'].forEach((s) => assert.strictEqual(page.render(html, 'ru', { s, l: s }), page.render(html, 'ru')));
+});
+
+test('the writing page in another look has its own preview', () => {
+    const page = require('../lib/lab-snow-page'), html = '<html lang="ru"><!--META--><!--/META-->';
+    const ka = page.render(html, 'ka', { style: 'letter', lang: 'ka' });
+    assert.match(ka, /og:title" content="წერილი ასო ღ-ში"/);
+    assert.match(ka, /og-letter.jpg/);
+    assert.match(ka, /og:url" content="https:\/\/dimazvali.com\/lab\/snow\/\?lang=ka&amp;style=letter"/);
+    assert.match(ka, /canonical" href="https:\/\/dimazvali.com\/lab\/snow\/\?lang=ka"/);
+    ['"><script>', ['letter'], 'constructor', 'paper'].forEach((style) => assert.strictEqual(page.render(html, 'ru', { style }), page.render(html, 'ru')));
+});
+
+test('holidays: every greeting fits the letter, the dates are right', () => {
+    const H = require('../public/lab/snow/holidays');
+    H.LIST.forEach((h) => ['ru', 'en', 'ka'].forEach((l) => assert.ok(L.cut(F.encode(h[l][2], 4)), h[l][2])));
+    const day = (t) => new Date(t).toISOString().slice(0, 10);
+    assert.deepStrictEqual([2024, 2025, 2026, 2027, 2028].map((y) => day(H.easter(y))), ['2024-05-05', '2025-04-20', '2026-04-12', '2027-05-02', '2028-04-16']);
+    const names = (iso, n) => H.next(Date.parse(iso), n).map((x) => (x.today ? '*' : '') + x.h.en[0]);
+    assert.deepStrictEqual(names('2026-12-16T21:00:00Z', 3), ['*Barbaroba', 'New Year', 'Bedoba']); // already the 17th in Tbilisi
+    assert.deepStrictEqual(names('2027-04-16T09:00:00Z', 3), ['Bzoba', 'Easter', 'Saint Andrew’s Day']);
 });
 
 test('the letter: the link keeps the style', () => {

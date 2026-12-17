@@ -2,7 +2,10 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var T = {
-    ru: { name: 'Снежинка с письмом', lab: 'Лаборатория', lead: 'Напишите пожелание. Оно станет прорезями в снежинке.', ph: 'С Новым годом!', other: 'Другое пожелание',
+    ru: { title: 'Снежинка с письмом — новогоднее пожелание, вырезанное из бумаги',
+      feastsH: 'Ближайшие грузинские праздники', feasts1: 'Нажмите на поздравление, и оно вырастет на букве.', today: 'Сегодня', soon: 'Ближайший праздник: ',
+      months: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
+      name: 'Снежинка с письмом', lab: 'Лаборатория', lead: 'Напишите пожелание. Оно станет прорезями в снежинке.', ph: 'С Новым годом!', other: 'Другое пожелание',
       left: function (n) { return 'Осталось знаков: ' + n; }, full: 'Не помещается на лист. Сократите текст или уберите эмодзи.',
       paper: 'Бумага', p0: 'белая', p1: 'в клетку', p2: 'салфетка', send: 'Отправить снежинку', save: 'Скачать картинку',
       copied: 'Ссылка скопирована. Вставьте её в сообщение: снежинка придёт сложенной.', manual: 'Скопируйте ссылку: ', saved: 'Картинка скачана. Пожелание можно прочитать прямо с неё, на этой же странице.',
@@ -27,7 +30,10 @@
       copyLink: 'Скопировать ссылку', shareFail: 'Окно «Поделиться» не открылось, поэтому ссылка скопирована. Вставьте её в сообщение.',
       style: 'Вид', sPaper: 'Бумага', sBeams: 'Лучи', sLetter: 'Буква ღ',
       wishes: ['С Новым годом!', 'Пусть всё получится с первого раза', 'Тепла, снега и мандаринов', 'Пусть ёлка стоит до марта', 'Меньше созвонов, больше снега', 'Пусть найдётся второй носок', 'Высыпайтесь в новом году', 'Хороших новостей каждый день', 'Обнимаю. Увидимся в новом году!'] },
-    en: { name: 'A letter in a snowflake', lab: 'The lab', lead: 'Write a wish. It becomes the cuts in a paper snowflake.', ph: 'Happy New Year!', other: 'Another wish',
+    en: { title: 'A letter in a snowflake — a New Year wish cut out of paper',
+      feastsH: 'Coming up in Georgia', feasts1: 'Tap a greeting and it grows on the letter.', today: 'Today', soon: 'Next Georgian holiday: ',
+      months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+      name: 'A letter in a snowflake', lab: 'The lab', lead: 'Write a wish. It becomes the cuts in a paper snowflake.', ph: 'Happy New Year!', other: 'Another wish',
       left: function (n) { return 'Characters left: ' + n; }, full: 'It does not fit the sheet. Shorten the text or remove the emoji.',
       paper: 'Paper', p0: 'white', p1: 'squared', p2: 'napkin', send: 'Send the snowflake', save: 'Download the picture',
       copied: 'Link copied. Paste it into a message: the snowflake will arrive folded.', manual: 'Copy the link: ', saved: 'Picture downloaded. The wish can be read straight from it, on this page.',
@@ -52,7 +58,10 @@
       copyLink: 'Copy the link', shareFail: 'The share window did not open, so the link is copied. Paste it into a message.',
       style: 'Style', sPaper: 'Paper', sBeams: 'Light', sLetter: 'Letter ღ',
       wishes: ['Happy New Year!', 'May it all work out the first time', 'Warmth, snow and mandarins', 'Fewer calls, more snow', 'May the other sock turn up', 'Sleep well all year long', 'Good news every single day', 'Hugs. See you next year!'] },
-    ka: { name: 'წერილი ფიფქში', lab: 'ლაბორატორია', lead: 'დაწერეთ სურვილი. ის ქაღალდის ფიფქის ჭრილებად იქცევა.', ph: 'გილოცავთ ახალ წელს!', other: 'სხვა სურვილი',
+    ka: { title: 'წერილი ფიფქში — ქაღალდისგან ამოჭრილი საახალწლო სურვილი',
+      feastsH: 'უახლოესი ქართული დღესასწაულები', feasts1: 'დააჭირეთ მილოცვას და ის ასოზე გაიზრდება.', today: 'დღეს', soon: 'უახლოესი დღესასწაული: ',
+      months: ['იანვარი', 'თებერვალი', 'მარტი', 'აპრილი', 'მაისი', 'ივნისი', 'ივლისი', 'აგვისტო', 'სექტემბერი', 'ოქტომბერი', 'ნოემბერი', 'დეკემბერი'],
+      name: 'წერილი ფიფქში', lab: 'ლაბორატორია', lead: 'დაწერეთ სურვილი. ის ქაღალდის ფიფქის ჭრილებად იქცევა.', ph: 'გილოცავთ ახალ წელს!', other: 'სხვა სურვილი',
       left: function (n) { return 'დარჩა სიმბოლო: ' + n; }, full: 'ფურცელზე არ ეტევა. შეამოკლეთ ტექსტი ან წაშალეთ ემოჯი.',
       paper: 'ქაღალდი', p0: 'თეთრი', p1: 'უჯრიანი', p2: 'ხელსახოცი', send: 'ფიფქის გაგზავნა', save: 'სურათის ჩამოტვირთვა',
       copied: 'ბმული დაკოპირდა. ჩასვით შეტყობინებაში: ფიფქი დაკეცილი მივა.', manual: 'დააკოპირეთ ბმული: ', saved: 'სურათი ჩამოიტვირთა. სურვილის წაკითხვა პირდაპირ სურათიდან შეიძლება, ამავე გვერდზე.',
@@ -349,7 +358,7 @@
   $('papers').addEventListener('change', function (e) {
     run++; fold = 3; lit = -1;
     if (t.wishes.indexOf(text.value) >= 0 && !cutOf(Flake.encode(text.value, paper()))) nextWish(); // one of ours is too long for the letter: take a shorter one
-    compose();
+    compose(); if (e.target.name === 'style') address();
     if (e.target.name === 'style' && paper() >= BEAMS) { fold = calm ? 3 : 1e-6; draw(); unfold(); track('snow_' + style()); }
   });
   function nextWish() {
@@ -358,8 +367,16 @@
   }
   $('other').onclick = function () { nextWish(); run++; fold = 3; lit = -1; compose(); };
 
-  // s and l are for the preview in the messenger only, see lib/lab-snow-page.js
-  function link() { return location.origin + '/lab/snow/?s=' + style() + (lang === 'ru' ? '' : '&l=' + lang) + '#' + Flake.toCode(msg); }
+  // s and l are for the preview in the messenger only, see lib/lab-snow-page.js; l goes even for Russian,
+  // because the messenger's robot may ask for English
+  function link() { return location.origin + '/lab/snow/?s=' + style() + '&l=' + lang + '#' + Flake.toCode(msg); }
+  // the address of the writing page names the look and the language, so that a link copied from the browser previews right
+  function address() {
+    if (mode !== 'write' || location.hash) return;
+    var q = new URLSearchParams(location.search), s = style(); q.delete('s'); q.delete('l');
+    q.set('lang', lang); if (s === 'paper') q.delete('style'); else q.set('style', s);
+    history.replaceState(null, '', location.pathname + '?' + q);
+  }
   function copy(url, note) {
     var ok = function () { $('sent').textContent = note || tr('copied'); }, no = function () { $('sent').textContent = t.manual + url; };
     if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, no); else no();
@@ -439,6 +456,7 @@
     $('write').hidden = m !== 'write'; $('got').hidden = m === 'write';
     $('open').hidden = m !== 'folded'; $('reply').hidden = $('save2').hidden = m !== 'open';
     $('how').hidden = m === 'folded'; // it would give the greeting away
+    $('feasts').hidden = $('soon').hidden = m !== 'write' || skin !== 'letter';
     $('sky').classList.toggle('folded', m === 'folded');
     $('gotLead').textContent = m === 'folded' ? tr('gotLead') : tr('reading');
     if (m === 'folded') { $('gotText').textContent = tr('got'); size($('gotText'), tr('got').length); }
@@ -475,7 +493,7 @@
   $('open').onclick = $('sky').onclick = openIt;
   $('reply').onclick = function () {
     history.replaceState(null, '', location.pathname);
-    run++; lit = -1; fold = 3; setPaper(msg.paper); setMode('write'); text.value = ''; compose(); text.focus(); track('snow_reply');
+    run++; lit = -1; fold = 3; setPaper(msg.paper); setMode('write'); text.value = ''; compose(); address(); text.focus(); track('snow_reply');
   };
   function readable(got) { return got && cutOf(Flake.encode(got.text, got.paper)); }
   function fromHash() {
@@ -508,6 +526,27 @@
   addEventListener('dragleave', function (e) { if (!e.relatedTarget) document.body.classList.remove('over'); });
   addEventListener('drop', function (e) { e.preventDefault(); document.body.classList.remove('over'); var f = image(e.dataTransfer.files); if (f) readPicture(f); });
 
+  /* ---------- Georgian holidays, next to the letter ---------- */
+  function feasts() {
+    var ul = $('feastList'), list = Holidays.next(Date.now(), 6); ul.textContent = '';
+    function when(f) { return f.day + ' ' + t.months[f.month]; }
+    $('soon').textContent = list[0].today ? t.today + ': ' + list[0].h[lang][0] : t.soon + list[0].h[lang][0] + ', ' + when(list[0]);
+    list.forEach(function (f) {
+      var li = document.createElement('li'), date = document.createElement('span'), h = document.createElement('h3'), p = document.createElement('p'), says = document.createElement('div');
+      date.className = 'when'; date.textContent = f.today ? t.today : when(f); h.textContent = f.h[lang][0]; p.textContent = f.h[lang][1]; says.className = 'says';
+      (lang === 'ka' ? ['ka'] : [lang, 'ka']).forEach(function (l) { // the Georgian greeting is always there
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'plain'; b.lang = l; b.textContent = f.h[l][2];
+        b.onclick = function () {
+          text.value = f.h[l][2]; lit = -1; compose(); fold = calm ? 3 : 1e-6; draw(); unfold();
+          scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); track('snow_holiday', { holiday: f.h.en[0], greeting: l });
+        };
+        says.append(b);
+      });
+      li.append(date, h, p, says); ul.append(li);
+    });
+  }
+  $('soon').onclick = function () { $('feasts').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); };
+
   /* ---------- language ---------- */
   function words() {
     document.querySelectorAll('[data-t]').forEach(function (e) { e.textContent = tr(e.dataset.t); });
@@ -515,7 +554,7 @@
   }
   function speak(l) {
     var ours = T[lang].wishes.indexOf(text.value) >= 0;
-    lang = l; t = T[l]; document.documentElement.lang = l;
+    lang = l; t = T[l]; document.documentElement.lang = l; document.title = t.title; feasts();
     document.querySelectorAll('[data-a]').forEach(function (e) { e.setAttribute('aria-label', t[e.dataset.a]); });
     document.querySelectorAll('#langs button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.l === l); });
     text.placeholder = t.ph; words();
@@ -525,14 +564,15 @@
   $('langs').onclick = function (e) {
     var l = e.target.dataset.l; if (!l) return;
     try { localStorage.setItem('snow-lang', l); } catch (x) {}
-    speak(l);
+    speak(l); address();
   };
 
   // ?style=beams|letter opens the page in that look (the tile on photo.dimazvali.com links this way)
   var asked = { beams: BEAMS, letter: LETTER }[(/[?&]style=(\w+)/.exec(location.search) || [])[1]];
   if (asked && !location.hash) setPaper(asked);
   text.value = t.wishes[wishAt]; if (!cutOf(Flake.encode(text.value, paper()))) nextWish();
-  speak(lang);
+  var served = document.documentElement.lang; speak(lang);
+  if (served !== lang) setTimeout(address); // the remembered language is not the one the server chose
   if (!fromHash() && !location.hash) { fold = 0; draw(); setTimeout(unfold, calm ? 0 : 350); }
   new ResizeObserver(function () { if (mode === 'write') grow(); repaint(); }).observe(cv);
   if (document.fonts) document.fonts.ready.then(grow);
