@@ -1,0 +1,80 @@
+extends layout
+block vars
+  - var nav = 'crm'
+  mixin field(label, name, type)
+    label
+      span.admin-hint= label
+      input.admin-input(type=type || 'text' name=name value=venue[name] || '')&attributes(attributes)
+  mixin choice(label, name, options)
+    label
+      span.admin-hint= label
+      select.admin-input(name=name)
+        each text, key in options
+          option(value=key selected=(venue[name] || '') === key)= text
+block breadcrumbs
+  a(href='/admin/crm') Рестораны
+  span= venue.id ? venue.name : 'Новое заведение'
+block actions
+  if venue.id && !error
+    if venue.instagram
+      a.admin-link(href=`https://www.instagram.com/${venue.instagram}/` target='_blank' rel='noopener noreferrer') Instagram
+    if venue.website
+      a.admin-link(href=venue.website target='_blank' rel='noopener noreferrer') сайт
+  if venue.id && venue.website
+    form(method='POST' action=`/admin/crm/${venue.id}/collect`)
+      button.admin-btn.admin-btn--sm(type='submit' title='Заполнит пустые Instagram и контакты') собрать контакты с сайта
+block content
+  if error
+    .admin-notice.admin-notice--error= error
+  if flash
+    .admin-notice.admin-notice--ok= flash
+  if venue.id
+    .admin-section
+      h2.admin-title Связался
+      form(method='POST' action=`/admin/crm/${venue.id}/contact` style='display:flex;gap:8px;flex-wrap:wrap')
+        input.admin-input(name='note' placeholder='что написал, что ответили' aria-label='Заметка о контакте' style='flex:1 1 260px;width:auto')
+        select.admin-input(name='nextDays' aria-label='Когда напомнить' style='width:auto')
+          each o in [[3, 'напомнить через 3 дня'], [7, 'напомнить через неделю'], [14, 'напомнить через 2 недели'], [30, 'напомнить через месяц'], [0, 'не напоминать']]
+            option(value=o[0] selected=o[0] === 7)= o[1]
+        button.admin-btn.admin-btn--primary(type='submit') записать
+    .admin-section
+      h2.admin-title Баллы: #{score.total}
+      if score.parts.length
+        each p in score.parts
+          span.admin-badge(style='margin-right:6px')= (p.points > 0 ? '+' : '−') + Math.abs(p.points) + ' ' + p.label
+      else
+        p.admin-hint(style='margin:0') Признаков пока нет: отметьте их ниже.
+  form.admin-section(method='POST' action=venue.id ? `/admin/crm/${venue.id}` : '/admin/crm/new')
+    h2.admin-title Карточка
+    div(style='display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px')
+      +field('Название', 'name')(required)
+      +field('Город', 'city')
+      +field('Район', 'district')
+      +field('Кухня', 'cuisine')
+      +field('Сайт', 'website')
+      +field('Instagram', 'instagram')(placeholder='ник или ссылка')
+      +field('Контакт', 'contact')(placeholder='имя, телефон, почта')
+      +choice('Статус', 'status', crm.STATUSES)
+      +field('Последний контакт', 'lastContact', 'date')
+      +field('Следующий контакт', 'nextContact', 'date')
+    h3.admin-subtitle Признаки для баллов
+    div(style='display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px')
+      +field('Дата открытия', 'openingDate', 'date')
+      +field('Новое меню вышло', 'newMenuAt', 'date')
+      +choice('Фотографии', 'photoQuality', crm.PHOTO_QUALITY)
+      +choice('Ведёт Instagram', 'socialActivity', crm.SOCIAL_ACTIVITY)
+      +field('Филиалов', 'branches', 'number')(min='1' max='999')
+    div(style='display:flex;gap:20px;flex-wrap:wrap;margin:14px 0')
+      label.admin-tag-check
+        input(type='checkbox' name='openingSoon' value='1' checked=!!venue.openingSoon)
+        | готовится к открытию, дата неизвестна
+      label.admin-tag-check
+        input(type='checkbox' name='hasPhotographer' value='1' checked=!!venue.hasPhotographer)
+        | есть постоянный фотограф
+    label
+      span.admin-hint Заметки
+      textarea.admin-input(name='notes' rows='6')= venue.notes || ''
+    button.admin-btn.admin-btn--primary(type='submit' style='margin-top:14px') сохранить
+  if venue.id
+    form(method='POST' action=`/admin/crm/${venue.id}/delete` onsubmit="return confirm('Удалить заведение из CRM?')")
+      button.admin-btn.admin-btn--sm.admin-btn--danger(type='submit') удалить

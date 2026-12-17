@@ -1,0 +1,71 @@
+extends layout
+block vars
+  - var nav = 'crm'
+block head
+  if loading
+    meta(http-equiv='refresh' content='10')
+block breadcrumbs
+  a(href='/admin/crm') Рестораны
+  span Поиск на карте
+block content
+  if error
+    .admin-notice.admin-notice--error= error
+  if loading
+    .admin-notice.admin-notice--ok Карта загружается: страница обновится сама. Обычно это меньше минуты.
+  .admin-section
+    form(method='GET' action='/admin/crm/find' style='display:flex;gap:8px;flex-wrap:wrap')
+      select.admin-input(name='city' aria-label='Город' style='width:auto' onchange='this.form.district.value="";this.form.submit()')
+        each c, key in cities
+          option(value=key selected=filters.city === key)= c.label
+      select.admin-input(name='only' aria-label='Какие' style='width:auto')
+        each o in [['new', 'новые за 60 дней'], ['instagram', 'с Instagram'], ['chains', 'с филиалами'], ['', 'все']]
+          option(value=o[0] selected=filters.only === o[0])= o[1]
+      select.admin-input(name='district' aria-label='Район' style='width:auto')
+        option(value='') все районы
+        each d in districts
+          option(value=d selected=filters.district === d)= d
+      input.admin-input(type='search' name='q' value=filters.q placeholder='название или кухня (english)' aria-label='Поиск' style='width:240px')
+      button.admin-btn(type='submit') найти
+    p.admin-hint(style='margin:12px 0 0') Данные — участники OpenStreetMap#{mapAt && !loading ? ', обновлены ' + new Date(mapAt).toLocaleDateString('ru-RU', { timeZone: 'Asia/Tbilisi' }) : ''}. «Новое» значит, что заведение недавно появилось на карте: само открытие стоит проверить. Район определён по ближайшей метке на карте.
+  if !error && !loading
+    form.admin-section(method='POST' action='/admin/crm/find')
+      input(type='hidden' name='city' value=filters.city)
+      .admin-section-head
+        h2.admin-title Нашлось: #{total}#{total > venues.length ? ', показаны первые ' + venues.length : ''}
+        if venues.length
+          button.admin-btn.admin-btn--primary(type='submit') добавить отмеченные
+      if !venues.length
+        p.admin-hint Ничего нового: остальное уже в CRM или не подошло под фильтр.
+      else
+        div(style='overflow-x:auto')
+          table.admin-table
+            thead
+              tr
+                th
+                  input(type='checkbox' aria-label='Отметить все' onchange="var on=this.checked;document.querySelectorAll('input[name=ids]').forEach(function(i){i.checked=on})")
+                th Заведение
+                th Район
+                th Связь
+                th Филиалы
+                th На карте с
+            tbody
+              each v in venues
+                tr
+                  td
+                    input(type='checkbox' name='ids' value=v.osmId id=v.osmId)
+                  td
+                    label(for=v.osmId style='cursor:pointer')
+                      strong= v.name
+                    .admin-delta= [v.type, v.cuisine, v.openingDate && 'открытие ' + v.openingDate.split('-').reverse().join('.')].filter(Boolean).join(' · ')
+                  td= v.district
+                  td
+                    if v.instagram
+                      a(href=`https://www.instagram.com/${v.instagram}/` target='_blank' rel='noopener noreferrer')= '@' + v.instagram
+                    if v.website
+                      = ' '
+                      a(href=v.website target='_blank' rel='noopener noreferrer') сайт
+                    if v.contact
+                      .admin-delta= v.contact
+                  td= v.branches > 1 ? v.branches : ''
+                  td
+                    a(href=`https://www.openstreetmap.org/${v.osmId}` target='_blank' rel='noopener noreferrer')= v.mappedAt ? v.mappedAt.split('-').reverse().join('.') : 'карта'

@@ -363,6 +363,9 @@ router.post('/settings/seo-tg-preview', requireAuth, async (req, res) => {
 // Photo leads — daily "нужен фотограф" monitoring (see lib/photo-leads-*).
 router.use('/leads', requireAuth, require('./photo-leads-admin')(fb));
 
+// Restaurants the owner pitches shoots to: search, ranking, reminders (see lib/photo-crm*).
+router.use('/crm', requireAuth, require('./photo-crm-admin')(fb));
+
 // Resolves a comment's opaque photoId ("country_series_id" for gallery photos,
 // "shoot_slug_id" for shoot photos — no part contains "_", validateSlug enforces
 // it) to a human label + public URL.

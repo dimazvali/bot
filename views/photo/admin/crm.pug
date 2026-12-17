@@ -1,0 +1,68 @@
+extends layout
+block vars
+  - var nav = 'crm'
+  - var ddmm = function(d) { return d ? d.split('-').reverse().join('.') : '—' }
+block breadcrumbs
+  span Рестораны
+block actions
+  a.admin-btn.admin-btn--primary(href='/admin/crm/find') найти на карте
+  a.admin-btn(href='/admin/crm/new') добавить вручную
+block content
+  if flash
+    .admin-notice.admin-notice--ok= flash
+  .admin-section
+    form(method='GET' action='/admin/crm' style='display:flex;gap:8px;flex-wrap:wrap;align-items:center')
+      input.admin-input(type='search' name='q' value=filters.q placeholder='название, район, кухня, заметки' aria-label='Поиск' style='width:260px')
+      select.admin-input(name='status' aria-label='Статус' style='width:auto')
+        option(value='') все, кроме отказов
+        each label, key in crm.STATUSES
+          option(value=key selected=filters.status === key)= label
+        option(value='all' selected=filters.status === 'all') все
+      label.admin-tag-check
+        input(type='checkbox' name='due' value='1' checked=filters.due)
+        | пора связаться (#{dueCount})
+      button.admin-btn(type='submit') показать
+  .admin-section
+    h2.admin-title Заведения (#{venues.length})
+    if !venues.length
+      p.admin-hint= total ? 'Под фильтр ничего не подошло.' : 'Пока пусто. Начните с поиска на карте.'
+    else
+      div(style='overflow-x:auto')
+        table.admin-table
+          thead
+            tr
+              th.admin-table-sortable(data-type='number' data-dir='desc') Баллы
+              th.admin-table-sortable(data-type='text') Заведение
+              th.admin-table-sortable(data-type='text') Район
+              th Связь
+              th.admin-table-sortable(data-type='text') Статус
+              th.admin-table-sortable(data-type='text') Был контакт
+              th.admin-table-sortable(data-type='text') Следующий
+          tbody
+            each v in venues
+              tr
+                td(data-value=v.score.total)
+                  strong= v.score.total
+                td(data-value=v.name)
+                  a(href=`/admin/crm/${v.id}`)
+                    strong= v.name
+                  .admin-delta= [v.cuisine].concat(v.score.parts.map(function(p) { return p.label })).filter(Boolean).join(' · ')
+                td(data-value=v.district)= [v.district, v.city].filter(Boolean).join(', ')
+                td
+                  if v.instagram
+                    a(href=`https://www.instagram.com/${v.instagram}/` target='_blank' rel='noopener noreferrer')= '@' + v.instagram
+                  if v.website
+                    = ' '
+                    a(href=v.website target='_blank' rel='noopener noreferrer') сайт
+                  if v.contact
+                    .admin-delta= v.contact
+                td(data-value=crm.STATUSES[v.status])
+                  span.admin-badge(class=v.status === 'client' ? 'admin-badge--public' : undefined)= crm.STATUSES[v.status]
+                td(data-value=v.lastContact)= ddmm(v.lastContact)
+                td(data-value=v.nextContact || '9999')
+                  if v.due
+                    span.admin-badge.admin-badge--new= ddmm(v.nextContact)
+                  else
+                    = ddmm(v.nextContact)
+block scripts
+  script(src='/javascripts/photo/admin-table-sort.js')
