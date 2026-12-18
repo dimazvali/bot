@@ -40,6 +40,8 @@ block body
   +dock
 
   dialog#card(aria-labelledby='card-title')
+  dialog#photo-view(aria-label=tr('Фото'))
+  input#photo-input(type='file' accept='image/*' multiple hidden)
 
   if role === 'owner'
     dialog#task-dialog(aria-labelledby='task-heading')
@@ -99,6 +101,10 @@ block body
             input#s-end(type='date' name='endDate' required)
         +tzField('s-tz', '')
         p.hint= tr('Если сменить пояс, дело на 08:00 останется на 08:00, но по новому времени.')
+        label.check
+          input#s-notify(type='checkbox' name='notifyDone')
+          = tr('Сообщать мне, когда участники отмечают дела и присылают фото')
+        p.hint= tr('В Telegram и уведомлениями на телефоне, письмами не присылаем.')
         .actions
           button.btn(type='submit')= tr('Сохранить настройки')
           button.btn.quiet(type='button' data-close)= tr('Отмена')

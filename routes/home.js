@@ -12,6 +12,7 @@ var reminders = require('../lib/home-reminders');
 var alerts = require('../lib/home-alerts');
 var avatars = require('../lib/home-avatars');
 var push = require('../lib/home-push');
+var photos = require('../lib/home-photos');
 
 // Same project and credentials as routes/memories.js; collections are prefixed with `home`.
 var homeApp = getApps().find(function(a) { return a.name === 'home'; }) || initializeApp({
@@ -27,6 +28,7 @@ var db = getFirestore(homeApp);
 data.init(db);
 users.init(db);
 avatars.init(db);
+photos.init(db);
 push.init({ db: db, publicKey: process.env.HOME_VAPID_PUBLIC, privateKey: process.env.HOME_VAPID_PRIVATE });
 mailer.init();
 

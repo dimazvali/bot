@@ -92,6 +92,54 @@ test('one summary per calendar, however many chores were missed', async function
   assert.match(x.mail[0].msg.text, /Цветы.*не назначено/);
 });
 
+// The owner reads Telegram here: the report never goes by mail.
+async function withTgOwner(x, opts) {
+  var owner = await users.login({ kind: 'telegram', id: '9', name: 'Хозяйка' }, NOW);
+  var cal = await data.createCalendar(owner.id, { name: 'Дача', startDate: '2026-12-20', endDate: '2026-12-26', tz: TZ }, NOW);
+  await data.join(cal.id, x.anna.id, NOW);
+  if (opts && opts.quiet) cal = await data.updateCalendar(cal.id, Object.assign({}, cal, { notifyDone: false }), NOW);
+  await data.createTask(cal, { title: 'Цветы', startDate: '2026-12-20', time: '20:00', repeat: 'once', assigneeId: x.anna.id }, NOW);
+  return { owner: owner, cal: cal, occ: (await data.listOccurrences(cal.id))[0] };
+}
+function toOwner(x) { return x.tg.filter(function(m) { return m.chat_id === '9'; }); }
+
+test('the owner hears about a done chore once, two minutes later, together with its photo', async function(t) {
+  var photos = require('../lib/home-photos');
+  var sharp = require('sharp');
+  var x = await setup(t);
+  photos.init(x.db);
+  var y = await withTgOwner(x);
+  var at = NOW + 10 * MIN;
+  await data.setDone(y.occ.id, true, x.anna, TZ, at);
+  await photos.add(await data.getOccurrence(y.occ.id), x.anna.id, await sharp({ create: { width: 900, height: 600, channels: 3, background: '#3a5' } }).jpeg().toBuffer(), TZ, at + MIN);
+  await reminders.tick(at + 2 * MIN);
+  assert.equal(toOwner(x).length, 0); // the photo moved the report on
+  await reminders.tick(at + 3 * MIN);
+  await reminders.tick(at + 10 * MIN);
+  var sent = toOwner(x);
+  assert.deepEqual(sent.map(function(m) { return m.method; }), ['sendPhoto']);
+  assert.ok(Buffer.isBuffer(sent[0].photo));
+  assert.match(sent[0].caption, /^<b>Сделано: Цветы<\/b>\nВыполнено: Анна, 07:10\nФото: 1\nДача$/);
+  assert.deepEqual(sent[0].reply_markup.inline_keyboard[0].map(function(b) { return b.text; }), ['Открыть']);
+  assert.equal(x.mail.length, 0);
+});
+
+test('no report when the mark is taken back in time, when the owner did it, or when it is switched off', async function(t) {
+  var x = await setup(t);
+  var y = await withTgOwner(x);
+  await data.setDone(y.occ.id, true, x.anna, TZ, NOW);
+  await data.setDone(y.occ.id, false, x.anna, TZ, NOW + MIN);
+  await reminders.tick(NOW + 5 * MIN);
+  await data.setDone(y.occ.id, true, y.owner, TZ, NOW + 6 * MIN);
+  await reminders.tick(NOW + 10 * MIN);
+  assert.equal(toOwner(x).length, 0);
+  var z = await withTgOwner(x, { quiet: true });
+  await data.setDone(z.occ.id, true, x.anna, TZ, NOW);
+  await reminders.tick(NOW + 5 * MIN);
+  assert.equal(toOwner(x).length, 0);
+  assert.equal((await data.getOccurrence(z.occ.id)).reportAt, null);
+});
+
 function press(data, id, name) {
   return { callback_query: { id: 'q', data: data, from: { id: id, first_name: name }, message: { message_id: 5, chat: { id: id } } } };
 }

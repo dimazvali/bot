@@ -281,6 +281,20 @@ dialog h2 { font-size: 22px; letter-spacing: -.02em; margin-bottom: 10px; }
 dialog > p, dialog > label { margin-top: 12px; }
 dialog .late { color: var(--tomato); }
 .note { white-space: pre-line; background: var(--wall); border-radius: 8px; padding: 10px 12px; }
+.check { display: flex; align-items: flex-start; gap: 10px; margin-top: 16px; cursor: pointer; }
+.check input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--ink); }
+.check + .hint { margin-top: 4px; }
+
+/* photos of a chore: a row of squares in its card, one of them large on top */
+.pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; margin-top: 14px; }
+.pics button { aspect-ratio: 1; border: 0; padding: 0; border-radius: 8px; overflow: hidden; background: var(--wall); cursor: zoom-in; }
+.pics img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pics .add { cursor: pointer; display: grid; place-content: center; justify-items: center; gap: 2px; color: var(--action); font: 500 12px/1.2 var(--body); border: 2px dashed var(--grout); background: none; }
+.pics .add b { font: 400 26px/1 var(--body); }
+.chore .cam { margin-left: 8px; font-size: inherit; white-space: nowrap; }
+#photo-view { padding: 12px; width: min(900px, calc(100vw - 24px)); }
+#photo-view img { display: block; width: 100%; max-height: calc(100dvh - 140px); object-fit: contain; border-radius: 8px; background: var(--wall); }
+#photo-view .actions { margin-top: 10px; }
 .ask { margin-top: 18px; background: var(--yolk); border-radius: 10px; padding: 14px; }
 .ask p { font-weight: 500; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }

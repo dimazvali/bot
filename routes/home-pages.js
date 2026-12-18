@@ -10,6 +10,8 @@ var alerts = require('../lib/home-alerts');
 var avatars = require('../lib/home-avatars');
 var og = require('../lib/home-og');
 var notify = require('../lib/home-notify');
+var photos = require('../lib/home-photos');
+var bodyParser = require('body-parser');
 
 var router = express.Router();
 var ORIGIN = process.env.HOME_BASE_URL || 'https://home.dimazvali.com';
@@ -149,9 +151,11 @@ async function buildState(found, user, tr) {
       return {
         id: o.id, taskId: o.taskId, title: o.title, note: o.note, date: o.date, time: o.time, dueAt: o.dueAt,
         assigneeId: o.assigneeId, done: o.status === 'done', doneByName: o.doneByName || null, doneAt: o.doneAt || null,
+        photos: (o.photos || []).map(function(p) { return { id: p.id, uid: p.uid }; }),
       };
     }),
   };
+  if (owner) state.cal.notifyDone = cal.notifyDone !== false;
   parts[1].forEach(function(t) {
     state.tasks[t.id] = { title: t.title, note: t.note, startDate: t.startDate, time: t.time, repeat: t.repeat };
   });
@@ -215,6 +219,14 @@ api.post('/o/:occ/assign', change('edit', async function(req) {
 api.post('/o/:occ/take', change('take', async function(req, res) {
   await data.take(await occurrence(req), res.locals.user.id, req.body.all === true);
 }));
+// calendar.js sends a JPEG already shrunk to 1600 pixels; the limit is for browsers that could not shrink it
+api.post('/o/:occ/photos', bodyParser.raw({ type: 'image/*', limit: '12mb' }), change('complete', async function(req, res) {
+  if (!Buffer.isBuffer(req.body) || !req.body.length) throw Object.assign(new Error('Фото не загрузилось. Попробуйте другое.'), { input: true });
+  await photos.add(await occurrence(req), res.locals.user.id, req.body, req.found.cal.tz);
+}));
+api.post('/o/:occ/photos/:photo/delete', change('complete', async function(req, res) {
+  await photos.remove(await occurrence(req), req.params.photo, res.locals.user.id, req.found.role);
+}));
 api.post('/o/:occ/delete', change('edit', async function(req) {
   await data.deleteOccurrence(await occurrence(req), req.body.scope === 'following' ? 'following' : 'one');
 }));
@@ -226,6 +238,15 @@ api.post('/delete', async function(req, res, next) {
     if (!access.can(req.found.role, 'edit')) return res.status(403).json({ error: res.locals.tr('Это может сделать только автор календаря.') });
     await data.deleteCalendar(req.found.cal.id);
     res.json({ next: '/' });
+  } catch (e) { next(e); }
+});
+
+// The address is random and the picture under it never changes; only people of the calendar see it.
+router.get('/photo/:id/:size(full|thumb)', async function(req, res, next) {
+  try {
+    var file = res.locals.user && await photos.read(req.params.id);
+    if (!file || !(await access.load(file.calendarId, res.locals.user.id))) return res.sendStatus(404);
+    res.set('Cache-Control', 'private, max-age=31536000, immutable').type('image/webp').send(req.params.size === 'thumb' ? file.thumb : file.image);
   } catch (e) { next(e); }
 });
 

@@ -308,6 +308,27 @@
     'Если вы не запрашивали вход, ничего делать не нужно.': 'If you did not ask to sign in, you can ignore this email.',
     '{code} — код для входа': '{code} is your sign-in code',
     'Чтобы получать напоминания в Telegram, подключите его в профиле.': 'To get reminders in Telegram, connect it in your profile.',
+
+    // photos of chores and reports to the owner
+    'Фото': 'Photos',
+    'Фото {n}': 'Photo {n}',
+    'Фото: {n}': 'Photos: {n}',
+    'Фото к делу: {title}': 'Photo for: {title}',
+    'Добавить фото': 'Add a photo',
+    'Загружаем…': 'Uploading…',
+    'Фото добавлено': 'Photo added',
+    'Фото добавлено, автор календаря его увидит': 'Photo added, the calendar’s owner will see it',
+    'Можно добавить ещё {n}, лишние не загрузились.': 'Only {n} more could be added, the rest were not uploaded.',
+    'Ваше фото': 'Your photo',
+    'Автор фото: {name}': 'Photo by {name}',
+    'Удалить это фото?': 'Delete this photo?',
+    'Фото удалено': 'Photo deleted',
+    'Фото можно будет добавить в день дела.': 'Photos can be added on the day of the chore.',
+    'У дела уже 6 фото, это максимум.': 'This chore already has 6 photos, that is the maximum.',
+    'Этого фото больше нет.': 'This photo is no longer there.',
+    'Удалить фото может тот, кто его добавил, или автор календаря.': 'Only the person who added the photo or the calendar’s owner can delete it.',
+    'Сообщать мне, когда участники отмечают дела и присылают фото': 'Tell me when people mark chores as done or add photos',
+    'В Telegram и уведомлениями на телефоне, письмами не присылаем.': 'In Telegram and as phone notifications, never by email.',
   };
 
   // → tr('Осталось {left} из {total}.', { left: 1, total: 4 }); tr.lang, tr.locale (for Intl)

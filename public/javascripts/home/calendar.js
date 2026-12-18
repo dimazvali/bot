@@ -62,6 +62,7 @@
   function overdue(o) { return !o.done && o.dueAt <= Date.now(); }
   function visible() { return state.occs.filter(function(o) { return !onlyMine || o.assigneeId === state.me; }); }
   function byId(id) { return state.occs.find(function(o) { return o.id === id; }); }
+  function pics(o) { return o.photos || []; } // a state saved for offline before photos existed has none
   function person(id) {
     if (!id) return tr('Не назначено');
     if (id === state.me) return tr('Вы');
@@ -82,11 +83,13 @@
     $('people').replaceChildren.apply($('people'), all);
   }
 
+  // body: an object sent as JSON, or a picture (Blob) sent as it is
   function api(path, body) {
+    var pic = body instanceof Blob;
     return fetch('/api' + root + path, {
       method: body === undefined ? 'GET' : 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: { 'Content-Type': pic ? body.type || 'image/jpeg' : 'application/json', Accept: 'application/json' },
+      body: body === undefined || pic ? body : JSON.stringify(body),
     }).then(function(r) {
       return r.json().catch(function() { return {}; }).then(function(d) {
         if (!r.ok) throw new Error(d.error || tr('Не получилось. Попробуйте ещё раз.'));
@@ -163,7 +166,8 @@
       : h('button.tick', { type: 'button', disabled: waiting[o.id], 'aria-busy': waiting[o.id] && 'true', 'aria-pressed': String(o.done), 'aria-label': o.done ? tr('Вернуть в список: {title}', { title: o.title }) : tr('Выполнено: {title}', { title: o.title }), onclick: function() { mark(o, !o.done); } }),
       h('button.open', { type: 'button', onclick: function() { openCard(o.id); } },
         h('strong', {}, o.title),
-        h('span', {}, o.done ? tr('Сделано: {name}', { name: o.doneByName || '' }) : when),
+        h('span', {}, o.done ? tr('Сделано: {name}', { name: o.doneByName || '' }) : when,
+          pics(o).length ? h('small.cam', { title: tr('Фото: {n}', { n: pics(o).length }) }, '📷 ' + pics(o).length) : ''),
         h('em' + (o.assigneeId ? '' : '.nobody'), {}, face(o.assigneeId), h('bdi', {}, person(o.assigneeId)))));
   }
   function group(title, items, withDate, cls) {
@@ -384,6 +388,7 @@
       if (o.done) body.push(h('p', {}, tr('Сделано: {name}, {when}', { name: o.doneByName || '', when: timeIn(o.doneAt) })));
       var early = !o.done && ahead(o);
       if (early) body.push(h('p.hint', {}, tr('Отметить можно будет {day}.', { day: day })));
+      body.push(photoRow(o));
       body.push(h('div.actions', {},
         early ? '' : h('button.btn' + (o.done ? '.quiet' : ''), { type: 'button', onclick: function() { busy(this, mark(o, !o.done)).then(function() { card.close(); }); } }, o.done ? tr('Вернуть в список') : tr('Выполнено')),
         owner || o.done || o.assigneeId ? '' : h('button.btn' + (early ? '' : '.quiet'), { type: 'button', onclick: function() {
@@ -399,6 +404,90 @@
     card.replaceChildren.apply(card, body);
     if (!card.open) card.showModal();
     history.replaceState(null, '', root + '/o/' + id);
+  }
+
+  // ---------------- photos ----------------
+  // Proof for the owner: the fed cat, the watered ficus. Added on the day of the chore or later, like a mark.
+  var MAX_PHOTOS = 6; // the same as LIMITS.photos in lib/home-data.js
+  var photoFor = null; // the chore the file picker was opened for
+  var uploading = null;
+
+  function photoRow(o) {
+    var list = pics(o);
+    var canAdd = !ahead(o) && list.length < MAX_PHOTOS;
+    if (!list.length && !canAdd) return '';
+    return h('div.pics', { role: 'group', 'aria-label': tr('Фото') },
+      list.map(function(p, i) {
+        return h('button', { type: 'button', 'aria-label': tr('Фото {n}', { n: i + 1 }), onclick: function() { openPhoto(o.id, p.id); } },
+          h('img', { src: '/photo/' + p.id + '/thumb', alt: '', loading: 'lazy' }));
+      }),
+      canAdd ? h('button.add', { type: 'button', disabled: uploading === o.id, 'aria-busy': uploading === o.id && 'true', onclick: function() {
+        photoFor = o.id;
+        $('photo-input').click();
+      } }, h('b', { 'aria-hidden': 'true' }, '+'), uploading === o.id ? tr('Загружаем…') : tr('Добавить фото')) : '');
+  }
+
+  // A phone photo is several megabytes: a JPEG of 1600 pixels is plenty and goes up quickly.
+  // When the browser cannot open the file itself, it goes as it is and the server tries.
+  var SIDE = 1600;
+  function shrink(file) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.src = url;
+    return img.decode().then(function() {
+      var k = Math.min(1, SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.naturalWidth * k);
+      canvas.height = Math.round(img.naturalHeight * k);
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff'; // under transparent pictures
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      return new Promise(function(done) { canvas.toBlob(done, 'image/jpeg', .85); });
+    }).catch(function() { return file; }).then(function(blob) { URL.revokeObjectURL(url); return blob || file; });
+  }
+
+  $('photo-input').addEventListener('change', function() {
+    var files = [].slice.call(this.files);
+    var id = photoFor;
+    this.value = '';
+    var o = id && byId(id);
+    if (!o || !files.length) return;
+    var room = MAX_PHOTOS - pics(o).length;
+    if (files.length > room) toast(tr('Можно добавить ещё {n}, лишние не загрузились.', { n: room }));
+    uploading = id;
+    if (card.open) openCard(id);
+    files.slice(0, room).reduce(function(p, f) {
+      return p.then(function() { return shrink(f); }).then(function(blob) { return change('/o/' + id + '/photos', blob); });
+    }, Promise.resolve()).then(function() {
+      toast(owner ? tr('Фото добавлено') : tr('Фото добавлено, автор календаря его увидит'));
+    }, fail).finally(function() {
+      uploading = null;
+      if (card.open && byId(id)) openCard(id);
+    });
+  });
+
+  var photoView = $('photo-view');
+  function openPhoto(occId, photoId) {
+    var o = byId(occId);
+    var p = o && pics(o).find(function(x) { return x.id === photoId; });
+    if (!p) return;
+    var mine = p.uid === state.me;
+    photoView.replaceChildren(
+      h('img', { src: '/photo/' + p.id + '/full', alt: tr('Фото к делу: {title}', { title: o.title }) }),
+      h('p.error', { role: 'alert', hidden: true }),
+      h('div.actions', {},
+        h('span.hint', {}, mine ? tr('Ваше фото') : tr('Автор фото: {name}', { name: person(p.uid) })),
+        mine || owner ? h('button.text.danger', { type: 'button', onclick: function() {
+          if (!confirm(tr('Удалить это фото?'))) return;
+          busy(this, change('/o/' + occId + '/photos/' + photoId + '/delete', {})).then(function() {
+            photoView.close();
+            toast(tr('Фото удалено'));
+            if (card.open && byId(occId)) openCard(occId);
+          }).catch(function(e) { showError(photoView, e.message); });
+        } }, tr('Удалить')) : '',
+        h('button.btn.quiet', { type: 'button', 'data-close': true }, tr('Закрыть'))));
+    photoView.showModal();
   }
 
   function fillGuests(select, value) {
@@ -474,6 +563,7 @@
       f.startDate.value = state.cal.startDate;
       f.endDate.value = state.cal.endDate;
       f.tz.value = state.cal.tz;
+      f.notifyDone.checked = state.cal.notifyDone !== false;
       f.tz.dispatchEvent(new Event('refresh'));
       $('settings').showModal();
     });
