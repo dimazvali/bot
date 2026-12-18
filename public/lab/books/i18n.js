@@ -30,7 +30,7 @@
         'Одно и то же издание из разных каталогов склеено автоматически, так что число изданий приблизительное. Автор сверялся по номеру в каталоге, а если его нет, то по имени и году рождения: редкие ошибки с однофамильцами возможны.',
         'В список попали те, кто писал по-грузински, и писатели из Грузии, выбравшие другой язык. Писавших на абхазском и осетинском здесь нет: это отдельные литературы.',
         'Места рождения взяты из Викиданных и грузинской Википедии. Ещё полтора десятка авторов не попали на карту: их место рождения найти не удалось.',
-        'Проекция своя. Внутри круга радиусом 300 км вокруг Грузии масштаб обычный, дальше расстояния сжаты, а направление на каждый город верное. Тонкие окружности отмечают 1000, 3000 и 10 000 км.',
+        'Карта — глобус без искажений: Грузия на нём такого размера, какая есть. Каждый луч идёт по кратчайшему пути, по дуге большого круга, и поднимается над землёй тем выше, чем дальше город. Луч круче взлетает у места рождения писателя и полого опускается к городу. У выбранного писателя или города на землю ложится тень пути.',
       ],
     },
     en: {
@@ -57,7 +57,7 @@
         'The same edition found in several catalogues was merged automatically, so the counts are approximate. Authors were matched by their catalogue number or, failing that, by name and year of birth; a rare mix-up of namesakes is possible.',
         'The list covers those who wrote in Georgian and writers from Georgia who chose another language. Authors who wrote in Abkhaz and Ossetian are not here: those are literatures of their own.',
         'Birthplaces come from Wikidata and the Georgian Wikipedia. About fifteen more authors are off the map because their birthplace could not be found.',
-        'The projection is our own. Within 300 km of Georgia the scale is ordinary; beyond that distances are squeezed, while the direction to every city stays true. The thin circles mark 1,000, 3,000 and 10,000 km.',
+        'The map is a globe without distortion: Georgia is as small on it as it really is. Every ray follows the shortest way, a great-circle arc, and rises higher the farther the city is. It climbs steeply from the writer\'s birthplace and comes down gently into the city. For the chosen writer or city the path also casts a shadow on the ground.',
       ],
     },
     ka: {
@@ -85,7 +85,7 @@
         'სხვადასხვა კატალოგში ნაპოვნი ერთი და იგივე გამოცემა ავტომატურად არის გაერთიანებული, ამიტომ რიცხვები მიახლოებითია. ავტორები კატალოგის ნომრით შევადარეთ, ხოლო თუ ნომერი არ იყო, სახელითა და დაბადების წლით.',
         'სიაში არიან ისინი, ვინც ქართულად წერდა, და საქართველოდან წასული მწერლები, რომლებმაც სხვა ენა აირჩიეს. აფხაზურ და ოსურ ენებზე მწერლები აქ არ არიან: ეს ცალკე ლიტერატურებია.',
         'დაბადების ადგილები ვიკიმონაცემებიდან და ქართული ვიკიპედიიდანაა. კიდევ თხუთმეტამდე ავტორი რუკაზე ვერ მოხვდა, რადგან მათი დაბადების ადგილი ვერ მოიძებნა.',
-        'პროექცია საკუთარია. საქართველოს გარშემო 300 კმ-ის რადიუსში მასშტაბი ჩვეულებრივია, მის იქით მანძილები შეკუმშულია, მიმართულება კი ყველა ქალაქისკენ ზუსტია. წვრილი წრეები 1000, 3000 და 10 000 კმ-ს აღნიშნავს.',
+        'რუკა დაუმახინჯებელი გლობუსია: საქართველო მასზე ისეთი ზომისაა, როგორიც სინამდვილეში. ყოველი სხივი უმოკლესი გზით, დიდი წრის რკალით მიდის და მით უფრო მაღლა იწევს, რაც უფრო შორსაა ქალაქი. მწერლის დაბადების ადგილიდან ციცაბოდ ადის და ქალაქისკენ დამრეცად ეშვება. არჩეული მწერლის ან ქალაქის გზა მიწაზე ჩრდილს ტოვებს.',
       ],
     },
   };

@@ -14,33 +14,33 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function num(n) { return n.toLocaleString(lang === 'en' ? 'en' : 'ru'); }
 
-  // ── projection: azimuthal from Georgia, plain scale up to 300 km, logarithmic beyond ──
-  var LAT0 = 42.1, LON0 = 43.6, RAD = Math.PI / 180, LENS = 300, SQ = 0.38, EDGE = 15500;
-  function polar(lat, lon, lat0, lon0) {  // distance in km and bearing
-    var a = lat0 * RAD, b = lat * RAD, l = (lon - lon0) * RAD;
-    var c = Math.sin(a) * Math.sin(b) + Math.cos(a) * Math.cos(b) * Math.cos(l);
-    return [6371 * Math.acos(Math.max(-1, Math.min(1, c))), Math.atan2(Math.sin(l) * Math.cos(b), Math.cos(a) * Math.sin(b) - Math.sin(a) * Math.cos(b) * Math.cos(l))];
-  }
-  function rad(km) { return km < LENS ? km / LENS * 100 : 100 * (1 + SQ * Math.log(km / LENS)); }
-  function P(lat, lon) { var p = polar(lat, lon, LAT0, LON0), r = rad(p[0]); return [r * Math.sin(p[1]), -r * Math.cos(p[1])]; }
-  var R = rad(EDGE);
-  function outline(rings) {
-    var path = new Path2D();
-    rings.forEach(function (r) {
+  // ── the globe: orthographic, so countries keep their true size; a ray is a great-circle arc lifted above the ground ──
+  var RAD = Math.PI / 180, KM = 6371, LAT0 = 42.1, LON0 = 43.6, UNIT = 3;   // UNIT: km in the plane where the dots are packed
+  function vec(lat, lon) { var a = lat * RAD, b = lon * RAD, c = Math.cos(a); return [c * Math.cos(b), c * Math.sin(b), Math.sin(a)]; }
+  function ang(u, v) { return Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1] + u[2] * v[2]))); }
+  function dist(lat, lon, lat0, lon0) { return KM * ang(vec(lat, lon), vec(lat0, lon0)); }
+  function latlon(v) { return [Math.asin(Math.max(-1, Math.min(1, v[2]))) / RAD, Math.atan2(v[1], v[0]) / RAD]; }
+  function wrapD(d) { return d - Math.round(d / 360) * 360; }
+  function wrapA(d) { return d - Math.round(d / (2 * Math.PI)) * 2 * Math.PI; }
+  function rings(list) {   // [lon, lat, …] outlines as unit vectors, long edges cut into 1.5° steps
+    return list.map(function (r) {
+      var out = [];
       for (var i = 0; i < r.length; i += 2) {
-        var j = (i + 2) % r.length, n = Math.max(1, Math.ceil(Math.hypot(r[j] - r[i], r[j + 1] - r[i + 1]) / 2));
-        for (var k = 0; k < n; k++) {
-          var q = P(r[i + 1] + (r[j + 1] - r[i + 1]) * k / n, r[i] + (r[j] - r[i]) * k / n);
-          if (i + k) path.lineTo(q[0], q[1]); else path.moveTo(q[0], q[1]);
-        }
+        var j = (i + 2) % r.length, dl = wrapD(r[j] - r[i]), dp = r[j + 1] - r[i + 1], n = Math.max(1, Math.ceil(Math.hypot(dl, dp) / 1.5));
+        for (var k = 0; k < n; k++) Array.prototype.push.apply(out, vec(r[i + 1] + dp * k / n, r[i] + dl * k / n));
       }
-      path.closePath();
+      return new Float32Array(out);
     });
-    return path;
+  }
+  function lines() {         // a graticule every 30°
+    var out = [], a, b, l;
+    for (a = -150; a <= 180; a += 30) { l = []; for (b = -80; b <= 80; b += 2) Array.prototype.push.apply(l, vec(b, a)); out.push(new Float32Array(l)); }
+    for (b = -60; b <= 60; b += 30) { l = []; for (a = -180; a <= 180; a += 2) Array.prototype.push.apply(l, vec(b, a)); out.push(new Float32Array(l)); }
+    return out;
   }
 
   // ── data ──
-  var books, authors, cities, land, georgia, maxY, cur, rays;
+  var books, authors, cities, land, georgia, grid, maxY, cur, rays;
   function inGeorgia(c) {
     var r = GEO.georgia[0], x = c[4], y = c[3], on = false;
     for (var i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
@@ -49,14 +49,14 @@
     return on;
   }
   function setup() {
-    land = outline(GEO.land); georgia = outline(GEO.georgia);
+    land = rings(GEO.land); georgia = rings(GEO.georgia); grid = lines();
     cities = D.cities.map(function (c, i) {
-      var p = P(c[3], c[4]);
-      return { i: i, city: true, n: c, x: p[0], y: p[1], home: inGeorgia(c), slug: c[1].normalize('NFD').toLowerCase().replace(/[^a-z ]/g, '').trim().replace(/ +/g, '-') };
+      return { i: i, city: true, n: c, v: vec(c[3], c[4]), home: inGeorgia(c), slug: c[1].normalize('NFD').toLowerCase().replace(/[^a-z ]/g, '').trim().replace(/ +/g, '-') };
     });
+    var cl = Math.cos(LAT0 * RAD);
     authors = D.authors.map(function (a, i) {
-      var b = D.births[a[6]], p = P(b[3], b[4]);
-      return { i: i, slug: a[0], n: a.slice(1, 4), b: a[4], d: a[5], place: b, epi: a[7], wp: a[8], ax: p[0], ay: p[1], x: p[0], y: p[1], abroad: Math.hypot(p[0], p[1]) > 100 };
+      var b = D.births[a[6]], x = (b[4] - LON0) * cl * 111.32 / UNIT, y = (LAT0 - b[3]) * 110.57 / UNIT;
+      return { i: i, slug: a[0], n: a.slice(1, 4), b: a[4], d: a[5], place: b, epi: a[7], wp: a[8], ax: x, ay: y, x: x, y: y, abroad: !inGeorgia(b) };
     });
     books = D.books.map(function (b) {
       return { a: b[0], c: [].concat(b[1]), y: b[2], ls: D.langs[b[3]].split('+').filter(Boolean), t: b[4], s: D.src[b[5]], id: b[6] };
@@ -78,6 +78,7 @@
         if (d < m) { a.x -= dx * s; a.y -= dy * s; b.x += dx * s; b.y += dy * s; }
       }
     }
+    authors.forEach(function (a) { a.v = vec(LAT0 - a.y * UNIT / 110.57, LON0 + a.x * UNIT / (111.32 * cl)); });
   }
   function langOk(b) { return S.lang === 'all' || (S.lang === 'notka' ? b.ls.length > 0 && b.ls.indexOf('ka') < 0 : b.ls.indexOf(S.lang) >= 0); }
   function recount() {                  // what passes the filters; one ray per writer + city
@@ -89,110 +90,211 @@
       var a = authors[b.a]; a.k++;
       b.c.forEach(function (i) {
         var c = cities[i], k = b.a * 1000 + i, r = m.get(k); c.k++; c.as.add(a); a.cs.add(c);
-        if (!r) m.set(k, r = { a: a, c: c, n: 0, y: 0 });
+        if (!r) m.set(k, r = { a: a, c: c, n: 0, y: 0, key: k });
         r.n++; r.y = Math.max(r.y, b.y);
       });
     });
-    rays = Array.from(m.values()).filter(function (r) { return Math.hypot(r.a.ax - r.c.x, r.a.ay - r.c.y) > 1; });
+    rays = Array.from(m.values()).filter(function (r) { return ang(r.a.v, r.c.v) > 0.0008; });
+  }
+  // The flight of a ray: along the great circle, lifted in proportion to its length (a tenth of the way across the
+  // country is a low hop, another continent a high arc), steeper on take-off than on landing, so the eye reads
+  // where it starts. Points are kept in 3D and turned with the globe; behind the globe they are hidden.
+  var ARCS = new Map();
+  function arc(r) {
+    var g = ARCS.get(r.key); if (g) return g;
+    var A = r.a.v, B = r.c.v, d = ang(A, B), s = Math.sin(d), h = Math.min(0.32, 0.3 * d), n = Math.max(10, Math.min(96, Math.ceil(d / 0.03)));
+    g = new Float32Array((n + 1) * 3);
+    for (var i = 0; i <= n; i++) {
+      var t = i / n, p = Math.sin((1 - t) * d) / s, q = Math.sin(t * d) / s, e = 1 + h * Math.sin(Math.PI * Math.pow(t, 0.8));
+      for (var k = 0; k < 3; k++) g[i * 3 + k] = (A[k] * p + B[k] * q) * e;
+    }
+    ARCS.set(r.key, g); return g;
   }
 
   // ── the map ──
-  var cv = $('map'), cx = cv.getContext('2d'), W = 0, H = 0, dpr = 1, base = 1, V = { k: 1, x: 0, y: 0 };
-  var hov = null, grow = 1, growT0 = 0, growMs = 0, dirty = false, timer = 0, C = {}, FONT = '';
-  (function () { var s = getComputedStyle(document.documentElement); ['sea', 'land', 'ink', 'text', 'line', 'sun'].forEach(function (k) { C[k] = s.getPropertyValue('--' + k).trim(); }); })();
+  var cv = $('map'), cx = cv.getContext('2d'), W = 0, H = 0, dpr = 1, RP = 1, V = { lat: 30, lon: 24, k: 1 };
+  var hov = null, grow = 1, growT0 = 0, growMs = 0, raf = 0, timer = 0, C = {}, FONT = '', fly = null, last = 0, idle = 0, wake = 0, geoPath = null, landPath = null;
+  (function () { var s = getComputedStyle(document.documentElement); ['sea', 'sea2', 'land', 'geo', 'dot', 'ink', 'paper', 'text', 'sun', 'grid'].forEach(function (k) { C[k] = s.getPropertyValue('--' + k).trim(); }); })();
   function size() {
     var r = cv.parentNode.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2.5, window.devicePixelRatio || 1);
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); base = (Math.min(W, H) / 2 - 6) / R; clamp(); dirty = false; draw();
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); RP = Math.min(W, H) / 2 * 0.8; clampV(); paint(performance.now());
   }
-  function sx(x) { return W / 2 + (x - V.x) * base * V.k; }
-  function sy(y) { return H / 2 + (y - V.y) * base * V.k; }
-  function clamp() { var m = R * (1 - 1 / V.k), d = Math.hypot(V.x, V.y); if (d > m) { V.x *= m / d; V.y *= m / d; } cv.style.touchAction = V.k > 1 ? 'none' : 'pan-y'; }
-  function zoomAt(f, px, py) {
-    var g = base * V.k, wx = V.x + (px - W / 2) / g, wy = V.y + (py - H / 2) / g;
-    V.k = Math.max(1, Math.min(14, V.k * f)); g = base * V.k; V.x = wx - (px - W / 2) / g; V.y = wy - (py - H / 2) / g; clamp(); draw();
+  var E = [], G = 1, OX = 0, OY = 0, Q = [0, 0, 0];
+  function basis() {        // the view: the point (V.lat, V.lon) faces us; E holds the screen axes in world coordinates
+    var a = V.lat * RAD, b = V.lon * RAD, sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b);
+    E = [-sb, cb, 0, -sa * cb, -sa * sb, ca, ca * cb, ca * sb, sa]; G = RP * V.k; OX = W / 2; OY = H / 2;
   }
-  function draw() { if (!dirty && W) { dirty = true; requestAnimationFrame(paint); } }
+  function pj(x, y, z) { Q[0] = E[0] * x + E[1] * y; Q[1] = E[3] * x + E[4] * y + E[5] * z; Q[2] = E[6] * x + E[7] * y + E[8] * z; }
+  function place(o) { pj(o.v[0], o.v[1], o.v[2]); o.sx = OX + Q[0] * G; o.sy = OY - Q[1] * G; o.z = Q[2]; }
+  function under(px, py) {  // the point of the globe under the screen point, or null
+    var x = (px - OX) / G, y = (OY - py) / G, q = x * x + y * y; if (q > 1) return null;
+    var z = Math.sqrt(1 - q); return [x * E[0] + y * E[3] + z * E[6], x * E[1] + y * E[4] + z * E[7], y * E[5] + z * E[8]];
+  }
+  function clampV() { V.lat = Math.max(-55, Math.min(68, V.lat)); V.lon = wrapD(V.lon); cv.style.touchAction = V.k > 1.05 ? 'none' : 'pan-y'; }
+  function hold(ms) { idle = performance.now() + ms; clearTimeout(wake); wake = setTimeout(draw, ms + 50); }
+  function zoomAt(f, px, py) {   // the point under the cursor stays under it
+    fly = null; hold(20000); basis(); var v = under(px, py);
+    V.k = Math.max(1, Math.min(40, V.k * f));
+    for (var i = 0; v && i < 3; i++) {
+      basis(); var w = under(px, py); if (!w) break;
+      var a = latlon(v), b = latlon(w); V.lat += a[0] - b[0]; V.lon += wrapD(a[1] - b[1]); clampV();
+    }
+    clampV(); draw();
+  }
+  function flyTo(lat, lon, k, ms) {
+    hold(20000);
+    if (calm) { V.lat = lat; V.lon = lon; V.k = k; clampV(); return draw(); }
+    fly = { t0: performance.now(), ms: ms || 1100, a: { lat: V.lat, lon: V.lon, k: V.k }, b: { lat: lat, lon: V.lon + wrapD(lon - V.lon), k: k } }; draw();
+  }
+  function frame(o) {       // turn to a writer and their cities (or a city and its writers) and zoom so they fit
+    var pts = o.city ? [o.v].concat(Array.from(o.as).map(function (a) { return a.v; })) : Array.from(o.cs).map(function (c) { return c.v; });
+    var w = o.city ? 1 : Math.max(1, pts.length / 2), s = [o.v[0] * w, o.v[1] * w, o.v[2] * w];
+    pts.forEach(function (v) { s[0] += v[0]; s[1] += v[1]; s[2] += v[2]; });
+    var l = Math.hypot(s[0], s[1], s[2]) || 1; s = [s[0] / l, s[1] / l, s[2] / l];
+    function spread(c) { var m = Math.max(0.012, ang(c, o.v)); pts.forEach(function (v) { m = Math.max(m, ang(c, v)); }); return m; }
+    // seen from straight above an arc looks flat: the camera steps south, so the arcs rise up the screen
+    var ll = latlon(s), lat = ll[0] - Math.min(20, spread(s) / RAD * 0.5), th = spread(vec(lat, ll[1]));
+    flyTo(lat, ll[1], Math.max(1, Math.min(12, 0.85 / Math.sin(Math.min(th * 1.15, Math.PI / 2)))));
+  }
+  function draw() { if (!raf && W) raf = requestAnimationFrame(paint); }
   function burst(ms) { if (!calm) { grow = 0; growT0 = performance.now(); growMs = ms; } draw(); }
-  function dotR(a) { return Math.max(1.4, a.r * base * Math.pow(V.k, 0.8)); }
-  function cityR(c) { return (2 + Math.sqrt(Math.min(c.k, 400)) * 0.75) * Math.min(1.5, Math.pow(V.k, 0.25)) * Math.min(1, 0.55 + W / 2000); }
+  function upx() { return UNIT * G / KM; }   // screen pixels in one unit of the dot plane
+  function dotR(a) { return Math.max(a.abroad ? 2.4 : 1.6, a.r * upx()); }
+  function cityR(c) { return (2 + Math.sqrt(Math.min(c.k, 400)) * 0.7) * Math.min(1.5, Math.pow(V.k, 0.2)) * Math.min(1, 0.55 + W / 2000); }
   function focus() { return hov || (S.a >= 0 ? authors[S.a] : S.c >= 0 ? cities[S.c] : null); }
-  function line(r, g) {
-    var x = sx(r.a.x), y = sy(r.a.y);
-    cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + (sx(r.c.x) - x) * g, y + (sy(r.c.y) - y) * g); cx.stroke();
+  function spinning() { return !calm && !focus() && !pts.size && !fly && V.k < 1.4 && performance.now() > idle; }
+  function tick(now) {
+    var dt = last ? Math.min(80, now - last) : 0, live = false; last = now;
+    if (grow < 1) { var q = Math.max(0, Math.min(1, (now - growT0) / growMs)); grow = 1 - Math.pow(1 - q, 3); live = q < 1; }
+    if (fly) {
+      var u = Math.min(1, (now - fly.t0) / fly.ms), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(2 - 2 * u, 3) / 2;
+      V.lat = fly.a.lat + (fly.b.lat - fly.a.lat) * e; V.lon = fly.a.lon + (fly.b.lon - fly.a.lon) * e;
+      V.k = Math.exp(Math.log(fly.a.k) + (Math.log(fly.b.k) - Math.log(fly.a.k)) * e); clampV();
+      if (u >= 1) fly = null; live = true;
+    } else if (spinning()) { V.lon -= dt * 0.004; clampV(); live = true; }   // 4° a second, west to east as the Earth turns
+    if (!live) last = 0;
+    return live;
   }
-  function screen() { cx.setTransform(dpr, 0, 0, dpr, 0, 0); }
-  function world() { var s = base * V.k; cx.setTransform(dpr * s, 0, 0, dpr * s, dpr * sx(0), dpr * sy(0)); }
+  function ring(p, r) {     // an outline on the visible half; where it goes behind, it follows the rim of the globe
+    var n = r.length / 3, s = -1, i, k;
+    for (i = 0; i < n; i++) { pj(r[i * 3], r[i * 3 + 1], r[i * 3 + 2]); if (Q[2] >= 0) { s = i; break; } }
+    if (s < 0) return;
+    var hid = false, a0 = 0, acc = 0, pa = 0, lx = 0, ly = 0, lz = 0, t, a;
+    for (k = 0; k <= n; k++) {
+      i = (s + k) % n; pj(r[i * 3], r[i * 3 + 1], r[i * 3 + 2]);
+      var x = Q[0], y = Q[1], z = Q[2];
+      if (z >= 0) {
+        if (hid) { t = lz / (lz - z); a = Math.atan2(-(ly + (y - ly) * t), lx + (x - lx) * t); acc += wrapA(a - pa); p.arc(OX, OY, G, a0, a0 + acc, acc < 0); hid = false; }
+        if (k) p.lineTo(OX + x * G, OY - y * G); else p.moveTo(OX + x * G, OY - y * G);
+      } else {
+        if (!hid) { t = lz / (lz - z); a0 = pa = Math.atan2(-(ly + (y - ly) * t), lx + (x - lx) * t); acc = 0; hid = true; }
+        a = Math.atan2(-y, x); acc += wrapA(a - pa); pa = a;
+      }
+      lx = x; ly = y; lz = z;
+    }
+    p.closePath();
+  }
+  function trace(g, upto, ground) {   // the visible part of a flight (or of its shadow on the ground)
+    var n = g.length / 3 - 1, m = upto * n, j = Math.floor(m), pen = false;
+    for (var i = 0; i <= Math.min(n, j + 1); i++) {
+      var k = i * 3, x = g[k], y = g[k + 1], z = g[k + 2];
+      if (i > j) { var f = m - j; if (f <= 0) break; x = g[k - 3] + (x - g[k - 3]) * f; y = g[k - 2] + (y - g[k - 2]) * f; z = g[k - 1] + (z - g[k - 1]) * f; }
+      if (ground) { var l = Math.hypot(x, y, z); x /= l; y /= l; z /= l; }
+      pj(x, y, z);
+      if (Q[2] < 0 && Q[0] * Q[0] + Q[1] * Q[1] < 1) { pen = false; continue; }
+      if (pen) cx.lineTo(OX + Q[0] * G, OY - Q[1] * G); else { cx.moveTo(OX + Q[0] * G, OY - Q[1] * G); pen = true; }
+    }
+  }
+  function lw(r, sel) { var z = Math.min(1.8, Math.pow(V.k, 0.25)); return (sel ? 1 + Math.log(r.n) * 0.55 : 0.6 + Math.log(r.n) * 0.4) * z; }
   function disc(x, y, r, fill, stroke, w) {
     cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = fill; cx.fill();
     if (stroke) { cx.lineWidth = w; cx.strokeStyle = stroke; cx.stroke(); }
   }
   function paint(now) {
-    dirty = false;
-    if (grow < 1) { var q = Math.max(0, Math.min(1, (now - growT0) / growMs)); grow = 1 - Math.pow(1 - q, 3); if (q < 1) draw(); }
+    raf = 0; var live = tick(now); basis();
     var f = focus(), mine = f ? rays.filter(function (r) { return r.a === f || r.c === f; }) : [], hit = f ? (f.city ? f.as : f.cs) : null;
-    screen(); cx.clearRect(0, 0, W, H); cx.lineCap = 'round';
-    cx.save(); world(); disc(0, 0, R, C.sea); cx.clip();
-    cx.fillStyle = C.land; cx.fill(land, 'evenodd');
-    cx.strokeStyle = C.line; cx.lineWidth = 0.9 / base / V.k;
-    [1000, 3000, 10000].forEach(function (km) { cx.beginPath(); cx.arc(0, 0, rad(km), 0, 7); cx.stroke(); });
-    screen(); cx.strokeStyle = C.ink; cx.globalAlpha = f ? 0.05 : 0.2;
-    rays.forEach(function (r) { cx.lineWidth = 0.7 + Math.log(r.n) * 0.45; line(r, f ? 1 : grow); });
-    cx.globalAlpha = 0.85; mine.forEach(function (r) { cx.lineWidth = 1.3 + Math.log(r.n) * 0.9; line(r, hov ? 1 : grow); });
-    if (timer && !f) { cx.globalAlpha = 1; cx.strokeStyle = C.sun; cx.lineWidth = 2.6; rays.forEach(function (r) { if (S.year - r.y < 2) line(r, 1); }); }
-    cx.globalAlpha = 1; world(); cx.fillStyle = C.ink; cx.fill(georgia);
-    cx.save(); cx.clip(georgia); screen();   // inside the country the same rays turn light
-    cx.strokeStyle = C.land; cx.globalAlpha = f ? 0.04 : 0.16; cx.lineWidth = 0.7; rays.forEach(function (r) { line(r, 1); });
-    cx.strokeStyle = C.sun; cx.globalAlpha = 1; mine.forEach(function (r) { cx.lineWidth = 1.2 + Math.log(r.n) * 0.6; line(r, 1); });
-    cx.restore(); cx.restore(); screen();
+    var dots = upx() > 1.1;
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H); cx.lineCap = cx.lineJoin = 'round';
+    authors.forEach(place); cities.forEach(place);
 
+    // the ball: sea lit from the upper left, the grid, land, Georgia
+    var gr = cx.createRadialGradient(OX - G * 0.4, OY - G * 0.45, G * 0.05, OX, OY, G);
+    gr.addColorStop(0, C.sea2); gr.addColorStop(1, C.sea);
+    disc(OX, OY, G, gr); cx.save(); cx.clip();
+    cx.beginPath(); grid.forEach(function (g) { trace(g, 1, false); }); cx.strokeStyle = C.grid; cx.lineWidth = 1; cx.stroke();
+    landPath = new Path2D(); land.forEach(function (r) { ring(landPath, r); }); cx.fillStyle = C.land; cx.fill(landPath, 'evenodd');
+    geoPath = new Path2D(); georgia.forEach(function (r) { ring(geoPath, r); }); cx.fillStyle = C.geo; cx.fill(geoPath);
+    cx.strokeStyle = C.ink; cx.lineWidth = Math.min(2.5, 0.8 + V.k * 0.08); cx.stroke(geoPath);
+    cx.restore();
+
+    // shadows of the chosen rays on the ground
+    if (mine.length) { cx.beginPath(); mine.forEach(function (r) { trace(arc(r), hov ? 1 : grow, true); }); cx.strokeStyle = C.paper; cx.globalAlpha = 0.28; cx.lineWidth = 1.2; cx.stroke(); }
+    // all rays, batched by width
+    var by = new Map();
+    rays.forEach(function (r) { var w = Math.round(lw(r) * 4) / 4; if (!by.has(w)) by.set(w, []); by.get(w).push(r); });
+    cx.strokeStyle = C.ink; cx.globalAlpha = (f ? 0.07 : 0.3) / Math.sqrt(Math.max(1, V.k / 2));   // close up, the thousand rays thin out
+    by.forEach(function (list, w) { cx.beginPath(); cx.lineWidth = w; list.forEach(function (r) { trace(arc(r), f ? 1 : grow, false); }); cx.stroke(); });
+    if (timer && !f) {   // playing: this year's rays light up
+      cx.beginPath(); rays.forEach(function (r) { if (S.year - r.y < 2) trace(arc(r), 1, false); });
+      cx.globalAlpha = 0.7; cx.strokeStyle = C.paper; cx.lineWidth = 4; cx.stroke(); cx.globalAlpha = 1; cx.strokeStyle = C.sun; cx.lineWidth = 2; cx.stroke();
+    }
+
+    // cities and writers on the near side
     cities.forEach(function (c) {
-      if (!c.k || c.slug === 'tbilisi') return;
-      var on = !f || f === c || (hit && hit.has(c)), x = sx(c.x), y = sy(c.y);
-      if (c.home && W < 600 && V.k < 1.8) return;
-      if (c.home) { cx.globalAlpha = on ? 1 : 0.35; cx.strokeStyle = f && on ? C.sun : C.land; cx.lineWidth = 1.5; cx.strokeRect(x - 4, y - 4, 8, 8); return; }
-      cx.globalAlpha = on ? 1 : 0.25; if (f === c) disc(x, y, cityR(c) + 2, C.sun, C.ink, 2.5); else disc(x, y, cityR(c), C.ink, C.sea, 1);
+      if (!c.k || c.slug === 'tbilisi' || c.z < 0.02) return;
+      var on = !f || f === c || (hit && hit.has(c));
+      if (c.home) { if (!dots && !(f && on)) return; cx.globalAlpha = on ? 1 : 0.35; cx.strokeStyle = f && on ? C.ink : C.dot; cx.lineWidth = 1.5; cx.strokeRect(c.sx - 4, c.sy - 4, 8, 8); return; }
+      cx.globalAlpha = on ? 1 : 0.3; if (f === c) disc(c.sx, c.sy, cityR(c) + 2, C.sun, C.paper, 2.5); else disc(c.sx, c.sy, cityR(c), C.ink, C.paper, 1);
     });
     authors.forEach(function (a) {
-      if (!a.k) return;
+      if (!a.k || a.z < 0.02) return;
       var on = !f || f === a || (hit && hit.has(a));
-      cx.globalAlpha = on ? 1 : 0.3; disc(sx(a.x), sy(a.y), dotR(a) * (f === a ? 1.8 : 1), f && on ? C.sun : C.land, a.abroad || f === a ? C.ink : null, 1.5);
+      if (!dots && !a.abroad && !(f && on)) return;
+      cx.globalAlpha = on ? 1 : 0.3; disc(a.sx, a.sy, dotR(a) * (f === a ? 1.6 : 1), f && on ? C.ink : C.dot, f === a || a.abroad ? C.paper : null, 1.5);
     });
-    cx.globalAlpha = 1; labels(f, hit);
+    // the chosen rays fly above everything
+    cx.globalAlpha = Math.min(0.85, 3 / Math.sqrt(mine.length)); cx.strokeStyle = C.ink;   // many rays of one city must not melt into a wedge
+    mine.forEach(function (r) { cx.beginPath(); cx.lineWidth = lw(r, true); trace(arc(r), hov ? 1 : grow, false); cx.stroke(); });
+    if (f && !f.city && !dots) disc(f.sx, f.sy, 4.5, C.ink, C.paper, 2);
+    cx.globalAlpha = 1; labels(f, hit, dots);
+    if (live) draw();
   }
-  function labels(f, hit) {
+  function labels(f, hit, dots) {
     var boxes = [], small = W < 600, px = small ? 12 : 14;
-    cx.textBaseline = 'middle'; cx.lineJoin = 'round';
-    function put(txt, x, y, r, size, light, bold, low) {
+    cx.textBaseline = 'middle';
+    function put(txt, x, y, r, size, bold, low) {
       cx.font = (bold ? '600 ' : '') + size + 'px ' + FONT;
       var w = cx.measureText(txt).width, up = y - r - size * 0.7, dn = y + r + size * 0.7, d = r * 0.7 + 3, e = r * 0.7 + size * 0.55, at = [[x + r + 4, y], [x - r - 4 - w, y], [x - w / 2, up], [x - w / 2, dn], [x - d - w, y - e], [x - d - w, y + e], [x + d, y - e], [x + d, y + e]];
       if (low) at = [at[3], at[2]].concat(at);
+      var light = cx.isPointInPath(landPath, x * dpr, y * dpr, 'evenodd');   // dark letters on land, light ones on the sea
       for (var i = 0; i < at.length; i++) {
         var b = [at[i][0] - 2, at[i][1] - size * 0.55, at[i][0] + w + 2, at[i][1] + size * 0.55];
         if (b[0] < 2 || b[2] > W - 2 || b[1] < 2 || b[3] > H - 2) continue;
         if (boxes.some(function (o) { return b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; })) continue;
-        boxes.push(b); cx.lineWidth = 3.5; cx.strokeStyle = light ? C.ink : C.land; cx.strokeText(txt, at[i][0], at[i][1]);
-        cx.fillStyle = light ? '#fff' : C.text; cx.fillText(txt, at[i][0], at[i][1]); return;
+        boxes.push(b); cx.lineWidth = 3.5; cx.strokeStyle = light ? C.geo : C.paper; cx.strokeText(txt, at[i][0], at[i][1]);
+        cx.fillStyle = light ? C.paper : C.text; cx.fillText(txt, at[i][0], at[i][1]); return;
       }
     }
-    function cityLabel(c, bold) { put(c.n[li], sx(c.x), sy(c.y), c.slug === 'tbilisi' ? 19 * base * V.k : c.home ? 5 : cityR(c), px, c.home, bold, c.home); }
-    if (f) { if (f.city) cityLabel(f, true); else put(f.n[li], sx(f.x), sy(f.y), dotR(f) * 1.8 + 2, px + 1, !f.abroad, true); }
-    var cs = cities.filter(function (c) { return c.k && c !== f && (!f || hit.has(c)); }).sort(function (a, b) { return b.k - a.k; });
+    function cityLabel(c, bold) { put(c.n[li], c.sx, c.sy, c.home ? 5 : cityR(c), px, bold, c.home); }
+    if (f && f.z > 0) { if (f.city) cityLabel(f, true); else put(f.n[li], f.sx, f.sy, dots ? dotR(f) * 1.6 + 2 : 6, px + 1, true); }
+    var cs = cities.filter(function (c) { return c.k && c !== f && c.z > 0.15 && (!f || hit.has(c)); }).sort(function (a, b) { return b.k - a.k; });
     cs.forEach(function (c) {   // the bigger city speaks first, the smaller ones keep off its dot and name
-      if (c.home && !f && V.k < 1.8 && !(c.slug === 'tbilisi' || (!small && (c.slug === 'batumi' || c.slug === 'sokhumi')))) return;
-      if (!c.home) { var r = cityR(c) * 0.7, x = sx(c.x), y = sy(c.y); boxes.push([x - r, y - r, x + r, y + r]); }
+      if (c.home && !f && !dots && c.slug !== 'tbilisi') return;
+      if (!c.home) { var r = cityR(c) * 0.7; boxes.push([c.sx - r, c.sy - r, c.sx + r, c.sy + r]); }
       cityLabel(c, c.slug === 'tbilisi');
     });
-    if (V.k > 2.6) authors.forEach(function (a) { if (a.k) { var r = dotR(a) * 0.7, x = sx(a.x), y = sy(a.y); boxes.push([x - r, y - r, x + r, y + r]); } });   // names keep off other writers' dots
-    if (V.k > 2.6) authors.slice().sort(function (a, b) { return b.k - a.k; }).forEach(function (a) {
-      if (!a.k || a === f || (f && !hit.has(a))) return;
-      var x = sx(a.x), y = sy(a.y); if (x > 0 && x < W && y > 0 && y < H) put(a.n[li], x, y, dotR(a), 13, !a.abroad);
-    });
-    if (!f) [1000, 3000, 10000].forEach(function (km) { put(num(km) + ' ' + t.km, sx(rad(km) * 0.26), sy(rad(km) * 0.966), -4, 12, false); });
+    if (upx() > 2.4) {
+      authors.forEach(function (a) { if (a.k && a.z > 0) { var r = dotR(a) * 0.7; boxes.push([a.sx - r, a.sy - r, a.sx + r, a.sy + r]); } });   // names keep off other writers' dots
+      authors.slice().sort(function (a, b) { return b.k - a.k; }).forEach(function (a) {
+        if (!a.k || a === f || a.z < 0.15 || (f && !hit.has(a))) return;
+        if (a.sx > 0 && a.sx < W && a.sy > 0 && a.sy < H) put(a.n[li], a.sx, a.sy, dotR(a), 13);
+      });
+    }
   }
   function pick(px, py, touch) {
-    var best = null, bd = touch ? 22 : 11;
-    authors.forEach(function (a) { var d = Math.hypot(sx(a.x) - px, sy(a.y) - py) - dotR(a) * 0.5; if (a.k && d < bd) { bd = d; best = a; } });
-    cities.forEach(function (c) { var d = Math.hypot(sx(c.x) - px, sy(c.y) - py) - cityR(c); if (c.k && c.slug !== 'tbilisi' && d < bd) { bd = d; best = c; } });
+    var best = null, bd = touch ? 22 : 11, dots = upx() > 1.1;
+    authors.forEach(function (a) { if (!a.k || a.z < 0.02 || (!dots && !a.abroad)) return; var d = Math.hypot(a.sx - px, a.sy - py) - dotR(a) * 0.5; if (d < bd) { bd = d; best = a; } });
+    cities.forEach(function (c) { if (!c.k || c.z < 0.02 || c.slug === 'tbilisi' || (c.home && !dots)) return; var d = Math.hypot(c.sx - px, c.sy - py) - cityR(c); if (d < bd) { bd = d; best = c; } });
     return best;
   }
   function years(a) {
@@ -208,7 +310,7 @@
   }
   var pts = new Map(), moved = 0, pinch = 0;
   function at(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
-  cv.addEventListener('pointerdown', function (e) { cv.setPointerCapture(e.pointerId); if (!pts.size) moved = 0; pts.set(e.pointerId, at(e)); pinch = 0; });
+  cv.addEventListener('pointerdown', function (e) { cv.setPointerCapture(e.pointerId); if (!pts.size) moved = 0; pts.set(e.pointerId, at(e)); pinch = 0; fly = null; hold(20000); });
   cv.addEventListener('pointermove', function (e) {
     if (!D) return;
     var p = at(e), o = pts.get(e.pointerId);
@@ -224,13 +326,17 @@
       pinch = d; moved = 99; return;
     }
     moved += Math.hypot(p[0] - o[0], p[1] - o[1]);
-    if (moved > 5 && V.k > 1) { V.x -= (p[0] - o[0]) / base / V.k; V.y -= (p[1] - o[1]) / base / V.k; hov = null; tip(); cv.classList.add('drag'); clamp(); draw(); }
+    if (moved > 4) {          // dragging turns the globe
+      V.lon -= (p[0] - o[0]) / G / RAD; V.lat += (p[1] - o[1]) / G / RAD; clampV();
+      hov = null; tip(); cv.classList.add('drag'); draw();
+    }
   });
   function up(e) {
     if (!pts.delete(e.pointerId)) return;
-    cv.classList.remove('drag'); pinch = 0;
-    if (e.type !== 'pointerup' || moved > 5 || !D) return;
+    cv.classList.remove('drag'); pinch = 0; hold(20000);
+    if (e.type !== 'pointerup' || moved > 4 || !D) return;
     var p = at(e), o = pick(p[0], p[1], e.pointerType === 'touch'); tip();
+    if (!o && upx() < 1.1 && geoPath && cx.isPointInPath(geoPath, p[0] * dpr, p[1] * dpr)) return flyTo(LAT0, LON0, 9);   // a tap on Georgia opens it up
     if (o || S.a >= 0 || S.c >= 0) go(o, true);
   }
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
@@ -285,7 +391,7 @@
   function renderAuthor(a) {
     var mine = cur.filter(function (b) { return b.a === a.i; }), ls = new Set(), far = null, km = 0;
     mine.forEach(function (b) { b.ls.forEach(function (l) { ls.add(l); }); });
-    a.cs.forEach(function (c) { var d = polar(c.n[3], c.n[4], a.place[3], a.place[4])[0]; if (d > km) { km = d; far = c; } });
+    a.cs.forEach(function (c) { var d = dist(c.n[3], c.n[4], a.place[3], a.place[4]); if (d > km) { km = d; far = c; } });
     var order = [li, 1, 2, 0].filter(function (i) { return a.wp[i]; }), w = order[0], onlyTb = a.cs.size === 1 && Array.from(a.cs)[0].slug === 'tbilisi';
     var born = [years(a), a.epi ? '' : t.born(a.place[li])].filter(Boolean).map(function (s) { return esc(s.replace(/\.$/, '')) + '.'; }).join(' ');
     $('view').innerHTML = '<button class="back">' + t.backList + '</button><h2 tabindex="-1">' + esc(a.n[li]) + '</h2>' + (born ? '<p class="born">' + born + '</p>' : '') + (a.epi ? '<p class="epi">' + t.epi + '</p>' : '') +
@@ -302,7 +408,7 @@
   }
   function renderView() { if (S.a >= 0) renderAuthor(authors[S.a]); else if (S.c >= 0) renderCity(cities[S.c]); else renderHome(); }
   function go(o, fromMap) {
-    S.a = o && !o.city ? o.i : -1; S.c = o && o.city ? o.i : -1; hov = null; renderView(); url(); burst(700);
+    S.a = o && !o.city ? o.i : -1; S.c = o && o.city ? o.i : -1; hov = null; renderView(); url(); burst(900); if (o) frame(o);
     if (innerWidth > 900) document.querySelector('.panel').scrollTop = 0;
     else if (!fromMap) $('picks').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });   // the map is above the list on a phone
     var h = document.querySelector('#view h2'); if (h && !fromMap) h.focus({ preventScroll: true });
@@ -365,7 +471,7 @@
     document.querySelectorAll('#langs button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.l === lang); });
     $('zin').setAttribute('aria-label', t.zin); $('zout').setAttribute('aria-label', t.zout); $('year').setAttribute('aria-label', t.upto); cv.setAttribute('aria-label', t.map);
     $('about').innerHTML = t.about.map(function (p) { return '<p>' + p + '</p>'; }).join('');
-    $('cap').innerHTML = '<span><i style="background:var(--line)"></i>' + t.cap[0] + '</span><span><i style="background:var(--ink)"></i>' + t.cap[1] + '</span>';
+    $('cap').innerHTML = '<span><i style="background:var(--hist)"></i>' + t.cap[0] + '</span><span><i style="background:var(--ink)"></i>' + t.cap[1] + '</span>';
     playBtn(); if (!D) return;
     $('lead').textContent = t.lead(authors.length, books.length, cities.length); renderPicks(); renderView(); draw();
   }
@@ -380,7 +486,8 @@
     D = x[0]; GEO = x[1]; setup(); $('year').min = 1880; $('year').max = maxY; recount(); hist();
     S.a = authors.findIndex(function (o) { return o.slug === qs.get('a'); });
     S.c = S.a < 0 ? cities.findIndex(function (o) { return o.slug === qs.get('c'); }) : -1;
-    applyLang(); $('yr').textContent = $('year').value = S.year; size(); burst(1500);
+    applyLang(); $('yr').textContent = $('year').value = S.year; size(); burst(1800); hold(2500);
+    var o = S.a >= 0 ? authors[S.a] : S.c >= 0 ? cities[S.c] : null; if (o) frame(o);
     new ResizeObserver(size).observe(cv.parentNode); if (document.fonts) document.fonts.ready.then(draw);
   }).catch(function (e) { console.error(e); $('lead').textContent = t.loadErr; });
 })();
