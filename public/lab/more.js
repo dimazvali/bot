@@ -4,10 +4,10 @@
 //   • nothing (a full-screen app): a small button in a corner opens the carousel as a bottom sheet.
 //     data-pos on the script tag picks the spot: bl (default), br, tl, tr, bc (bottom centre).
 // Speaks the page's language (<html lang>, ru/en/ka) and follows it when the page switches language.
-// The list below is the lab index (public/lab/index.html) in short — add a new project to both.
+// The list below is the lab index (PROJECTS in lib/lab-index-page.js) in short — add a new project to both.
 (function () {
   var PROJECTS = [
-    // hidden for now (see lab/index.html): { href: '/lab/wine/', thumb: 'wine', ru: ['Путь грузинского вина', 'анимированная карта'], en: ['The road of Georgian wine', 'animated map'], ka: ['ქართული ღვინის გზა', 'ანიმაციური რუკა'] },
+    // hidden for now (see lib/lab-index-page.js): { href: '/lab/wine/', thumb: 'wine', ru: ['Путь грузинского вина', 'анимированная карта'], en: ['The road of Georgian wine', 'animated map'], ka: ['ქართული ღვინის გზა', 'ანიმაციური რუკა'] },
     { href: '/lab/books/', thumb: 'books', ru: ['Куда улетели книги', 'карта'], en: ['Where the books flew', 'map'], ka: ['სად გაფრინდნენ წიგნები', 'რუკა'] },
     { href: '/lab/harvest/', thumb: 'harvest', ru: ['Что растим, кого разводим', 'карта и инфографика'], en: ['More grapes, fewer cows', 'map & charts'], ka: ['მეტი ყურძენი, ნაკლები ძროხა', 'რუკა და ინფოგრაფიკა'] },
     { href: '/lab/snow/', thumb: 'snow', ru: ['Снежинка с письмом', 'открытка'], en: ['A letter in a snowflake', 'greeting card'], ka: ['წერილი ფიფქში', 'ღია ბარათი'] },

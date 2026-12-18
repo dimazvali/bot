@@ -1647,13 +1647,13 @@ router.get(`/robots.txt`, (req, res) => {
 // the home page and the /lab/ projects (static pages in public/lab/). /lab/streets/ has its own
 // sitemap with every view and language (above in robots.txt). Same-host URLs only: the blackout
 // game lives on it.dimazvali.com and is listed in that host's sitemap.
-var SITEMAP_PATHS = ['/', '/lab/', '/lab/twins/', '/lab/mosaic/', '/lab/underground/', '/lab/ktm-5/', '/lab/tiflis-1913/',
+var SITEMAP_PATHS = ['/', '/lab/', '/lab/?lang=en', '/lab/?lang=ka', '/lab/twins/', '/lab/mosaic/', '/lab/underground/', '/lab/ktm-5/', '/lab/tiflis-1913/',
     '/lab/tiflis-1913/?lang=en', '/lab/tiflis-1913/?lang=ka', '/lab/ktm-5/?lang=en', '/lab/ktm-5/?lang=ka', '/lab/tv-tower/', '/lab/tv-tower/?lang=en',
     '/lab/mountains/', '/lab/mountains/?lang=en', '/lab/mountains/?lang=ka',
     '/lab/snow/', '/lab/snow/?lang=en', '/lab/snow/?lang=ka',
     '/lab/harvest/', '/lab/harvest/?lang=en', '/lab/harvest/?lang=ka',
     '/lab/books/', '/lab/books/?lang=en', '/lab/books/?lang=ka'];
-// hidden for now, put back with its card in lab/index.html and more.js: '/lab/wine/', '/lab/wine/?lang=en'
+// hidden for now, put back with its card in lib/lab-index-page.js and more.js: '/lab/wine/', '/lab/wine/?lang=en'
 // /lab/toponyms/ and its word pages are appended below, where that page is set up
 
 // /lab/<page> → /lab/<page>/: the pages below are served by routes, not express.static, so nothing else adds
@@ -1661,6 +1661,16 @@ var SITEMAP_PATHS = ['/', '/lab/', '/lab/twins/', '/lab/mosaic/', '/lab/undergro
 router.get(/^\/lab\/[a-z0-9-]+$/, (req, res) => {
     var q = req.originalUrl.indexOf('?');
     res.redirect(301, req.baseUrl + req.path + '/' + (q === -1 ? '' : req.originalUrl.slice(q)));
+});
+
+// the lab index, rendered whole in the visitor's language (lib/lab-index-page.js); /lab itself still gets
+// its slash from express.static's directory redirect below
+var labIndexPage = require('../lib/lab-index-page');
+var labIndexHtml = fs.readFileSync(path.join(__dirname, '../public/lab/index.html'), 'utf8');
+router.get(['/lab/', '/lab/index.html'], (req, res) => {
+    res.vary('Accept-Language');
+    var lang = labIndexPage.lang(req);
+    res.type('html').send(labIndexPage.render(labIndexHtml, lang, req.query.lang === lang));
 });
 
 // "Тифлис 1913D": the static page with its <head> in the visitor's language (lib/lab-tiflis-page.js)
