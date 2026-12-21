@@ -95,7 +95,7 @@ mixin blackoutCard(lang)
       span.photo-card-game-kicker= ui.gameKicker
       span.photo-card-game-url it.dimazvali.com/blackout →
 
-//- "A letter in a snowflake" tile, three looks: paper | beams | letter (lib/photo-snow-tile.js picks one).
+//- "A letter in a snowflake" tile, three looks: paper | beams | letter (lib/photo-snow-tile.js picks one), and paws next to the dogs' march.
 //- Closes like the Instagram tile, with a cookie of its own. Images: scripts/lab-snow/og.js
 mixin snowCard(kind, lang)
   - var _sn = lang === 'en' ? 'en' : 'ru'
@@ -107,7 +107,7 @@ mixin snowCard(kind, lang)
     )
       img(src=`/images/snow/tile-${kind}.webp` alt=ui.snowAlt[kind] width='630' height='630' loading='lazy')
       span.photo-card-snow-text= ui.snowText[kind]
-      span.photo-card-promo-cta #{ui.snowCta} →
+      span.photo-card-promo-cta #{kind === 'paws' ? ui.pawsCta : ui.snowCta} →
 
 //- "Don't forget to tag the author" — opened by /javascripts/photo-v2/tag-author.js after a download, max once a day
 mixin tagAuthorPopup()

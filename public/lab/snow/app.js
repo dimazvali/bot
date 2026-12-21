@@ -13,7 +13,7 @@
       howH: 'Где тут буквы', how1: 'Каждая буква — это несколько прорезей подряд, широких и узких. Выберите букву, и её прорези загорятся на снежинке.',
       how2: 'Лист сложен в двенадцать слоёв, поэтому каждая прорезь повторяется по кругу шесть или двенадцать раз. Если мессенджер сожмёт картинку, копии помогут восстановить текст. Чем длиннее пожелание, тем тоньше кружево.',
       how3: 'Ссылка тоже несёт текст в себе. На сервер он не попадает.',
-      readH: 'Снежинка пришла картинкой?', read1: 'Выберите картинку или скриншот, перетащите сюда или вставьте из буфера. Снежинка должна быть видна целиком и стоять ровно, а буква ღ — вместе с рамкой.', pick: 'Прочитать с картинки',
+      readH: 'Снежинка пришла картинкой?', read1: 'Выберите картинку или скриншот, перетащите сюда или вставьте из буфера. Снежинка должна быть видна целиком и стоять ровно, а буква ღ — вместе с рамкой. Следы нужны вместе со всем кругом снега.', pick: 'Прочитать с картинки',
       busy: 'Читаю…', none: 'Не получилось прочитать. Проверьте, что рисунок виден целиком, не повёрнут и не размыт.', bad: 'Ссылка повреждена: похоже, она скопировалась не целиком. Попросите прислать её ещё раз.',
       cap: 'Здесь вырезано пожелание. Прочитать:', aria: 'Бумажная снежинка', ariaFold: 'Сложенная снежинка', space: 'пробел',
       beams: { lead: 'Напишите пожелание. Оно станет лучами в снежинке.', copied: 'Ссылка скопирована. Вставьте её в сообщение: снежинку останется зажечь.', share: 'Вам снежинка. Зажгите:',
@@ -27,8 +27,27 @@
         full: function (n) { return 'На букве поместилось знаков: ' + n + '. Сократите текст.'; },
         how1: 'Каждая буква пожелания — это несколько завитков подряд. Важно, в какую сторону закручен каждый. Выберите букву, и её завитки загорятся оранжевым.',
         how2: 'Начало пожелания лежит в крупных завитках, продолжение — в средних и мелких, которые растут из крупных. Копий здесь нет, но соседние линии помогают друг друга распознать, поэтому текст можно прочитать и с картинки.' },
+      paws: { lead: 'Напишите пожелание. Собака вытопчет его на снегу.', copied: 'Ссылка скопирована. Вставьте её в сообщение: снег будет нетронутым, пока получатель не пустит собаку.', share: 'Вам письмо собачьими лапами:',
+        got: 'Вам прислали собачьи следы', gotLead: 'Снег пока нетронут. Пустите собаку, и она вытопчет пожелание.', open: 'Пустить собаку', reading: 'Собака натоптала:', send: 'Отправить следы', reply: 'Ответить следами',
+        cap: 'В следах спрятано пожелание. Прочитать:', aria: 'Собачьи следы на снегу и спящая собака', ariaFold: 'Нетронутый снег',
+        full: 'Не помещается на снегу. Сократите текст или уберите эмодзи.',
+        how1: 'Лапы идут по очереди, левая и правая, но шаг неровный: одна встаёт чуть раньше, другая чуть позже. В этом ритме и записан текст, несколько следов на каждую букву. Выберите букву, и её следы загорятся оранжевым.',
+        how2: 'Собака идёт по спирали к центру, а потом ложится спать. Чем длиннее пожелание, тем мельче следы. Их можно прочитать и с картинки.',
+        wishes: ['С Новым годом! Гав!', 'Тёплого подъезда каждому псу', 'Каждому псу по дивану', 'Пусть найдётся тот самый человек', 'Косточек, снега и добрых рук', 'Почешите за ухом первого встречного пса'] },
+      aid: 'Что происходит и как помочь',
+      aidH: 'Кому помочь',
+      aid1: 'Вот два приюта, которым нужны деньги, корм и руки.',
+      plea: 'Уличные собаки — часть Тбилиси: их знают по именам и кормят всем кварталом. В декабре парламент ужесточил закон о бездомных животных, и зоозащитники и многие горожане боятся за их жизнь. Это письмо — в поддержку собак.',
+      whyH: 'Что происходит с собаками Тбилиси',
+      why1: 'В Тбилиси уличных собак часто не считают ничьими: о них заботятся целые кварталы, у многих есть имена. Клипса в ухе значит, что собаку стерилизовали и привили от бешенства.',
+      why2: '10 декабря 2026 года парламент Грузии принял поправки о бездомных животных. Они упрощают усыпление собак за укусы, которых человек не провоцировал. Штраф за помехи отлову вырастает с 500 до 2000 лари, а за повторный случай может грозить тюрьма, до двух лет. Правила начнут действовать в 2027 году.',
+      why3: 'Зоозащитники и многие горожане боятся, что собак станут усыплять массово. Некоторые уже прячут их от отлова, а 20 декабря в Тбилиси на марш вышли тысячи людей. Власти это отрицают: по их словам, закон не позволяет просто забрать собаку с улицы и усыпить, а главным методом остаётся стерилизация.',
+      march: 'Фотографии с марша 20 декабря',
+      src: 'Источники на английском:',
+      dogT: 'Волонтёрский приют у озера Лиси, 30–35 собак. С ними можно гулять, а ещё взять собаку на передержку или домой.', dogA: 'Помочь деньгами', dogB: 'Стать волонтёром',
+      tamazH: 'Приют Тамаза Элизбарашвили', tamazT: 'Около трёхсот собак. Не хватает корма и лекарств. Сайт на грузинском.', tamazA: 'Помочь приюту', tamazB: 'Посмотреть собак',
       copyLink: 'Скопировать ссылку', shareFail: 'Окно «Поделиться» не открылось, поэтому ссылка скопирована. Вставьте её в сообщение.',
-      style: 'Вид', sPaper: 'Бумага', sBeams: 'Лучи', sLetter: 'Буква ღ',
+      style: 'Вид', sPaper: 'Бумага', sBeams: 'Лучи', sLetter: 'Буква ღ', sPaws: 'Лапы',
       wishes: ['С Новым годом!', 'Пусть всё получится с первого раза', 'Тепла, снега и мандаринов', 'Пусть ёлка стоит до марта', 'Меньше созвонов, больше снега', 'Пусть найдётся второй носок', 'Высыпайтесь в новом году', 'Хороших новостей каждый день', 'Обнимаю. Увидимся в новом году!'] },
     en: { title: 'A letter in a snowflake — a New Year wish cut out of paper',
       feastsH: 'Coming up in Georgia', feasts1: 'Tap a greeting and it grows on the letter.', today: 'Today', soon: 'Next Georgian holiday: ',
@@ -41,7 +60,7 @@
       howH: 'Where the letters are', how1: 'Every letter is a few cuts in a row, wide and narrow. Pick a letter and its cuts light up on the snowflake.',
       how2: 'The sheet is folded into twelve layers, so every cut repeats six or twelve times around. If a messenger squeezes the picture, the copies help restore the text. The longer the wish, the finer the lace.',
       how3: 'The link carries the text too. It never reaches the server.',
-      readH: 'Got a snowflake as a picture?', read1: 'Choose a picture or a screenshot, drop it here or paste it. The whole snowflake should be visible and upright; the letter ღ, together with its frame.', pick: 'Read a picture',
+      readH: 'Got a snowflake as a picture?', read1: 'Choose a picture or a screenshot, drop it here or paste it. The whole snowflake should be visible and upright; the letter ღ, together with its frame, and paw prints, with the whole circle of snow.', pick: 'Read a picture',
       busy: 'Reading…', none: 'Could not read it. Check that the whole snowflake is visible, upright and sharp.', bad: 'This link is damaged: part of it seems to be missing. Ask for it to be sent again.',
       cap: 'There is a wish cut into this. Read it:', aria: 'Paper snowflake', ariaFold: 'Folded snowflake', space: 'space',
       beams: { lead: 'Write a wish. It becomes the beams of a snowflake.', copied: 'Link copied. Paste it into a message: the snowflake will be waiting to be lit.', share: 'A snowflake for you. Light it up:',
@@ -55,8 +74,27 @@
         full: function (n) { return 'Characters that fit the letter: ' + n + '. Shorten the text.'; },
         how1: 'Every character of the wish is a few curls in a row. What matters is which way each one winds. Pick a character and its curls turn orange.',
         how2: 'The wish begins in the big curls and goes on in the middle and small ones that grow from them. There are no copies here, but neighbouring lines help to tell each other apart, so the text can be read from a picture too.' },
+      paws: { lead: 'Write a wish. A dog will walk it into the snow.', copied: 'Link copied. Paste it into a message: the snow stays untouched until your friend lets the dog in.', share: 'A message for you, in paw prints:',
+        got: 'Someone sent you a trail of paw prints', gotLead: 'The snow is still untouched. Let the dog in and it will walk out a wish.', open: 'Let the dog in', reading: 'The paw prints say:', send: 'Send the paw prints', reply: 'Send some back',
+        cap: 'There is a wish in the paw prints. Read it:', aria: 'Paw prints in the snow and a sleeping dog', ariaFold: 'Untouched snow',
+        full: 'It does not fit the snow. Shorten the text or remove the emoji.',
+        how1: 'The paws take turns, left and right, but the stride is uneven: some land a little early, some a little late. The text is in that rhythm, a few prints for every letter. Pick a letter and its prints turn orange.',
+        how2: 'The dog walks in a spiral towards the middle and then lies down to sleep. The longer the wish, the smaller the prints. They can be read from a picture too.',
+        wishes: ['Happy New Year! Woof!', 'A sofa for every street dog', 'May the right human turn up', 'Bones, snow and kind hands', 'Scratch the next dog behind the ear'] },
+      aid: 'What is happening and how to help',
+      aidH: 'Who to help',
+      aid1: 'Here are two shelters that need money, food and helping hands.',
+      plea: 'Street dogs are part of Tbilisi: people know them by name, and whole neighbourhoods feed them. In December parliament toughened the law on stray animals, and animal advocates and many residents fear for the dogs’ lives. This letter is in support of the dogs.',
+      whyH: 'What is happening to the dogs of Tbilisi',
+      why1: 'In Tbilisi street dogs are often not seen as nobody’s: whole neighbourhoods look after them, and many have names. A tag in the ear means that the dog has been neutered and vaccinated against rabies.',
+      why2: 'On 10 December 2026 the Georgian parliament passed amendments on stray animals. They make it easier to put dogs down for bites that the person did not provoke. The fine for hindering a capture goes up from 500 to 2,000 lari, and a repeat offence may mean prison, up to two years. The rules come into force in 2027.',
+      why3: 'Animal advocates and many residents fear that dogs will be put down en masse. Some are already hiding them from the catchers, and on 20 December thousands of people marched in Tbilisi. The authorities deny this: they say that the law does not let anyone simply take a dog off the street and put it down, and that neutering remains the main method.',
+      march: 'Photos from the march on 20 December',
+      src: 'Sources:',
+      dogT: 'A volunteer shelter by Lisi Lake with 30–35 dogs. You can walk them, foster one or take one home.', dogA: 'Donate', dogB: 'Volunteer',
+      tamazH: 'Tamaz Elizbarashvili’s shelter', tamazT: 'About three hundred dogs, short of food and medicine. The site is in Georgian.', tamazA: 'Help the shelter', tamazB: 'See the dogs',
       copyLink: 'Copy the link', shareFail: 'The share window did not open, so the link is copied. Paste it into a message.',
-      style: 'Style', sPaper: 'Paper', sBeams: 'Light', sLetter: 'Letter ღ',
+      style: 'Style', sPaper: 'Paper', sBeams: 'Light', sLetter: 'Letter ღ', sPaws: 'Paws',
       wishes: ['Happy New Year!', 'May it all work out the first time', 'Warmth, snow and mandarins', 'Fewer calls, more snow', 'May the other sock turn up', 'Sleep well all year long', 'Good news every single day', 'Hugs. See you next year!'] },
     ka: { title: 'წერილი ფიფქში — ქაღალდისგან ამოჭრილი საახალწლო სურვილი',
       feastsH: 'უახლოესი ქართული დღესასწაულები', feasts1: 'დააჭირეთ მილოცვას და ის ასოზე გაიზრდება.', today: 'დღეს', soon: 'უახლოესი დღესასწაული: ',
@@ -69,7 +107,7 @@
       howH: 'სად არის ასოები', how1: 'ყოველი ასო რამდენიმე ჭრილია, განიერი და ვიწრო. აირჩიეთ ასო და მისი ჭრილები ფიფქზე აინთება.',
       how2: 'ფურცელი თორმეტ ფენად არის დაკეცილი, ამიტომ ყოველი ჭრილი წრეზე ექვსჯერ ან თორმეტჯერ მეორდება. თუ მესენჯერი სურათს შეკუმშავს, ასლები ტექსტის აღდგენას უწყობს ხელს. რაც უფრო გრძელია სურვილი, მით უფრო წვრილია მაქმანი.',
       how3: 'ბმულიც თავად ატარებს ტექსტს. სერვერზე ის არ ხვდება.',
-      readH: 'ფიფქი სურათად მოგივიდათ?', read1: 'აირჩიეთ სურათი ან სქრინშოტი, ჩააგდეთ აქ ან ჩასვით. ფიფქი მთლიანად და სწორად უნდა ჩანდეს, ასო ღ კი ჩარჩოსთან ერთად.', pick: 'სურათიდან წაკითხვა',
+      readH: 'ფიფქი სურათად მოგივიდათ?', read1: 'აირჩიეთ სურათი ან სქრინშოტი, ჩააგდეთ აქ ან ჩასვით. ფიფქი მთლიანად და სწორად უნდა ჩანდეს, ასო ღ კი ჩარჩოსთან ერთად. ნაკვალევი თოვლის მთელ წრესთან ერთად უნდა ჩანდეს.', pick: 'სურათიდან წაკითხვა',
       busy: 'ვკითხულობ…', none: 'წაკითხვა ვერ მოხერხდა. შეამოწმეთ, რომ ფიფქი მთლიანად ჩანს, არ არის მობრუნებული ან ბუნდოვანი.', bad: 'ბმული დაზიანებულია: როგორც ჩანს, სრულად არ დაკოპირდა. სთხოვეთ, თავიდან გამოგიგზავნონ.',
       cap: 'აქ სურვილია ამოჭრილი. წასაკითხად:', aria: 'ქაღალდის ფიფქი', ariaFold: 'დაკეცილი ფიფქი', space: 'ჰარი',
       beams: { lead: 'დაწერეთ სურვილი. ის ფიფქის სხივებად იქცევა.', copied: 'ბმული დაკოპირდა. ჩასვით შეტყობინებაში: ფიფქს მხოლოდ ანთება დასჭირდება.', share: 'თქვენთვის ფიფქია. აანთეთ:',
@@ -83,12 +121,31 @@
         full: function (n) { return 'ასოზე დაეტია სიმბოლო: ' + n + '. შეამოკლეთ ტექსტი.'; },
         how1: 'სურვილის ყოველი ასო რამდენიმე ხვეულია. მნიშვნელოვანია, საით არის დახვეული თითოეული. აირჩიეთ ასო და მისი ხვეულები ნარინჯისფრად აინთება.',
         how2: 'სურვილი დიდ ხვეულებში იწყება და მათგან ამოზრდილ საშუალო და პატარა ხვეულებში გრძელდება. ასლები აქ არ არის, მაგრამ მეზობელი ხაზები ერთმანეთის ამოცნობას უწყობს ხელს, ამიტომ ტექსტი სურათიდანაც იკითხება.' },
+      paws: { lead: 'დაწერეთ სურვილი. ძაღლი მას თოვლზე თათებით დაწერს.', copied: 'ბმული დაკოპირდა. ჩასვით შეტყობინებაში: თოვლი ხელუხლებელი იქნება, სანამ მიმღები ძაღლს არ შემოუშვებს.', share: 'თქვენთვის ძაღლის თათებით დაწერილი წერილია:',
+        got: 'ძაღლის ნაკვალევი გამოგიგზავნეს', gotLead: 'თოვლი ჯერ ხელუხლებელია. შემოუშვით ძაღლი და ის სურვილს დაწერს.', open: 'ძაღლის შემოშვება', reading: 'ნაკვალევში წერია:', send: 'ნაკვალევის გაგზავნა', reply: 'ნაკვალევით პასუხი',
+        cap: 'ნაკვალევში სურვილია დამალული. წასაკითხად:', aria: 'ძაღლის ნაკვალევი თოვლზე და მძინარე ძაღლი', ariaFold: 'ხელუხლებელი თოვლი',
+        full: 'თოვლზე არ ეტევა. შეამოკლეთ ტექსტი ან წაშალეთ ემოჯი.',
+        how1: 'თათები რიგრიგობით მიდის, მარცხენა და მარჯვენა, მაგრამ ნაბიჯი უსწორმასწოროა: ზოგი ცოტა ადრე დგება, ზოგი ცოტა გვიან. ტექსტი სწორედ ამ რიტმშია, თითო ასოზე რამდენიმე ნაკვალევი. აირჩიეთ ასო და მისი ნაკვალევი ნარინჯისფრად აინთება.',
+        how2: 'ძაღლი სპირალურად მიდის ცენტრისკენ და მერე იძინებს. რაც უფრო გრძელია სურვილი, მით უფრო პატარაა ნაკვალევი. მისი წაკითხვა სურათიდანაც შეიძლება.',
+        wishes: ['გილოცავთ ახალ წელს! ჰავ!', 'თბილი სახლი ყველა ძაღლს', 'ძვლები, თოვლი და კეთილი ხელები'] },
+      aid: 'რა ხდება და როგორ დავეხმაროთ',
+      aidH: 'ვის დავეხმაროთ',
+      aid1: 'აი ორი თავშესაფარი, რომლებსაც თანხა, საკვები და დამხმარე ხელი სჭირდება.',
+      plea: 'ქუჩის ძაღლები თბილისის ნაწილია: მათ სახელებით იცნობენ და მთელი უბანი კვებავს. დეკემბერში პარლამენტმა მიუსაფარი ცხოველების კანონი გაამკაცრა და ცხოველთა დამცველები და ბევრი მოქალაქე ძაღლების სიცოცხლის გამო შიშობს. ეს წერილი ძაღლების მხარდასაჭერადაა.',
+      whyH: 'რა ხდება თბილისელი ძაღლების თავს',
+      why1: 'თბილისში ქუჩის ძაღლებს ხშირად უპატრონოდ არ მიიჩნევენ: მათზე მთელი უბნები ზრუნავს და ბევრს სახელიც აქვს. საყურე ნიშნავს, რომ ძაღლი სტერილიზებულია და ცოფზე აცრილი.',
+      why2: '2026 წლის 10 დეკემბერს საქართველოს პარლამენტმა მიუსაფარი ცხოველების შესახებ ცვლილებები მიიღო. ისინი ამარტივებს ძაღლის ევთანაზიას ისეთი დაკბენის გამო, რომელიც ადამიანის მიერ არ იყო პროვოცირებული. ჯარიმა დაჭერისთვის ხელის შეშლაზე 500-დან 2000 ლარამდე იზრდება, განმეორებით შემთხვევას კი შეიძლება ორ წლამდე პატიმრობა მოჰყვეს. წესები 2027 წელს ამოქმედდება.',
+      why3: 'ცხოველთა დამცველები და ბევრი მოქალაქე შიშობს, რომ ძაღლებს მასობრივად დააძინებენ. ზოგი მათ უკვე მალავს, 20 დეკემბერს კი თბილისში მსვლელობაზე ათასობით ადამიანი გამოვიდა. ხელისუფლება ამას უარყოფს: მათი თქმით, კანონი არ უშვებს, რომ ძაღლი უბრალოდ ქუჩიდან წაიყვანონ და დააძინონ, მთავარ მეთოდად კი სტერილიზაცია რჩება.',
+      march: 'ფოტოები 20 დეკემბრის მსვლელობიდან',
+      src: 'წყაროები ინგლისურად:',
+      dogT: 'მოხალისეების თავშესაფარი ლისის ტბასთან, 30–35 ძაღლი. შეგიძლიათ გაასეირნოთ ისინი, დროებით შეიფაროთ ან სახლში წაიყვანოთ.', dogA: 'თანხით დახმარება', dogB: 'მოხალისეობა',
+      tamazH: 'თამაზ ელიზბარაშვილის თავშესაფარი', tamazT: 'დაახლოებით სამასი ძაღლი. აკლიათ საკვები და წამლები.', tamazA: 'თავშესაფრის დახმარება', tamazB: 'ძაღლების ნახვა',
       copyLink: 'ბმულის კოპირება', shareFail: 'გაზიარების ფანჯარა არ გაიხსნა, ამიტომ ბმული დაკოპირდა. ჩასვით შეტყობინებაში.',
-      style: 'სახე', sPaper: 'ქაღალდი', sBeams: 'სხივები', sLetter: 'ასო ღ',
+      style: 'სახე', sPaper: 'ქაღალდი', sBeams: 'სხივები', sLetter: 'ასო ღ', sPaws: 'თათები',
       wishes: ['გილოცავთ ახალ წელს!', 'სითბო, თოვლი და მანდარინები', 'კარგი ამბები ყოველდღე', 'ბედნიერ ახალ წელს გისურვებთ!'] },
   };
-  // msg.paper: 0–2 paper, 3 light beams, 4 the letter ღ
-  var BEAMS = 3, LETTER = 4, GROUND = { paper: '#2a46a8', beams: '#0d1650', letter: '#26070f' }, PAPERS = ['#fbfbf7', '#fbfbf7', '#ffcfdc'];
+  // msg.paper: 0–2 paper, 3 light beams, 4 the letter ღ, 5 paw prints
+  var BEAMS = 3, LETTER = 4, PAWS = 5, GROUND = { paper: '#2a46a8', beams: '#0d1650', letter: '#26070f', paws: '#123a35' }, PAPERS = ['#fbfbf7', '#fbfbf7', '#ffcfdc'];
   var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function track(ev, o) { if (window.gtag) gtag('event', ev, o || {}); }
 
@@ -98,11 +155,11 @@
     try { s = localStorage.getItem('snow-lang'); } catch (e) {}
     return q ? q[1] : T[s] ? s : T[document.documentElement.lang] ? document.documentElement.lang : 'ru';
   })();
-  var t = T[lang], skin = 'paper'; // skin: what the page is dressed for now, 'paper' | 'beams' | 'letter'
+  var t = T[lang], skin = 'paper'; // skin: what the page is dressed for now, 'paper' | 'beams' | 'letter' | 'paws'
   function tr(k) { return skin !== 'paper' && t[skin][k] || t[k]; }
   var mode = 'write';           // 'write' | 'folded' | 'open'
-  var msg = null, flake = null; // what is on the sheet now; both null for a blank sheet; flake is Letter.cut() for the letter
-  function cutOf(m) { return m.paper === LETTER ? Letter.cut(m) : Flake.cut(m); }
+  var msg = null, flake = null; // what is on the sheet now; both null for a blank sheet; flake is Letter.cut() for the letter, Paws.cut() for the prints
+  function cutOf(m) { return (m.paper === LETTER ? Letter : m.paper === PAWS ? Paws : Flake).cut(m); }
   var lit = -1;                 // index of the character shown in orange
   var fold = 3;                 // 0 = folded wedge … 3 = open sheet
   var run = 0;                  // bumping it stops whatever animation is going on
@@ -155,7 +212,8 @@
 
   /* the same flake made of light: a wide cut is a thick ray, a slit is a thin one */
   var waveCv = document.createElement('canvas');
-  function style() { var p = msg ? msg.paper : paper(); return p === BEAMS ? 'beams' : p === LETTER ? 'letter' : 'paper'; }
+  function style() { var p = msg ? msg.paper : paper(); return p === BEAMS ? 'beams' : p === LETTER ? 'letter' : p === PAWS ? 'paws' : 'paper'; }
+  function flaky() { return style() === 'paper' || beams(); } // a real snowflake: six-fold, painted on sheetCv
   function beams() { return style() === 'beams'; }
   function paintBeams(target, size, R, fl, hot) {
     target.width = target.height = size;
@@ -222,6 +280,27 @@
       c.beginPath(); line(c, q.pts, R, 1); c.strokeStyle = '#ff7a1a'; c.shadowColor = '#ff5a00'; c.shadowBlur = 14 * u; c.lineWidth = (LINE[q.lv] + 2.6) * u; c.stroke(); c.shadowBlur = 0;
     });
   }
+  /* paw prints on a round patch of snow; fold 0–2.7: the dog walks, 2.7–3: it lies down */
+  var DOG = Paws.DOG.map(function (s) { return { path: new Path2D(s.d), fill: s.fill, stroke: s.stroke, w: s.w }; });
+  function drawPaws(c, R, trail, grown, span) { // span: prints to show in orange
+    var g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, '#f8f5ee'); g.addColorStop(.6, '#eef1f3'); g.addColorStop(1, '#dfe6ee');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, R, 0, 2 * Math.PI); c.fill();
+    if (trail) {
+      var n = Math.min(1, grown / 2.7) * trail.prints.length;
+      for (var i = 0; i < n; i++) { c.globalAlpha = Math.min(1, n - i); Paws.LAYERS.forEach(function (l, k) { c.beginPath(); trace(c, Paws.polys(trail, i, k), R); c.fillStyle = l.fill; c.fill(); }); }
+      c.globalAlpha = 1;
+      if (span) {
+        c.beginPath(); for (var b = span[0]; b < span[1]; b++) trace(c, Paws.polys(trail, b), R);
+        c.fillStyle = c.strokeStyle = '#f26a00'; c.lineWidth = trail.prints[0].s * R * .04; c.lineJoin = 'round'; c.fill(); c.stroke();
+      }
+    }
+    var here = Math.max(0, Math.min(1, (grown - 2.7) / .3)), k = Paws.DOG_SIZE * R * (.9 + .1 * here); if (!here) return;
+    c.save(); c.scale(k, k); c.lineCap = 'round';
+    c.globalAlpha = here * .2; c.fillStyle = '#1d3a5c'; c.beginPath(); c.ellipse(7, 7, 81, 80, 0, 0, 2 * Math.PI); c.fill();
+    c.globalAlpha = here;
+    DOG.forEach(function (s) { if (s.fill) { c.fillStyle = s.fill; c.fill(s.path); } else { c.strokeStyle = s.stroke; c.lineWidth = s.w; c.stroke(s.path); } });
+    c.restore();
+  }
   function onScreen(el) { var r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; }
   var pulsing = false;
   function pulse() {
@@ -232,7 +311,7 @@
       requestAnimationFrame(tick);
     })();
   }
-  // the page follows the style: paper at dusk, beams at night, the letter on pomegranate
+  // the page follows the style: paper at dusk, beams at night, the letter on pomegranate, paws on fir green
   function dress() {
     var s = style(); if (s === 'beams') pulse(); if (s === skin) return;
     document.documentElement.classList.remove(skin); document.documentElement.classList.add(s); skin = s;
@@ -242,8 +321,9 @@
   function draw() {
     var W = cv.width, R = radius();
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, W); ctx.translate(W / 2, W / 2);
-    if (spin && style() !== 'letter') ctx.rotate(spin);
+    if (spin && flaky()) ctx.rotate(spin);
     if (style() === 'letter') drawLetter(ctx, R, flake, fold, lit >= 0 && fold >= 3 && msg && msg.spans[lit]);
+    else if (style() === 'paws') drawPaws(ctx, R, flake, fold, lit >= 0 && fold >= 3 && msg && msg.spans[lit]);
     else if (beams()) drawBeams(W, R);
     else if (fold >= 3) ctx.drawImage(sheetCv, -W / 2, -W / 2);
     else {
@@ -255,7 +335,7 @@
       else if (st === 1) { sector(0, 60, 0, 1, R); sector(60, 120, 60, k, R); sector(-60, 0, 0, k, R); }
       else { sector(-60, 120, 0, 1, R); sector(120, 300, 120, k, R); }
     }
-    if (lit >= 0 && flake && fold >= 3 && msg.spans[lit] && style() !== 'letter') {
+    if (lit >= 0 && flake && fold >= 3 && msg.spans[lit] && flaky()) {
       ctx.beginPath();
       for (var i = msg.spans[lit][0]; i < msg.spans[lit][1]; i++) trace(ctx, Flake.cutPolys(flake, i), R);
       if (beams()) { ctx.shadowColor = '#ff8b1a'; ctx.shadowBlur = R / 14; }
@@ -270,18 +350,19 @@
     dress();
     var w = Math.round(cv.clientWidth * Math.min(2.5, window.devicePixelRatio || 1)); if (!w) return;
     if (cv.width !== w || cv.height !== w) cv.width = cv.height = w;
-    if (style() === 'letter') { draw(); return; } // light enough to be drawn afresh every time
+    if (!flaky()) { draw(); return; } // light enough to be drawn afresh every time
     if (beams()) { paintBeams(sheetCv, w, radius(), flake); paintBeams(shadeCv, w, radius(), flake, true); }
     else { paintSheet(sheetCv, w, radius(), flake, msg ? msg.paper : paper()); paintShade(); }
     draw();
   }
   function unfold(then) {
-    var id = ++run, t0 = performance.now(), STEP = 620;
+    var id = ++run, t0 = performance.now(), walk = style() === 'paws', STEP = walk ? 1100 : 620;
     if (calm) { fold = 3; draw(); if (then) then(); return; }
     (function tick(now) {
       if (id !== run) return;
       var u = Math.max(0, now - t0) / STEP, i = Math.floor(u), f = u - i;
-      if (beams()) { f = Math.min(1, u / 3); fold = 3 * (f < .5 ? 2 * f * f : 1 - Math.pow(2 - 2 * f, 2) / 2) || 1e-6; } // one even sweep
+      if (walk) fold = Math.min(3, u) || 1e-6; // an even pace
+      else if (beams()) { f = Math.min(1, u / 3); fold = 3 * (f < .5 ? 2 * f * f : 1 - Math.pow(2 - 2 * f, 2) / 2) || 1e-6; } // one even sweep
       else fold = i >= 3 ? 3 : Math.min(2.9999, i + (f < .5 ? 2 * f * f : 1 - Math.pow(2 - 2 * f, 2) / 2));
       draw();
       if (fold < 3) requestAnimationFrame(tick); else if (then) then();
@@ -296,7 +377,7 @@
     return Math.hypot(x, y) < r.width * .06 ? null : Math.atan2(y, x); // at the very centre the angle means nothing
   }
   cv.addEventListener('pointerdown', function (e) {
-    if (e.pointerType === 'mouse' || !e.isPrimary || style() === 'letter' || fold < 3 || mode === 'folded') return;
+    if (e.pointerType === 'mouse' || !e.isPrimary || !flaky() || fold < 3 || mode === 'folded') return;
     spinRun++; grip = { id: e.pointerId, a: angleAt(e), log: [[e.timeStamp, spin]] };
   });
   cv.addEventListener('pointermove', function (e) {
@@ -327,9 +408,9 @@
 
   /* ---------- writing ---------- */
   var text = $('text');
-  function paper() { return $('beamsOn').checked ? BEAMS : $('letterOn').checked ? LETTER : +document.querySelector('[name=paper]:checked').value; }
+  function paper() { return $('beamsOn').checked ? BEAMS : $('letterOn').checked ? LETTER : $('pawsOn').checked ? PAWS : +document.querySelector('[name=paper]:checked').value; }
   function setPaper(p) { // the style switch and the paper, from one number
-    $('beamsOn').checked = p === BEAMS; $('letterOn').checked = p === LETTER; $('paperOn').checked = p < BEAMS;
+    $('beamsOn').checked = p === BEAMS; $('letterOn').checked = p === LETTER; $('pawsOn').checked = p === PAWS; $('paperOn').checked = p < BEAMS;
     if (p < BEAMS) document.querySelector('[name=paper][value="' + p + '"]').checked = true;
   }
   function size(el, n) { el.classList.toggle('m', n > 18 && n <= 32); el.classList.toggle('s', n > 32); }
@@ -357,13 +438,17 @@
   text.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); text.blur(); } });
   $('papers').addEventListener('change', function (e) {
     run++; fold = 3; lit = -1;
-    if (t.wishes.indexOf(text.value) >= 0 && !cutOf(Flake.encode(text.value, paper()))) nextWish(); // one of ours is too long for the letter: take a shorter one
+    // one of ours is too long for the letter, or is about dogs and there is no dog any more: take another
+    if (ours() && (wishes().indexOf(text.value) < 0 || !cutOf(Flake.encode(text.value, paper())))) nextWish();
     compose(); if (e.target.name === 'style') address();
     if (e.target.name === 'style' && paper() >= BEAMS) { fold = calm ? 3 : 1e-6; draw(); unfold(); track('snow_' + style()); }
   });
+  function wishes() { return paper() === PAWS ? t.paws.wishes : t.wishes; }
+  function ours() { return t.wishes.concat(t.paws.wishes).indexOf(text.value) >= 0; }
   function nextWish() {
-    do wishAt = (wishAt + 1) % t.wishes.length; while (!cutOf(Flake.encode(t.wishes[wishAt], paper())));
-    text.value = t.wishes[wishAt];
+    var w = wishes();
+    do wishAt = (wishAt + 1) % w.length; while (!cutOf(Flake.encode(w[wishAt], paper())));
+    text.value = w[wishAt];
   }
   $('other').onclick = function () { nextWish(); run++; fold = 3; lit = -1; compose(); };
 
@@ -404,23 +489,25 @@
     if (style() === 'letter') { // the same velvet light as on the page
       var g = c.createRadialGradient(640, 560, 0, 640, 560, 900); g.addColorStop(0, '#54142a'); g.addColorStop(1, '#26070f'); c.fillStyle = g; c.fillRect(0, 0, W, W);
       c.save(); c.translate(640, 588); drawLetter(c, 560, flake, 3); c.restore(); }
+    else if (style() === 'paws') { c.save(); c.translate(640, 588); drawPaws(c, 566, flake, 3); c.restore(); }
     else if (beams()) paintBeams(s, 1160, 566, flake); else paintSheet(s, 1160, 572, flake, msg.paper);
-    if (style() !== 'letter') c.drawImage(s, 60, 8);
+    if (flaky()) c.drawImage(s, 60, 8);
     c.fillStyle = style() === 'letter' ? '#e6cf9f' : '#c9d6ff'; c.textAlign = 'center'; c.font = '600 28px Onest, "Noto Sans Georgian", sans-serif';
     c.fillText(tr('cap') + ' dimazvali.com/lab/snow', W / 2, 1238);
     return out;
   }
+  function fileName() { return { letter: 'letter.png', paws: 'paws.png' }[style()] || 'snowflake.png'; }
   // at once, not through toBlob: a phone opens its share sheet only straight from the tap
   function pictureFile() {
     try {
       var b = atob(picture().toDataURL('image/png').split(',')[1]), a = new Uint8Array(b.length);
       for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
-      return new File([a], style() === 'letter' ? 'letter.png' : 'snowflake.png', { type: 'image/png' });
+      return new File([a], fileName(), { type: 'image/png' });
     } catch (e) { return null; }
   }
   $('save').onclick = $('save2').onclick = function () {
     picture().toBlob(function (b) {
-      var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = style() === 'letter' ? 'letter.png' : 'snowflake.png'; a.click();
+      var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fileName(); a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
       if (mode === 'write') $('sent').textContent = t.saved;
     }, 'image/png');
@@ -437,6 +524,10 @@
       if (msg.paper === LETTER) b.insertAdjacentHTML('beforeend', '<svg class="curl" aria-hidden="true" width="' + bits.length * 13 + '" height="13" viewBox="0 0 ' + bits.length * 13 + ' 13">' +
         flake.sides.slice(msg.spans[i][0], msg.spans[i][1]).map(function (w, n) { // the same hook, wound one way or the other
           return '<path transform="translate(' + (n * 13 + 6.5) + ' 0) scale(' + w + ' 1)" d="M-4.5 12C-5.5 4 -2 1.2 1.2 1.6C5 2 5.2 8 1.6 8C-.6 8 -.6 5 1.2 5"/>';
+        }).join('') + '</svg>');
+      else if (msg.paper === PAWS) b.insertAdjacentHTML('beforeend', '<svg aria-hidden="true" width="' + bits.length * 9 + '" height="13" viewBox="0 0 ' + bits.length * 9 + ' 13">' +
+        Array.from(bits).map(function (x, n) { // the trail seen from above, going right: a print is short of its place or past it
+          return '<ellipse cx="' + (n * 9 + 4.5 + (x === '1' ? 2 : -2)) + '" cy="' + ((msg.spans[i][0] + n) % 2 ? 10 : 3) + '" rx="2.5" ry="2.2"/>';
         }).join('') + '</svg>');
       else b.insertAdjacentHTML('beforeend', '<svg aria-hidden="true" width="' + bits.length * 9 + '" height="13" viewBox="0 0 ' + bits.length * 9 + ' 13">' +
         Array.from(bits).map(function (x, n) {
@@ -457,6 +548,7 @@
     $('open').hidden = m !== 'folded'; $('reply').hidden = $('save2').hidden = m !== 'open';
     $('how').hidden = m === 'folded'; // it would give the greeting away
     $('feasts').hidden = $('soon').hidden = m !== 'write' || skin !== 'letter';
+    $('help').hidden = m === 'folded' || skin !== 'paws'; $('aid').hidden = $('plea').hidden = m !== 'write' || skin !== 'paws';
     $('sky').classList.toggle('folded', m === 'folded');
     $('gotLead').textContent = m === 'folded' ? tr('gotLead') : tr('reading');
     if (m === 'folded') { $('gotText').textContent = tr('got'); size($('gotText'), tr('got').length); }
@@ -512,7 +604,7 @@
       c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
       var x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high';
       x.fillStyle = GROUND.paper; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
-      var px = x.getImageData(0, 0, c.width, c.height); got = Letter.read(px) || Flake.read(px);
+      var px = x.getImageData(0, 0, c.width, c.height); got = Letter.read(px) || Paws.read(px) || Flake.read(px);
     } catch (e) { console.error(e); }
     track('snow_read', { ok: got ? 1 : 0 });
     if (!readable(got)) { note.textContent = t.none; return; }
@@ -547,18 +639,22 @@
   }
   $('soon').onclick = function () { $('feasts').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); };
 
+  $('aid').onclick = function () { $('help').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); track('snow_aid'); };
+  $('help').addEventListener('click', function (e) { var a = e.target.closest('a'); if (a) track('snow_help', { link: a.href }); });
+
   /* ---------- language ---------- */
   function words() {
     document.querySelectorAll('[data-t]').forEach(function (e) { e.textContent = tr(e.dataset.t); });
     setMode(mode);
   }
   function speak(l) {
-    var ours = T[lang].wishes.indexOf(text.value) >= 0;
+    var mine = ours();
     lang = l; t = T[l]; document.documentElement.lang = l; document.title = t.title; feasts();
     document.querySelectorAll('[data-a]').forEach(function (e) { e.setAttribute('aria-label', t[e.dataset.a]); });
     document.querySelectorAll('#langs button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.l === l); });
+    $('march').href = 'https://photo.dimazvali.com' + (l === 'ru' ? '' : '/en') + '/shoot/stray-dogs-march';
     text.placeholder = t.ph; words();
-    if (ours) { wishAt = wishAt % t.wishes.length - 1; nextWish(); }
+    if (mine) { wishAt = wishAt % wishes().length - 1; nextWish(); }
     if (mode === 'write') compose();
   }
   $('langs').onclick = function (e) {
@@ -567,10 +663,10 @@
     speak(l); address();
   };
 
-  // ?style=beams|letter opens the page in that look (the tile on photo.dimazvali.com links this way)
-  var asked = { beams: BEAMS, letter: LETTER }[(/[?&]style=(\w+)/.exec(location.search) || [])[1]];
+  // ?style=beams|letter|paws opens the page in that look (the tile on photo.dimazvali.com links this way)
+  var asked = { beams: BEAMS, letter: LETTER, paws: PAWS }[(/[?&]style=(\w+)/.exec(location.search) || [])[1]];
   if (asked && !location.hash) setPaper(asked);
-  text.value = t.wishes[wishAt]; if (!cutOf(Flake.encode(text.value, paper()))) nextWish();
+  text.value = wishes()[wishAt %= wishes().length]; if (!cutOf(Flake.encode(text.value, paper()))) nextWish();
   var served = document.documentElement.lang; speak(lang);
   if (served !== lang) setTimeout(address); // the remembered language is not the one the server chose
   if (!fromHash() && !location.hash) { fold = 0; draw(); setTimeout(unfold, calm ? 0 : 350); }

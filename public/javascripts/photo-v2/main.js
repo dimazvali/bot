@@ -65,7 +65,9 @@
     });
   }
   closableTile('.photo-card--promo', '.photo-card--promo .photo-card-promo-close', 'photoIgDismiss', 1209600, 'instagram_card_dismiss');
-  closableTile('.photo-card--snow', '.photo-card-snow-close', 'photoSnowDismiss', 45 * 86400, 'snow_card_dismiss');
+  // the dogs are another matter: hiding a snowflake does not hide them
+  closableTile('.photo-card--snow-paws', '.photo-card--snow-paws .photo-card-snow-close', 'photoPawsDismiss', 45 * 86400, 'snow_card_dismiss');
+  closableTile('.photo-card--snow:not(.photo-card--snow-paws)', '.photo-card--snow:not(.photo-card--snow-paws) .photo-card-snow-close', 'photoSnowDismiss', 45 * 86400, 'snow_card_dismiss');
 
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);

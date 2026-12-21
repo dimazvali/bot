@@ -44,7 +44,7 @@ header nav button[aria-pressed=true]{color:var(--paper);text-decoration:underlin
 .sky{grid-column:2;grid-row:2;position:sticky;top:0;height:100vh;height:100svh;margin-top:-72px;display:grid;place-items:center}
 .sky canvas{width:min(100%,calc(100svh - 64px));aspect-ratio:1;height:auto;display:block;filter:drop-shadow(0 12px 14px rgba(13,26,84,.5))}
 .sky canvas{touch-action:pan-y pinch-zoom}
-.letter .sky canvas,.sky.folded canvas{touch-action:auto}
+:is(.letter,.paws) .sky canvas,.sky.folded canvas{touch-action:auto}
 .sky.folded{cursor:pointer}
 .words{grid-column:1;grid-row:2;min-width:0}
 
@@ -71,13 +71,14 @@ fieldset{border:0;margin:26px 0 0;padding:0}
 .papers .style input:checked~span{text-decoration:none;background:var(--paper);color:var(--ink)}
 .papers .style label:has(:focus-visible){border-radius:99px}
 .kinds{display:flex;flex-wrap:wrap;gap:10px 20px}
-:is(.beams,.letter) .kinds{display:none}
+:is(.beams,.letter,.paws) .kinds{display:none}
 /* beams need the dark */
 html,.words :is(.key button){transition:background-color .5s}
 .beams{--dusk:#0d1650;--night:#1c2b80}
 .letter{--dusk:#26070f;--night:#4b1526;--paper:#fbf3e0;--frost:#e6cf9f;--ghost:#9a6a5c;--ink:#2f0a14;
   background-image:radial-gradient(circle at 72% 46%,#54142a 0,#26070f 70%);background-attachment:fixed}
-:is(.beams,.letter) .sky canvas{filter:none}
+.paws{--dusk:#123a35;--night:#1f544c;--paper:#fbf8ee;--frost:#cfe3d4;--ghost:#7fa79b;--ink:#0b2a26}
+:is(.beams,.letter,.paws) .sky canvas{filter:none}
 .key svg.curl{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
 .papers i{width:30px;height:30px;background:var(--paper);clip-path:polygon(50% 0,64% 26%,93% 25%,78% 50%,93% 75%,64% 74%,50% 100%,36% 74%,7% 75%,22% 50%,7% 25%,36% 26%)}
 .papers .p1{background:repeating-linear-gradient(0deg,#86a9e6 0 1.5px,transparent 1.5px 6px),repeating-linear-gradient(90deg,#86a9e6 0 1.5px,transparent 1.5px 6px),var(--paper)}
@@ -101,7 +102,8 @@ button:disabled{opacity:.45;cursor:default}
 .more h2{margin:0 0 16px;font:400 clamp(26px,2.5vw,36px)/1.15 var(--display)}
 .more p{margin:0 0 16px}
 .more section+section{margin-top:64px}
-.more #feasts[hidden]+section{margin-top:0}
+.more [hidden]+section{margin-top:0}
+.more #feasts[hidden]+#help[hidden]+section{margin-top:0}
 .soon{margin-top:14px;text-align:left}
 .feasts{margin:28px 0 0;padding:0;list-style:none}
 .feasts li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 20px;padding:20px 0 22px;border-top:1px solid #7a4a3c}
@@ -109,6 +111,18 @@ button:disabled{opacity:.45;cursor:default}
 .feasts .when{grid-column:1;grid-row:1;color:var(--frost);line-height:1.35;padding-top:2px}
 .feasts h3{margin:0;font:400 21px/1.3 var(--display);font-weight:900;font-synthesis:none}
 .feasts p{margin:0}
+.plea{max-width:36em;margin:0 0 36px}
+.plea p{margin:0 0 8px}
+.plea .plain{text-align:left}
+.march{font-weight:600;font-size:19px}
+.src{color:var(--frost);font-size:15px}
+#help p+h2{margin-top:44px}
+.aid{margin:28px 0 0;padding:0;list-style:none}
+.aid li{padding:20px 0 22px;border-top:1px solid #3d7166}
+.aid h3{margin:0 0 4px;font:400 21px/1.3 var(--display);font-weight:900;font-synthesis:none}
+.aid p{margin:0}
+.aid a{color:var(--frost);font-weight:600;padding:4px 0}
+.aid a:hover{color:var(--paper)}
 .says{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:6px}
 .says button{color:var(--frost);font-weight:600;padding:4px 0;text-align:left}
 .key{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px;padding:0;list-style:none}
@@ -134,7 +148,8 @@ header h1,h2.wish,textarea.wish,.more h2,.key button{font-weight:900;font-synthe
   .sky canvas{width:min(100%,56svh)}
   .first{min-height:0;padding:14px 0 64px;display:block}
   .acts .go{width:100%}
-  .papers .style label>span{padding:6px 12px 7px}
+  .style{max-width:100%;flex-wrap:wrap}
+  .papers .style label>span{padding:6px 8px 7px;font-size:15px;white-space:nowrap}
   .feasts li{display:block}
   .feasts h3{margin:2px 0 4px}
   .letter{background-image:radial-gradient(circle at 50% 30%,#54142a 0,#26070f 80%)}
@@ -153,6 +168,7 @@ header h1,h2.wish,textarea.wish,.more h2,.key button{font-weight:900;font-synthe
 
   <main class="words">
     <div class="first" id="write">
+      <div class="plea" id="plea" hidden><p data-t="plea"></p><button type="button" class="plain" id="aid" data-t="aid"></button></div>
       <p class="lead"><label for="text" data-t="lead"></label></p>
       <textarea class="wish" id="text" rows="1" maxlength="50" autocomplete="off" spellcheck="false" enterkeyhint="done"></textarea>
       <div class="under"><button type="button" id="other" data-t="other"></button><span id="left" aria-live="polite"></span></div>
@@ -162,6 +178,7 @@ header h1,h2.wish,textarea.wish,.more h2,.key button{font-weight:900;font-synthe
           <label><input type="radio" name="style" id="paperOn" checked><span data-t="sPaper"></span></label>
           <label><input type="radio" name="style" id="beamsOn"><span data-t="sBeams"></span></label>
           <label><input type="radio" name="style" id="letterOn"><span data-t="sLetter"></span></label>
+          <label><input type="radio" name="style" id="pawsOn"><span data-t="sPaws"></span></label>
         </span>
         <span class="kinds" role="group" data-a="paper">
         <label><input type="radio" name="paper" value="0" checked><i></i><span data-t="p0"></span></label>
@@ -193,6 +210,22 @@ header h1,h2.wish,textarea.wish,.more h2,.key button{font-weight:900;font-synthe
         <p data-t="feasts1"></p>
         <ul class="feasts" id="feastList"></ul>
       </section>
+      <section id="help" hidden>
+        <h2 data-t="whyH"></h2>
+        <p data-t="why1"></p>
+        <p data-t="why2"></p>
+        <p data-t="why3"></p>
+        <p><a class="march" id="march" href="https://photo.dimazvali.com/shoot/stray-dogs-march" target="_blank" rel="noopener" data-t="march"></a></p>
+        <p class="src"><span data-t="src"></span> <a href="https://civil.ge/archives/764504" target="_blank" rel="noopener">Civil Georgia</a>, <a href="https://oc-media.org/tens-of-thousands-march-in-tbilisi-in-support-of-stray-dogs/" target="_blank" rel="noopener">OC Media</a>, <a href="https://abcnews.com/International/wireStory/georgian-animal-activists-protest-new-legislation-control-stray-138850119" target="_blank" rel="noopener">AP</a></p>
+        <h2 data-t="aidH"></h2>
+        <p data-t="aid1"></p>
+        <ul class="aid">
+          <li><h3 lang="en">Dog Organization Georgia</h3><p data-t="dogT"></p>
+            <div class="says"><a href="https://dog.org.ge/donate/" target="_blank" rel="noopener" data-t="dogA"></a><a href="https://dog.org.ge/volunteer/" target="_blank" rel="noopener" data-t="dogB"></a></div></li>
+          <li><h3 data-t="tamazH"></h3><p data-t="tamazT"></p>
+            <div class="says"><a href="https://www.doghome.ge/ka/help" target="_blank" rel="noopener" data-t="tamazA"></a><a href="https://www.doghome.ge/ka/dogs" target="_blank" rel="noopener" data-t="tamazB"></a></div></li>
+        </ul>
+      </section>
       <section id="how">
         <h2 data-t="howH"></h2>
         <p data-t="how1"></p>
@@ -212,10 +245,11 @@ header h1,h2.wish,textarea.wish,.more h2,.key button{font-weight:900;font-synthe
 </div>
 <footer><div data-lab-more></div></footer>
 
-<script src="/lab/snow/flake.js?v=3"></script>
+<script src="/lab/snow/flake.js?v=4"></script>
 <script src="/lab/snow/letter.js?v=1"></script>
+<script src="/lab/snow/paws.js?v=1"></script>
 <script src="/lab/snow/holidays.js?v=1"></script>
-<script src="/lab/snow/app.js?v=8"></script>
+<script src="/lab/snow/app.js?v=9"></script>
 <script src="/lab/more.js?v=7" defer></script>
 </body>
 </html>

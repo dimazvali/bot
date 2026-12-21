@@ -636,6 +636,7 @@ a.cdot:hover, .cdot.is-active, button.cdot:hover { box-shadow: 0 0 0 2px var(--b
 .photo-card.photo-card--snow { animation: none; color: #fbfbf7; background: #2a46a8; }
 .photo-card.photo-card--snow-beams { background: #0d1650; }
 .photo-card.photo-card--snow-letter { color: #fbf3e0; background: radial-gradient(circle at 50% 38%, #54142a, #26070f 85%); }
+.photo-card.photo-card--snow-paws { color: #fbf8ee; background: #123a35; }
 .photo-card-snow-link { display: flex; flex-direction: column; gap: 14px; padding: 18px; }
 .photo-card--snow .photo-card-snow-link img { width: 100%; height: auto; min-height: 0; aspect-ratio: 1; background: none; }
 .photo-card--snow:hover .photo-card-snow-link img { transform: none; }

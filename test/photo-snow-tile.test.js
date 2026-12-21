@@ -18,9 +18,16 @@ test('every look comes up; short lists get no tile', () => {
     assert.strictEqual(tile.pick(50, Date.parse('2027-03-01')), null);
 });
 
+test('the march for the dogs gets the paw prints, the others a snowflake', () => {
+    const dec = Date.parse('2026-12-22');
+    assert.strictEqual(tile.pick(50, dec, null, 'stray-dogs-march').kind, 'paws');
+    ['constructor', 'another-shoot', null].forEach((s) => assert.ok(tile.KINDS.includes(tile.pick(50, dec, null, s).kind)));
+    assert.strictEqual(tile.pick(50, Date.parse('2027-03-01'), null, 'stray-dogs-march'), null);
+});
+
 test('the card renders in both languages and its pictures exist', () => {
     const dir = path.join(__dirname, '../views/photo-v2');
-    ['ru', 'en'].forEach((lang) => tile.KINDS.forEach((kind) => {
+    ['ru', 'en'].forEach((lang) => tile.KINDS.concat('paws').forEach((kind) => {
         const html = pug.render('include mixins\n+snowCard(kind, lang)', { filename: path.join(dir, 'x.pug'), kind, lang, ui: UI[lang], t: {} });
         assert.match(html, new RegExp('lab/snow/\\?style=' + kind + '&amp;lang=' + lang));
         assert.ok(!/undefined/.test(html), html);

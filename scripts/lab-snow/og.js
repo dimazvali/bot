@@ -1,10 +1,11 @@
-// Pictures of the three /lab/snow/ styles: node scripts/lab-snow/og.js →
-//   public/lab/snow/og-{paper,beams,letter}.jpg — link previews;
-//   public/images/snow/tile-{paper,beams,letter}.webp — the same without the ground, for the tile on photo.dimazvali.com.
-// Drawn with the page's own geometry (flake.js, letter.js); the greeting in them is readable, too.
+// Pictures of the four /lab/snow/ styles: node scripts/lab-snow/og.js →
+//   public/lab/snow/og-{paper,beams,letter,paws}.jpg — link previews;
+//   public/images/snow/tile-{paper,beams,letter,paws}.webp — the same without the ground, for the tile on photo.dimazvali.com.
+// One style only: node scripts/lab-snow/og.js paws.
+// Drawn with the page's own geometry (flake.js, letter.js, paws.js); the greeting in them is readable, too.
 const path = require('path'), sharp = require('sharp');
 const dir = path.join(__dirname, '../../public/lab/snow/');
-const F = require(dir + 'flake'), L = require(dir + 'letter');
+const F = require(dir + 'flake'), L = require(dir + 'letter'), P = require(dir + 'paws');
 const W = 1200, H = 630, R = 292, TEXT = 'С Новым годом!';
 const d = (p, close, r = R) => 'M' + p.map((q) => (W / 2 + q[0] * r).toFixed(1) + ' ' + (H / 2 + q[1] * r).toFixed(1)).join('L') + (close ? 'Z' : '');
 const svg = (body) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${body}</svg>`);
@@ -27,6 +28,12 @@ function letter() {
         + l.curls.map((c) => `<path d="${d(c.pts)}" stroke="${tint[c.lv]}" stroke-width="${w[c.lv] * u}"/>`).join('')
         + L.base.map((p) => `<path d="${d(p)}" stroke="#fbf3e0" stroke-width="${6.6 * u}"/>`).join('') + '</g>');
 }
+function paws() {
+    const tr = P.cut(F.encode(TEXT, 5)), k = P.DOG_SIZE * R;
+    return svg(`<rect width="100%" height="100%" fill="#123a35"/><circle cx="${W / 2}" cy="${H / 2}" r="${R}" fill="#eef1f3"/>`
+        + P.LAYERS.map((l, k) => `<path fill="${l.fill}" d="${tr.prints.map((_, i) => P.polys(tr, i, k).map((p) => d(p, true)).join('')).join('')}"/>`).join('') + `<g transform="translate(${W / 2} ${H / 2}) scale(${k})" stroke-linecap="round"><ellipse cx="7" cy="7" rx="81" ry="80" fill="#1d3a5c" opacity=".2"/>`
+        + P.DOG.map((s) => `<path d="${s.d}" fill="${s.fill || 'none'}" stroke="${s.stroke || 'none'}" stroke-width="${s.w || 0}"/>`).join('') + '</g>');
+}
 const tiles = path.join(__dirname, '../../public/images/snow/');
 require('fs').mkdirSync(tiles, { recursive: true });
 // the ground is the only full-size rectangle; the tile is the middle square
@@ -34,5 +41,5 @@ function tile(f, name) {
     const bare = f().toString().replace(/<rect width="100%" height="100%"[^>]*\/>/, '');
     return sharp(Buffer.from(bare), { density: 110 }).resize(W, H).extract({ left: (W - H) / 2, top: 0, width: H, height: H }).webp({ quality: 80, alphaQuality: 70 }).toFile(tiles + 'tile-' + name + '.webp');
 }
-Promise.all(Object.entries({ paper, beams, letter }).map(([name, f]) => tile(f, name).then(() => sharp(f()).jpeg({ quality: 88, chromaSubsampling: '4:4:4' }).toFile(dir + 'og-' + name + '.jpg'))
+Promise.all(Object.entries({ paper, beams, letter, paws }).filter(([name]) => !process.argv[2] || name === process.argv[2]).map(([name, f]) => tile(f, name).then(() => sharp(f()).jpeg({ quality: 88, chromaSubsampling: '4:4:4' }).toFile(dir + 'og-' + name + '.jpg'))
     .then((i) => console.log(name, i.size)))).catch((e) => { console.error(e); process.exit(1); });

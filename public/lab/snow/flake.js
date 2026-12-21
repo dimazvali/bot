@@ -56,7 +56,7 @@
 
   function encodeWith(table, t, chars, paper) {
     // CAP: the next letter is a capital; CAP CAP: all of them are, until another CAP
-    // papers 0–3 share a byte with the table; 4 and up (4 = the letter ღ, letter.js) go after the unused table number 3
+    // papers 0–3 share a byte with the table; 4 and up (4 = the letter ღ, letter.js; 5 = paw prints, paws.js) go after the unused table number 3
     var bits = paper > 3 ? '11' + num(paper - 4, 2) + num(t, 2) : num(t, 2) + num(paper, 2), spans = [], lock = false;
     function isCap(ch) { var low = ch.toLowerCase(); return low !== ch && low.toUpperCase() === ch && !!table.codes[low]; }
     function isSmall(ch) { return ch.toUpperCase() !== ch; }
@@ -90,7 +90,7 @@
   function decode(bits) {
     var more = bits.slice(0, 2) === '11', i = more ? 6 : 4;
     var table = TABLES[parseInt(more ? bits.slice(4, 6) : bits.slice(0, 2), 2)], paper = parseInt(bits.slice(2, 4), 2) + (more ? 4 : 0);
-    if (!table || paper > 4) return null;
+    if (!table || paper > 5) return null;
     var out = '', cap = false, lock = false, n = 0;
     while (i < bits.length) {
       var node = table.tree;
