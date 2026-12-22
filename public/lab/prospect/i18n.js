@@ -182,3 +182,69 @@ window.PROSPECT_ORES = {
     ka: { name: 'მინერალური წყალი', place: 'ბორჯომი, სამცხე-ჯავახეთი', f1: 'მადანი არ არის, მაგრამ ისიც წიაღიდან მოიპოვება: ბორჯომი კილომეტრზე ღრმა ჭაბურღილებით ამოდის.', f2: 'წყალი ნახშირორჟანგით ღრმად მიწის ქვეშ მდიდრდება და ზედაპირზე თბილი ამოდის.' },
   },
 };
+
+// Under Tbilisi. Sources were checked on 2026-12-22 (Wikipedia on the metro and the 2015 flood, Georgia Today
+// on the rivers and tunnels, RFE/RL on the shelters, showcaves.com on the Avlabari press, archaeology.org on
+// the Rustaveli workshop, academia.openjournals.ge on the water supply). Rumours are told as rumours.
+Object.assign(window.PROSPECT_ORES, {
+  metro: {
+    color: '#ff5a4e', mineral: '1966',
+    ru: { name: 'Тоннель метро', place: 'Ахметели — Варкетили, Сабуртало', f1: 'Тбилисское метро открылось 11 января 1966 года, четвёртым в СССР. Сейчас в нём две линии и 23 станции, 21 из них под землёй.', f2: 'Самая глубокая станция — «Руставели», около 60 метров, эскалатор там длиной около 120 метров. Ветку к Университету начали в 1985 году, заморозили в 1993-м и открыли только в 2017-м.' },
+    en: { name: 'Metro tunnel', place: 'Akhmeteli — Varketili, Saburtalo', f1: 'The Tbilisi metro opened on 11 January 1966, the fourth in the USSR. Today it has two lines and 23 stations, 21 of them underground.', f2: 'The deepest station, Rustaveli, is about 60 metres down, with an escalator about 120 metres long. The branch to the University was begun in 1985, frozen in 1993 and opened only in 2017.' },
+    ka: { name: 'მეტროს გვირაბი', place: 'ახმეტელი — ვარკეთილი, საბურთალო', f1: 'თბილისის მეტრო 1966 წლის 11 იანვარს გაიხსნა, საბჭოთა კავშირში მეოთხე. ახლა მას ორი ხაზი და 23 სადგური აქვს, მათგან 21 მიწისქვეშაა.', f2: 'ყველაზე ღრმა სადგური „რუსთაველია“, დაახლოებით 60 მეტრი, ესკალატორი იქ დაახლოებით 120 მეტრიანია. უნივერსიტეტისკენ ხაზის მშენებლობა 1985 წელს დაიწყეს, 1993-ში გაყინეს და მხოლოდ 2017-ში გახსნეს.' },
+  },
+  river: {
+    color: '#4fb7ff', mineral: '2015',
+    ru: { name: 'Река в коллекторе', place: 'Сололаки, площадь Героев', f1: 'Самархахеви и Аванаантхеви из Сололаки первыми из тбилисских рек убрали под землю. Когда-то их сели доходили до нынешней площади Свободы, теперь они текут в коллекторе под Старым городом.', f2: 'Вере проходит в тоннелях под площадью Героев. В июне 2015 года оползень забил её коллектор деревьями и камнями, вода вышла в город и разрушила зоопарк.' },
+    en: { name: 'River in a culvert', place: 'Sololaki, Heroes\' Square', f1: 'The Samarkhakhevi and Avanaantkhevi of Sololaki were the first Tbilisi rivers put underground. Their mudflows once reached today\'s Freedom Square; now they run in a culvert under the Old Town.', f2: 'The Vere runs in tunnels under Heroes\' Square. In June 2015 a landslide choked its culvert with trees and rocks, the water broke into the city and wrecked the zoo.' },
+    ka: { name: 'მდინარე კოლექტორში', place: 'სოლოლაკი, გმირთა მოედანი', f1: 'სოლოლაკის სამარხახევი და ავანაანთხევი თბილისის პირველი მდინარეები იყო, რომლებიც მიწის ქვეშ მოაქციეს. ოდესღაც მათი ღვარცოფები ახლანდელ თავისუფლების მოედნამდე აღწევდა, ახლა ისინი ძველი ქალაქის ქვეშ კოლექტორში მიედინება.', f2: 'ვერე გმირთა მოედნის ქვეშ გვირაბებში გადის. 2015 წლის ივნისში მეწყერმა მისი კოლექტორი ხეებითა და ქვებით ჩახერგა, წყალი ქალაქში გადმოვიდა და ზოოპარკი დაანგრია.' },
+  },
+  nkvd: {
+    color: '#d6cdb8', mineral: { ru: '≈1 км', en: '≈1 km', ka: '≈1 კმ' },
+    ru: { name: 'Тоннель НКВД', place: 'улица Конституции — вокзал, легенда', f1: 'Диггеры рассказывают о тоннеле длиной около километра от бывшего здания НКВД на улице Конституции до Центрального вокзала. В архивах о нём ничего нет.', f2: 'Слухи ходят и о ходах под Парламентом, бывшим зданием ЦК, и во дворе бывшего дома Берии: там будто бы есть обрушенный запертый тоннель.' },
+    en: { name: 'NKVD tunnel', place: 'Constitution St. — the station, a legend', f1: 'Diggers tell of a tunnel about a kilometre long from the former NKVD building on Constitution Street to the Central Station. The archives say nothing of it.', f2: 'Rumour has more passages under the Parliament, once the Communist Party building, and in the courtyard of Beria\'s former house, said to hide a collapsed, locked tunnel.' },
+    ka: { name: 'NKVD-ს გვირაბი', place: 'კონსტიტუციის ქუჩა — ვაგზალი, ლეგენდა', f1: 'დიგერები ყვებიან დაახლოებით კილომეტრიან გვირაბზე, რომელიც კონსტიტუციის ქუჩაზე NKVD-ს ყოფილი შენობიდან ცენტრალურ ვაგზალამდე მიდის. არქივებში მასზე არაფერია.', f2: 'ჭორები დადის პარლამენტის, ყოფილი ცეკას შენობის, ქვეშ არსებულ სვლებზეც და ბერიას ყოფილი სახლის ეზოზე, სადაც თითქოს ჩანგრეული, ჩაკეტილი გვირაბია.' },
+  },
+  water: {
+    color: '#5ee0e6', mineral: '1861',
+    ru: { name: 'Водопровод', place: 'проспект Руставели', f1: 'До начала XX века воду по Тифлису разносили водоносы-тулухчи в кожаных бурдюках. Первый современный водопровод появился в 1861 году: паровые насосы гнали воду из Куры по железной трубе длиной 5,5 км к Головинскому проспекту, нынешнему Руставели.', f2: 'Сейчас около половины воды город получает из Жинвальского водохранилища, а круглосуточная вода в Старом Тбилиси появилась только в 2013 году.' },
+    en: { name: 'Water main', place: 'Rustaveli Avenue', f1: 'Until the early 20th century water carriers, the tulukhchi, brought water round Tiflis in leather skins. The first modern water supply came in 1861: steam pumps drove water from the Mtkvari through 5.5 km of iron pipe to Golovin Avenue, today\'s Rustaveli.', f2: 'Today about half the city\'s water comes from the Zhinvali reservoir, and old Tbilisi got water round the clock only in 2013.' },
+    ka: { name: 'წყალსადენი', place: 'რუსთაველის გამზირი', f1: 'XX საუკუნის დასაწყისამდე ტფილისში წყალს მეწყლეები, თულუხჩები, ტყავის თულუხებით დაატარებდნენ. პირველი თანამედროვე წყალსადენი 1861 წელს გაჩნდა: ორთქლის ტუმბოები მტკვრის წყალს 5,5 კმ სიგრძის რკინის მილით გოლოვინის, ახლანდელ რუსთაველის, გამზირამდე აწვდიდა.', f2: 'ახლა ქალაქი წყლის დაახლოებით ნახევარს ჟინვალის წყალსაცავიდან იღებს, ძველ თბილისში კი წყალი მთელი დღე-ღამე მხოლოდ 2013 წლიდან მოდის.' },
+  },
+  sewer: {
+    color: '#a9bf6e', mineral: { ru: '→ Кура', en: '→ Mtkvari', ka: '→ მტკვარი' },
+    ru: { name: 'Канализация', place: 'Старый город', f1: 'Городскую канализацию принято связывать с временами Берии. Диггеры говорят, что изнутри в ней видны следы тайных тоннелей.', f2: 'Часть стоков до сих пор идёт мимо коллекторов прямо в Куру.' },
+    en: { name: 'Sewer', place: 'Old Town', f1: 'The city\'s sewers are usually credited to the Beria years. Diggers say traces of secret tunnels can be seen from inside them.', f2: 'Some wastewater still bypasses the collectors and goes straight into the Mtkvari.' },
+    ka: { name: 'კანალიზაცია', place: 'ძველი ქალაქი', f1: 'ქალაქის კანალიზაციას, როგორც წესი, ბერიას დროს უკავშირებენ. დიგერები ამბობენ, რომ შიგნიდან მასში საიდუმლო გვირაბების კვალი ჩანს.', f2: 'ჩამდინარე წყლის ნაწილი დღემდე კოლექტორებს გვერდს უვლის და პირდაპირ მტკვარში ჩადის.' },
+  },
+  cable: {
+    color: '#ff9bd2', mineral: '1927',
+    ru: { name: 'Кабель', place: 'под тротуаром', f1: 'Под тротуарами лежат силовые и телефонные кабели. Когда в 2025–2026 годах меняли сети под проспектом Руставели, строители наткнулись на средневековую мастерскую.', f2: 'С 1927 года ток в Тбилиси давала Земо-Авчальская ГЭС, ЗАГЭС.' },
+    en: { name: 'Cable', place: 'under the pavement', f1: 'Power and telephone cables lie under the pavements. When the networks under Rustaveli Avenue were replaced in 2025–2026, the builders came upon a medieval workshop.', f2: 'From 1927 Tbilisi got its power from the Zemo Avchala hydro plant, ZAGES.' },
+    ka: { name: 'კაბელი', place: 'ტროტუარის ქვეშ', f1: 'ტროტუარების ქვეშ ძალოვანი და სატელეფონო კაბელები წევს. როცა 2025–2026 წლებში რუსთაველის გამზირის ქვეშ ქსელებს ცვლიდნენ, მშენებლები შუა საუკუნეების სახელოსნოს წააწყდნენ.', f2: '1927 წლიდან თბილისს დენს ზემო ავჭალის ჰესი, ზაჰესი, აძლევდა.' },
+  },
+  shelter: {
+    color: '#9fb6cc', mineral: '400+',
+    ru: { name: 'Бомбоубежище', place: 'адреса держат в секрете', f1: 'Под Тбилиси, по разным оценкам, больше 400 советских бомбоубежищ. Где именно они, обычно не говорят.', f2: 'В одном из них около 150 комнат за стальными гермодверями, «маленький город под городом». Там находили противогазы ГП-5 и коммутатор с названиями грузинских городов.' },
+    en: { name: 'Bomb shelter', place: 'addresses kept secret', f1: 'By various counts there are more than 400 Soviet bomb shelters under Tbilisi. Where exactly is usually not said.', f2: 'One has about 150 rooms behind steel blast doors, "a little city under the city". GP-5 gas masks and a switchboard listing Georgian towns were found there.' },
+    ka: { name: 'თავშესაფარი', place: 'მისამართები საიდუმლოა', f1: 'სხვადასხვა შეფასებით, თბილისის ქვეშ 400-ზე მეტი საბჭოთა ბომბსაწინააღმდეგო თავშესაფარია. ზუსტად სად, როგორც წესი, არ ამბობენ.', f2: 'ერთ-ერთში დაახლოებით 150 ოთახია ფოლადის ჰერმეტული კარების მიღმა, „პატარა ქალაქი ქალაქის ქვეშ“. იქ GP-5 აირწინაღები და ქართული ქალაქების სახელებიანი კომუტატორი იპოვეს.' },
+  },
+  dig: {
+    color: '#e2a46c', mineral: { ru: 'X в.', en: '10th c.', ka: 'X ს.' },
+    ru: { name: 'Раскоп', place: 'Руставели, Абанотубани', f1: 'В сентябре 2026 года при ремонте проспекта Руставели примерно в 6 метрах под улицей нашли гончарную мастерскую X–XI веков, и работы на участке остановили.', f2: 'У Абанотубани в 2011 году на глубине 6–8 метров раскопали баню римского времени, I–II веков. А у площади Свободы нашли городскую стену, древнейшая часть которой V века.' },
+    en: { name: 'Dig', place: 'Rustaveli, Abanotubani', f1: 'In September 2026, roadworks on Rustaveli Avenue hit a 10th–11th-century pottery workshop about 6 metres under the street, and work on that stretch was stopped.', f2: 'In 2011 a Roman-era bath of the 1st–2nd century was dug up 6–8 metres down by Abanotubani. And by Freedom Square they found the city wall, its oldest part from the 5th century.' },
+    ka: { name: 'გათხრა', place: 'რუსთაველი, აბანოთუბანი', f1: '2026 წლის სექტემბერში რუსთაველის გამზირის შეკეთებისას ქუჩის ქვეშ დაახლოებით 6 მეტრზე X–XI საუკუნეების კერამიკული სახელოსნო იპოვეს და ამ მონაკვეთზე სამუშაოები შეაჩერეს.', f2: '2011 წელს აბანოთუბანთან 6–8 მეტრის სიღრმეზე რომაული ხანის, I–II საუკუნეების, აბანო გათხარეს. თავისუფლების მოედანთან კი ქალაქის გალავანი იპოვეს, რომლის უძველესი ნაწილი V საუკუნისაა.' },
+  },
+  press: {
+    color: '#fff1cf', mineral: '1903',
+    ru: { name: 'Подпольная типография', place: 'Авлабари', f1: 'С 1903 по 1906 год на Авлабари работала подпольная типография. Вход — колодец глубиной 17 метров, на 15 метрах от него уходил боковой ход к печатному станку.', f2: 'Полиция нашла её в апреле 1906 года: бросила в колодец горящую бумагу, и тяга утянула её в тайный ход. Теперь там музей.' },
+    en: { name: 'Secret printing press', place: 'Avlabari', f1: 'From 1903 to 1906 a secret printing press worked in Avlabari. The way in was a 17-metre well; at 15 metres a side passage led off to the press.', f2: 'Police found it in April 1906: they dropped burning paper into the well, and the draught pulled it into the hidden passage. It is a museum now.' },
+    ka: { name: 'იატაკქვეშა სტამბა', place: 'ავლაბარი', f1: '1903-დან 1906 წლამდე ავლაბარში იატაკქვეშა სტამბა მუშაობდა. შესასვლელი 17 მეტრის სიღრმის ჭა იყო, 15 მეტრზე მისგან გვერდითი სვლა საბეჭდ დაზგამდე მიდიოდა.', f2: 'პოლიციამ ის 1906 წლის აპრილში იპოვა: ჭაში ანთებული ქაღალდი ჩააგდო და წევამ ის საიდუმლო სვლაში შეიტანა. ახლა იქ მუზეუმია.' },
+  },
+  spring: {
+    color: '#f2df4a', mineral: '≈40 °C',
+    ru: { name: 'Серный источник', place: 'Абанотубани', f1: 'Серная вода выходит в Абанотубани тёплой, около 40 °C. Бани построены ниже уровня улицы, над землёй видны только их купола.', f2: 'Под Лиси и Сабуртало есть и геотермальные скважины. Они связаны одним пластом: если качать воду из одной, это чувствуют соседние.' },
+    en: { name: 'Sulphur spring', place: 'Abanotubani', f1: 'The sulphur water comes up in Abanotubani warm, about 40 °C. The baths are built below street level; above ground you see only their domes.', f2: 'There are geothermal wells under Lisi and Saburtalo too. They share one layer: pump water from one, and its neighbours feel it.' },
+    ka: { name: 'გოგირდის წყარო', place: 'აბანოთუბანი', f1: 'აბანოთუბანში გოგირდის წყალი თბილი ამოდის, დაახლოებით 40 °C. აბანოები ქუჩის დონის ქვემოთაა აშენებული, მიწის ზემოთ მხოლოდ მათი გუმბათები ჩანს.', f2: 'ლისისა და საბურთალოს ქვეშ გეოთერმული ჭაბურღილებიც არის. ისინი ერთი ფენით არის დაკავშირებული: ერთიდან რომ ამოტუმბო წყალი, მეზობლები ამას გრძნობენ.' },
+  },
+});

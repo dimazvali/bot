@@ -330,6 +330,9 @@ function placeAt(i) {
   const deps = S.myDeps.slice(); deps[S.sel] = m;
   if (!R.validLayout(S.fleet, deps)) { S.warn = T('badPlace'); render(); return; }
   S.myDeps = deps; S.warn = '';
+  // a thing keeps to its depth: if it settled on another horizon, follow it there
+  const zs = R.cellsOf(m).map((c) => R.xyz(c)[2]);
+  if (!zs.includes(S.z)) S.z = zs[0];
   if (S.mode === 'duo') post('place', { deps, ready: false });
   render();
 }
@@ -478,6 +481,7 @@ function applyState(st) {
   const prevPhase = S.phase, prevAgainst = S.against.length, prevTheirs = S.kn ? S.kn.shots.length : 0;
   const roundChanged = !S.fleet || S.fleet.join() !== st.fleet.join() || (prevPhase === 'over' && st.phase === 'place');
   S.v = st.v; S.phase = st.phase; S.fleet = st.fleet;
+  if (st.theme === 'sea') { location.replace('/lab/hamsi/#r=' + S.room); return; }   // a fishing room: played there
   if (st.theme && st.theme !== S.theme) { S.theme = st.theme; applyLang(); }
   S.oppJoined = st.oppJoined; S.oppReady = st.oppReady; S.ready = st.ready;
   if (roundChanged || st.phase !== 'place' && st.phase !== 'wait' || S.ready) S.myDeps = st.deps;
@@ -612,7 +616,7 @@ function renderCard() {
   el.hidden = false;
   el.style.setProperty('--c', o.color);
   el.innerHTML = '<p class="formula"></p><h4></h4><p class="where"></p><p class="fact"></p>';
-  el.querySelector('.formula').textContent = o.mineral;
+  el.querySelector('.formula').textContent = typeof o.mineral === 'object' ? o.mineral[lang] : o.mineral;
   el.querySelector('h4').textContent = t.name;
   el.querySelector('.where').textContent = t.place + ' · ' + lieText(S.card.ore);
   el.querySelector('.fact').textContent = t[S.card.fact];

@@ -2,7 +2,7 @@
 // texts and only adds its depth band phrase; "Под Тбилиси" speaks of things under the city instead of ore.
 // Horizons under Tbilisi are not evenly spaced: from cables under the pavement to the deepest metro station.
 (function () {
-  var TB_DEPTH = [2, 5, 10, 20, 40, 65];
+  var TB_DEPTH = [2, 5, 10, 20, 40, 60];
   var band = {
     ru: function (a, b) { return a === b ? 'на ' + TB_DEPTH[a] + ' м' : TB_DEPTH[a] + '–' + TB_DEPTH[b] + ' м'; },
     en: function (a, b) { return a === b ? 'at ' + TB_DEPTH[a] + ' m' : TB_DEPTH[a] + '–' + TB_DEPTH[b] + ' m'; },

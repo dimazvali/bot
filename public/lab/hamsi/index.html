@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!--META-->
+<title>Хамса идёт — морской бой с рыбой</title>
+<link rel="canonical" href="https://dimazvali.com/lab/hamsi/">
+<!--/META-->
+<meta name="theme-color" content="#bfeeff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2322c3d6'/%3E%3Cpath d='M6 16c4-6 12-6 16 0-4 6-12 6-16 0zM22 16l5-4v8z' fill='%23ffd23f' stroke='%231d2b4f' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=M+PLUS+Rounded+1c:wght@500;800&family=Noto+Sans+Georgian:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1d2b4f;--sky:#bfeeff;--sky-2:#e9fbff;--sea:#22c3d6;--deep:#0b3f73;
+  --sun:#ffd23f;--boat:#ff4f3f;--card:#fffdf6;--mist:#5c6f91;
+  --display:"Unbounded",sans-serif;--body:"M PLUS Rounded 1c",system-ui,sans-serif;
+  --panel:390px;--stick:3px 3px 0 var(--ink);
+}
+html[lang=ka]{--display:"Noto Sans Georgian",sans-serif;--body:"Noto Sans Georgian",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;color:var(--ink);font:500 16px/1.5 var(--body);
+  background:linear-gradient(180deg,var(--sky-2) 0%,var(--sky) 55%,#9be3f5 100%)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,a:focus-visible{outline:3px solid var(--boat);outline-offset:2px}
+a{color:inherit}
+[hidden]{display:none!important}
+
+#stage{position:fixed;inset:0 var(--panel) 0 0;overflow:hidden;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+body.menu #stage{right:0}
+
+.top{position:fixed;top:0;left:0;right:var(--panel);display:flex;justify-content:space-between;align-items:center;padding:14px 18px;z-index:5;pointer-events:none}
+body.menu .top{right:0}
+.top>*{pointer-events:auto}
+.top a{text-decoration:none;font-weight:800;font-size:14px;background:var(--card);border:2px solid var(--ink);border-radius:99px;padding:5px 12px;box-shadow:2px 2px 0 var(--ink)}
+.langs{display:flex;gap:4px}
+.langs button{font:800 12px/1 var(--display);padding:7px 9px;border-radius:99px;border:2px solid var(--ink);background:var(--card)}
+.langs button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+
+/* start screen: a sticker card at the bottom left, the toy sea bobbing behind it */
+.intro{position:fixed;left:24px;bottom:24px;z-index:4;max-width:560px;background:var(--card);border:3px solid var(--ink);
+  border-radius:28px 28px 28px 8px;padding:26px 28px 24px;box-shadow:6px 6px 0 var(--ink)}
+.intro h1{font:800 clamp(38px,5.4vw,72px)/.95 var(--display);margin:0 0 14px;letter-spacing:-.02em;color:var(--boat);
+  -webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:4px 4px 0 var(--ink)}
+html[lang=ka] .intro h1{font-size:clamp(32px,4.4vw,56px);line-height:1.15}
+.intro p{margin:0 0 10px;max-width:50ch}
+.intro .rules{color:var(--mist);font-size:15px}
+.choose{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px}
+.btn{font:800 16px/1 var(--display);padding:14px 18px;border-radius:16px;background:var(--sun);border:3px solid var(--ink);box-shadow:var(--stick);
+  transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.btn.ghost{background:var(--card)}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.level{display:inline-flex;border:3px solid var(--ink);border-radius:16px;overflow:hidden;box-shadow:var(--stick)}
+.level button{font:800 13px/1 var(--display);padding:12px 12px;background:var(--card)}
+.level button[aria-pressed=true]{background:var(--sea);color:#fff}
+.intro .note{margin-top:14px;color:var(--boat);font-weight:800}
+
+/* the panel: a wheelhouse logbook */
+#panel{position:fixed;top:12px;right:12px;bottom:12px;width:calc(var(--panel) - 24px);overflow-y:auto;z-index:6;background:var(--card);
+  border:3px solid var(--ink);border-radius:24px;box-shadow:5px 5px 0 var(--ink);padding:18px 18px 22px;display:flex;flex-direction:column;gap:16px}
+.status h2{font:800 24px/1.1 var(--display);margin:0;letter-spacing:-.01em}
+html[lang=ka] .status h2{font-size:20px;line-height:1.3}
+.status p{margin:6px 0 0;color:var(--mist);font-size:15px;min-height:1.5em}
+.status p.flash{color:var(--ink);font-weight:800}
+.status .away{color:var(--boat);font-weight:800}
+.linkbox{background:var(--sky-2);border:2px dashed var(--ink);border-radius:16px;padding:12px;font-size:14px;font-weight:800}
+.linkbox input{width:100%;font:500 14px var(--body);background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:10px;padding:8px 10px;margin:8px 0}
+.linkbox .row{display:flex;gap:8px}
+.linkbox .btn{font-size:13px;padding:10px 12px}
+.views{display:grid;grid-template-columns:1fr 1fr;border:3px solid var(--ink);border-radius:16px;overflow:hidden}
+.views button{font:800 13px/1 var(--display);padding:11px 6px;background:var(--card)}
+.views button+button{border-left:3px solid var(--ink)}
+.views button[aria-selected=true]{background:var(--ink);color:var(--card)}
+.views button:disabled{opacity:.4;cursor:default}
+
+.field{display:flex;flex-direction:column;gap:8px}
+/* depth strip: each layer tinted like the water at that depth */
+.ladder{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.ladder button{width:100%;font:800 11px/1 var(--display);white-space:nowrap;letter-spacing:-.02em;padding:8px 0 6px;border-radius:10px;border:2px solid var(--ink);color:#fff;
+  display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--l)}
+.ladder li:nth-child(1) button{--l:#3fd6e0;color:var(--ink)}.ladder li:nth-child(2) button{--l:#2bb8d8;color:var(--ink)}
+.ladder li:nth-child(3) button{--l:#1f96c9}.ladder li:nth-child(4) button{--l:#1777b4}
+.ladder li:nth-child(5) button{--l:#11599b}.ladder li:nth-child(6) button{--l:#0b3f73}
+.ladder button[aria-pressed=true]{box-shadow:0 0 0 3px var(--sun),var(--stick);transform:translateY(-2px)}
+.ladder .pips{display:flex;gap:2px;min-height:4px}
+.ladder .pips i{width:5px;height:5px;border-radius:50%;background:var(--sun);border:1px solid var(--ink)}
+.floor{font-size:12px;color:var(--mist);margin:-2px 0 0;display:flex;gap:6px;align-items:center}
+.floor i{width:22px;height:8px;border-radius:4px;background:#3b2a5c;border:1.5px solid var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;aspect-ratio:1;padding:6px;border-radius:18px;border:3px solid var(--ink);
+  background:var(--lay,#1f96c9)}
+.cell{position:relative;border-radius:8px;background:rgba(255,255,255,.22);border:1.5px solid rgba(29,43,79,.25)}
+.cell:hover{background:rgba(255,255,255,.4)}
+.cell.aim{border:3px solid var(--sun);background:rgba(255,210,63,.35);z-index:1}
+.cell.miss{background:rgba(29,43,79,.25)}
+.cell.miss::after{content:"";position:absolute;width:26%;height:26%;left:37%;top:37%;border-radius:50%;border:2px solid #fff}
+.cell.halo::before{content:"";position:absolute;width:30%;height:30%;left:35%;top:35%;border-radius:50%;background:var(--sun);border:2px solid var(--ink)}
+.cell.void{background:rgba(29,43,79,.45)}
+.cell.dep{background:color-mix(in srgb,var(--c) 70%,#fff)}
+.cell.hit,.cell.sunk{background:var(--c);border:2px solid var(--ink)}
+.cell.hit::after{content:"";position:absolute;inset:30% 22% 30% 18%;border-radius:50% 40% 40% 50%;background:var(--ink);opacity:.85}
+.cell.sel{border:3px solid var(--boat)}
+.cell.wake{animation:wake .6s ease-out}
+@keyframes wake{0%{transform:scale(1.25)}60%{transform:scale(.92)}100%{transform:none}}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mist);margin-top:-4px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:5px;border:1.5px solid var(--ink);background:#7fb6d3}
+.legend i.h{background:var(--sun)}
+.legend i.o{background:var(--boat)}
+.legend i.v{background:#5a7393}
+.count{font:800 12px/1 var(--display);color:var(--mist);display:flex;flex-wrap:wrap;gap:6px 14px;line-height:1.3;justify-content:space-between}.count span{white-space:nowrap}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.actions .btn{flex:1 1 auto}
+.axes{display:flex;gap:6px;width:100%;align-items:center;font-size:13px;color:var(--mist);flex-wrap:wrap}
+.axes button{font:800 12px/1 var(--display);padding:8px 10px;border-radius:10px;border:2px solid var(--ink);background:var(--card)}
+.axes button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.axes button:disabled{opacity:.3;cursor:default}
+.warn{color:var(--boat);font-size:14px;margin:0;width:100%;font-weight:800}
+
+.ores h3{font:800 14px/1 var(--display);margin:0 0 8px}
+.ores ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ores li{display:grid;grid-template-columns:78px 1fr auto;gap:0 12px;align-items:center;padding:8px 12px 8px 8px;border-radius:18px;border:2px solid rgba(29,43,79,.15)}
+.ores li.sel{border-color:var(--ink);background:var(--sky-2)}
+.ores .gem:has(img){width:78px;height:52px;border-radius:26px;background:radial-gradient(circle at 35% 30%,#fff 0,#dff8fc 40%,#a9e6f0 100%);border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);display:grid;place-items:center;overflow:hidden}
+.ores .gem:has(img)::after{display:none}
+.ores .gem img{width:74px;height:49px;display:block}
+.ores:not(.own) li:not(.struck) .gem img{filter:grayscale(1) contrast(.8);opacity:.6}
+.ores li.struck .gem:has(img),.ores.own .gem:has(img){background:radial-gradient(circle at 35% 30%,#fff 0,#dff8fc 45%,var(--c) 130%)}
+.ores .gem{width:28px;height:18px;grid-row:span 3;border-radius:50% 40% 40% 50%;background:#c9d4e3;border:2px solid var(--ink);position:relative}
+.ores .gem::after{content:"";position:absolute;right:-9px;top:2px;border:6px solid transparent;border-left:8px solid var(--ink);border-right:0}
+.ores li.struck .gem,.ores.own .gem{background:var(--c)}
+.ores li.done{opacity:.55}
+.ores .nm{font-weight:800;font-size:15px}
+.ores .pl,.ores .lie{font-size:13px;color:var(--mist);grid-column:2}
+.ores .size{grid-row:1/4;grid-column:3;display:flex;gap:3px}
+.ores .size i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ink);background:#fff}
+.ores .size i.on{background:var(--c)}
+.card{border-radius:20px;padding:16px;border:3px solid var(--ink);background:color-mix(in srgb,var(--c) 30%,#fff);box-shadow:var(--stick)}
+.card .formula{font:800 13px/1.2 var(--display);margin:0;font-style:italic;color:var(--mist)}
+.card h4{margin:4px 0 0;font:800 22px/1.1 var(--display)}
+.card .pic{float:right;width:111px;height:74px;margin:-6px -8px 0 6px}
+.card .where{margin:4px 0 0;color:var(--mist);font-size:14px}
+.card p.fact{margin:10px 0 0;font-size:15px;line-height:1.55}
+.card.fresh{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.85) rotate(-2deg);opacity:0}to{transform:none;opacity:1}}
+.keys{font-size:12px;color:var(--mist);margin:auto 0 0}
+
+@media (max-width:820px){
+  :root{--panel:0px}
+  html,body{height:auto}
+  #stage{position:relative;inset:auto;height:56vh;min-height:300px}
+  body.menu #stage{position:fixed;inset:0;height:auto}
+  .top{position:absolute;right:0}
+  body.menu .top{position:fixed}
+  #panel{position:static;width:auto;margin:0 10px 80px;border-radius:22px}
+  .intro{left:10px;right:10px;bottom:64px;padding:20px}
+  .keys{display:none}
+}
+@media (prefers-reduced-motion:reduce){.cell.wake,.card.fresh{animation:none}.btn{transition:none}}
+</style>
+</head>
+<body class="menu">
+<div id="stage" aria-hidden="true"></div>
+<nav class="top"><a href="/lab/" data-t="backLab">← Лаборатория</a><div class="langs" id="langs"><button data-l="ru" lang="ru">RU</button><button data-l="en" lang="en">EN</button><button data-l="ka" lang="ka">KA</button></div></nav>
+
+<section class="intro" id="intro">
+  <h1 data-t="title">Хамса идёт</h1>
+  <p data-t="lead"></p>
+  <p class="rules" data-t="rules"></p>
+  <div class="choose" id="chooseNew">
+    <button class="btn" id="soloBtn" data-t="solo"></button>
+    <span class="level" id="level"><button data-lv="easy" aria-pressed="true" data-t="levelEasy"></button><button data-lv="hard" aria-pressed="false" data-t="levelHard"></button></span>
+    <button class="btn ghost" id="duoBtn" data-t="duo"></button>
+  </div>
+  <div class="choose" id="chooseJoin" hidden>
+    <p data-t="invited" style="width:100%;margin:0"></p>
+    <button class="btn" id="joinBtn" data-t="joinBtn"></button>
+  </div>
+  <p class="note" id="introNote" hidden></p>
+</section>
+
+<aside id="panel" hidden>
+  <div class="status"><h2 id="status"></h2><p id="sub"></p></div>
+  <div class="linkbox" id="linkbox" hidden>
+    <span data-t="linkTitle"></span>
+    <input id="link" readonly>
+    <div class="row"><button class="btn" id="copyBtn" data-t="copy"></button><button class="btn ghost" id="shareBtn" data-t="share" hidden></button></div>
+  </div>
+  <div class="views" role="tablist" id="views">
+    <button role="tab" data-v="theirs" data-t="theirs"></button>
+    <button role="tab" data-v="mine" data-t="mine"></button>
+  </div>
+  <div class="field">
+    <ol class="ladder" id="ladder"></ol>
+    <p class="floor"><i></i><span data-t="floor"></span></p>
+    <div class="grid" id="grid" role="grid"></div>
+  </div>
+  <div class="legend" id="legend"><span><i></i><b data-t="legendMiss"></b></span><span><i class="h"></i><b data-t="legendHalo"></b></span><span><i class="o"></i><b data-t="legendHit"></b></span><span><i class="v"></i><b data-t="legendVoid"></b></span></div>
+  <div class="count" id="count"></div>
+  <div class="actions" id="actions"></div>
+  <article class="card" id="card" hidden></article>
+  <section class="ores" id="ores"><h3 data-t="oreTitle"></h3><ul></ul></section>
+  <p class="keys" data-t="keys"></p>
+</aside>
+
+<script src="/lab/prospect/rules.js"></script>
+<script src="i18n.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="app.js"></script>
+<script src="/lab/more.js?v=9" data-pos="bc" defer></script>
+</body>
+</html>

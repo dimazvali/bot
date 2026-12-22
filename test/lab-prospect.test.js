@@ -141,3 +141,72 @@ test('knownEmpty: a vein struck once rules out the cells beside it, a seam the c
   assert.ok(e[R.idx(4, 4, 5)] && e[R.idx(4, 4, 3)], 'above and below a seam');
   assert.ok(!e[R.idx(5, 4, 4)] && !e[R.idx(4, 3, 4)], 'along a seam stays open');
 });
+
+test('under Tbilisi: layouts keep each thing within its depth, the computer finishes, knownEmpty stays sound', function () {
+  for (var g = 0; g < 120; g++) {
+    var rng = R.mulberry32(5000 + g), fleet = R.pickFleet(rng, 'tbilisi');
+    assert.deepStrictEqual(fleet.map(function (o) { return R.ORES[o].size; }), [5, 4, 3, 3, 2]);
+    var deps = R.randomLayout(fleet, rng);
+    assert.ok(R.validLayout(fleet, deps));
+    deps.forEach(function (d) {
+      var b = R.band(d.ore);
+      R.cellsOf(d).forEach(function (i) { var z = R.xyz(i)[2]; assert.ok(z >= b[0] && z <= b[1], d.ore + ' at horizon ' + z); });
+    });
+    var board = R.makeBoard(deps), kn = R.makeKnowledge(fleet), n = 0;
+    for (;;) {
+      var r = R.fire(board, R.choose(kn, rng, g % 2 ? 'hard' : 'easy'));
+      assert.ok(r); R.learn(kn, r); n++;
+      var e = R.knownEmpty(kn);
+      for (var c = 0; c < R.CELLS; c++) if (e[c]) assert.ok(board.owner[c] < 0);
+      if (r.done) break;
+    }
+  }
+  var metro = { ore: 'metro', axis: 0, x: 0, y: 0, z: 1 };
+  assert.strictEqual(R.cellsOf(metro), null, 'the metro does not run 5 m down');
+  assert.strictEqual(R.moveTo(metro, R.idx(0, 0, 0)).z, 3, 'moved up, it sinks back to its band');
+});
+
+test('rooms keep their theme; an unknown theme falls back to the ores of Georgia', function () {
+  var s = rooms.create();
+  var a = s.newRoom('tbilisi');
+  assert.strictEqual(a.theme, 'tbilisi');
+  assert.strictEqual(R.ORES[s.state(a.code, a.token).fleet[0]].band[0], 3);
+  assert.strictEqual(s.newRoom('mars').theme, 'georgia');
+});
+
+test('at sea (/lab/hamsi/): schools keep to their depths, the computer finishes, knownEmpty stays sound', function () {
+  for (var g = 0; g < 120; g++) {
+    var rng = R.mulberry32(9000 + g), fleet = R.pickFleet(rng, 'sea');
+    assert.deepStrictEqual(fleet.map(function (o) { return R.ORES[o].size; }), [5, 4, 3, 3, 2]);
+    var deps = R.randomLayout(fleet, rng);
+    assert.ok(R.validLayout(fleet, deps));
+    deps.forEach(function (d) {
+      var b = R.band(d.ore);
+      R.cellsOf(d).forEach(function (i) { var z = R.xyz(i)[2]; assert.ok(z >= b[0] && z <= b[1], d.ore + ' at layer ' + z); });
+    });
+    var board = R.makeBoard(deps), kn = R.makeKnowledge(fleet);
+    for (;;) {
+      var r = R.fire(board, R.choose(kn, rng, g % 2 ? 'hard' : 'easy'));
+      assert.ok(r); R.learn(kn, r);
+      var e = R.knownEmpty(kn);
+      for (var c = 0; c < R.CELLS; c++) if (e[c]) assert.ok(board.owner[c] < 0);
+      if (r.done) break;
+    }
+  }
+  assert.strictEqual(R.cellsOf({ ore: 'turbot', axis: 0, x: 0, y: 0, z: 4 }), null, 'turbot lies on the bottom only');
+  var s = rooms.create(), a = s.newRoom('sea');
+  assert.strictEqual(a.theme, 'sea');
+  assert.strictEqual(s.state(a.code, a.token).fleet[0], 'hamsi');
+});
+
+test('at sea, schools also stack (fish under fish); turbot only lies flat, the comb jelly only hangs', function () {
+  var stacked = {};
+  for (var g = 0; g < 300; g++) {
+    var rng = R.mulberry32(12000 + g);
+    R.randomLayout(R.pickFleet(rng, 'sea'), rng).forEach(function (d) { if (d.axis === 2) stacked[d.ore] = 1; });
+  }
+  ['hamsi', 'stavrida', 'sprat', 'whiting', 'bonito', 'bluefish', 'mullet'].forEach(function (o) { assert.ok(stacked[o], o + ' never stacked'); });
+  assert.deepStrictEqual(R.axesOf('turbot'), [0, 1]);
+  assert.deepStrictEqual(R.axesOf('mnemio'), [2]);
+  assert.ok(R.cellsOf({ ore: 'hamsi', axis: 2, x: 0, y: 0, z: 0 }), 'a stack of anchovy fits from the surface layer down');
+});

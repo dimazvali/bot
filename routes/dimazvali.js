@@ -1654,6 +1654,7 @@ var SITEMAP_PATHS = ['/', '/lab/', '/lab/?lang=en', '/lab/?lang=ka', '/lab/twins
     '/lab/harvest/', '/lab/harvest/?lang=en', '/lab/harvest/?lang=ka',
     '/lab/books/', '/lab/books/?lang=en', '/lab/books/?lang=ka',
     '/lab/prospect/', '/lab/prospect/?lang=en', '/lab/prospect/?lang=ka',
+    '/lab/hamsi/', '/lab/hamsi/?lang=en', '/lab/hamsi/?lang=ka',
     '/lab/ssimulator/', '/lab/ssimulator/?lang=en', '/lab/ssimulator/?lang=ka'];
 // hidden for now, put back with its card in lib/lab-index-page.js and more.js: '/lab/wine/', '/lab/wine/?lang=en'
 // /lab/toponyms/ and its word pages are appended below, where that page is set up
@@ -1739,6 +1740,13 @@ var labProspectHtml = fs.readFileSync(path.join(__dirname, '../public/lab/prospe
 router.get(['/lab/prospect/', '/lab/prospect/index.html'], (req, res) => {
     res.vary('Accept-Language');
     res.type('html').send(labProspectPage.render(labProspectHtml, labProspectPage.lang(req)));
+});
+// "Хамса идёт": the same game at sea, its own page and <head>; its rooms are the prospect rooms (theme 'sea')
+var labHamsiPage = require('../lib/lab-hamsi-page');
+var labHamsiHtml = fs.readFileSync(path.join(__dirname, '../public/lab/hamsi/index.html'), 'utf8');
+router.get(['/lab/hamsi/', '/lab/hamsi/index.html'], (req, res) => {
+    res.vary('Accept-Language');
+    res.type('html').send(labHamsiPage.render(labHamsiHtml, labHamsiPage.lang(req)));
 });
 var labProspect = require('../lib/lab-prospect').create();
 function prospectSend(res, r) { res.set('Cache-Control', 'no-store'); res.status(r.error ? (r.error === 'room' ? 404 : 400) : 200).json(r); }

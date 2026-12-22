@@ -24,11 +24,39 @@
     au: { size: 2, lie: 'v' },        // gold, Sakdrisi
     borjomi: { size: 2, lie: 'v' },   // mineral water, Borjomi
   };
-  /*TBILISI-ITEMS*/
+  // under Tbilisi; horizons are 2, 5, 10, 20, 40, 60 m deep (themes.js), band = the horizons a thing keeps to
+  var TBILISI = {
+    metro: { size: 5, lie: 'h', band: [3, 5] },     // metro tunnel, 20–60 m
+    river: { size: 4, lie: 'h', band: [1, 3] },     // a river in a culvert
+    nkvd: { size: 4, lie: 'h', band: [2, 4] },      // the NKVD tunnel of legend
+    water: { size: 3, lie: 'h', band: [0, 1] },     // water main
+    sewer: { size: 3, lie: 'h', band: [1, 2] },     // sewer
+    cable: { size: 3, lie: 'h', band: [0, 1] },     // power or telephone cable
+    shelter: { size: 3, lie: 'any', band: [1, 3] }, // Soviet bomb shelter
+    dig: { size: 3, lie: 'any', band: [1, 3] },     // a find worth digging up
+    press: { size: 2, lie: 'v', band: [0, 3] },     // the well of the Avlabari printing press
+    spring: { size: 2, lie: 'v', band: [3, 5] },    // sulphur spring
+  };
+  Object.keys(TBILISI).forEach(function (k) { ORES[k] = TBILISI[k]; });
+  // the Black Sea off Georgia (page /lab/hamsi/); layers 0–10, 10–25, 25–45, 45–70, 70–100, 100–150 m,
+  // below that hydrogen sulphide and no life
+  var SEA = {
+    hamsi: { size: 5, lie: 'any', band: [0, 4] },    // anchovy school; a school may also stack, fish over fish
+    stavrida: { size: 4, lie: 'any', band: [2, 5] },   // horse mackerel
+    sprat: { size: 3, lie: 'any', band: [2, 5] },    // sprat, rises at night
+    whiting: { size: 3, lie: 'any', band: [3, 5] },    // whiting
+    bonito: { size: 3, lie: 'any', band: [0, 2] },     // bonito
+    bluefish: { size: 3, lie: 'any', band: [0, 2] },   // bluefish
+    mnemio: { size: 3, lie: 'v', band: [0, 3] },     // Mnemiopsis comb jelly
+    mullet: { size: 2, lie: 'any', band: [4, 5] },     // red mullet
+    turbot: { size: 2, lie: 'h', band: [5, 5] },     // turbot, on the bottom
+  };
+  Object.keys(SEA).forEach(function (k) { ORES[k] = SEA[k]; });
   // one item from each slot per game: sizes 5, 4, 3, 3, 2 — seventeen cells, as in the classic game
   var THEMES = {
     georgia: [['mn'], ['cu'], ['coal', 'diatom'], ['as', 'bent'], ['au', 'borjomi']],
-    /*TBILISI-SLOTS*/
+    sea: [['hamsi'], ['stavrida'], ['sprat', 'whiting'], ['bonito', 'bluefish', 'mnemio'], ['mullet', 'turbot']],
+    tbilisi: [['metro'], ['river', 'nkvd'], ['water', 'sewer', 'cable'], ['shelter', 'dig'], ['press', 'spring']],
   };
   var SLOTS = THEMES.georgia;
 

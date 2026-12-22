@@ -9,6 +9,7 @@
   var PROJECTS = [
     // hidden for now (see lib/lab-index-page.js): { href: '/lab/wine/', thumb: 'wine', ru: ['Путь грузинского вина', 'анимированная карта'], en: ['The road of Georgian wine', 'animated map'], ka: ['ქართული ღვინის გზა', 'ანიმაციური რუკა'] },
     { href: '/lab/ssimulator/', thumb: 'ssimulator', ru: ['Ссимулятор', 'игра для телефона'], en: ['Pissimulator', 'phone game'], ka: ['ფსიმულატორი', 'თამაში ტელეფონისთვის'] },
+    { href: '/lab/hamsi/', thumb: 'hamsi', ru: ['Хамса идёт', 'игра'], en: ['The anchovy run', 'game'], ka: ['ქაფშია მოდის', 'თამაში'] },
     { href: '/lab/prospect/', thumb: 'prospect', ru: ['Разведка недр', 'игра'], en: ['Prospecting', 'game'], ka: ['წიაღის ძიება', 'თამაში'] },
     { href: '/lab/books/', thumb: 'books', ru: ['Куда улетели книги', 'карта'], en: ['Where the books flew', 'map'], ka: ['სად გაფრინდნენ წიგნები', 'რუკა'] },
     { href: '/lab/harvest/', thumb: 'harvest', ru: ['Что растим, кого разводим', 'карта и инфографика'], en: ['More grapes, fewer cows', 'map & charts'], ka: ['მეტი ყურძენი, ნაკლები ძროხა', 'რუკა და ინფოგრაფიკა'] },
