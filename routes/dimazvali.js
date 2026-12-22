@@ -1652,7 +1652,8 @@ var SITEMAP_PATHS = ['/', '/lab/', '/lab/?lang=en', '/lab/?lang=ka', '/lab/twins
     '/lab/mountains/', '/lab/mountains/?lang=en', '/lab/mountains/?lang=ka',
     '/lab/snow/', '/lab/snow/?lang=en', '/lab/snow/?lang=ka',
     '/lab/harvest/', '/lab/harvest/?lang=en', '/lab/harvest/?lang=ka',
-    '/lab/books/', '/lab/books/?lang=en', '/lab/books/?lang=ka'];
+    '/lab/books/', '/lab/books/?lang=en', '/lab/books/?lang=ka',
+    '/lab/prospect/', '/lab/prospect/?lang=en', '/lab/prospect/?lang=ka'];
 // hidden for now, put back with its card in lib/lab-index-page.js and more.js: '/lab/wine/', '/lab/wine/?lang=en'
 // /lab/toponyms/ and its word pages are appended below, where that page is set up
 
@@ -1721,6 +1722,32 @@ router.get(['/lab/720000/', '/lab/720000/index.html'], (req, res) => {
     res.vary('Accept-Language');
     res.type('html').send(lab720000Page.render(lab720000Html, lab720000Page.lang(req)));
 });
+
+// "Разведка недр": same scheme, <head> in the visitor's language (lib/lab-prospect-page.js), plus the rooms of
+// two-player games (lib/lab-prospect.js, in memory) under /lab/prospect/api/
+var labProspectPage = require('../lib/lab-prospect-page');
+var labProspectHtml = fs.readFileSync(path.join(__dirname, '../public/lab/prospect/index.html'), 'utf8');
+router.get(['/lab/prospect/', '/lab/prospect/index.html'], (req, res) => {
+    res.vary('Accept-Language');
+    res.type('html').send(labProspectPage.render(labProspectHtml, labProspectPage.lang(req)));
+});
+var labProspect = require('../lib/lab-prospect').create();
+function prospectSend(res, r) { res.set('Cache-Control', 'no-store'); res.status(r.error ? (r.error === 'room' ? 404 : 400) : 200).json(r); }
+router.post('/lab/prospect/api/new', express.json({ limit: '1kb' }), (req, res) => prospectSend(res, labProspect.newRoom((req.body || {}).theme)));
+router.post('/lab/prospect/api/join', express.json({ limit: '1kb' }), (req, res) => prospectSend(res, labProspect.join((req.body || {}).code)));
+router.post('/lab/prospect/api/place', express.json({ limit: '4kb' }), (req, res) => {
+    var b = req.body || {};
+    prospectSend(res, labProspect.place(b.code, b.token, b.deps, b.ready));
+});
+router.post('/lab/prospect/api/fire', express.json({ limit: '1kb' }), (req, res) => {
+    var b = req.body || {};
+    prospectSend(res, labProspect.fire(b.code, b.token, b.i));
+});
+router.post('/lab/prospect/api/again', express.json({ limit: '1kb' }), (req, res) => {
+    var b = req.body || {};
+    prospectSend(res, labProspect.again(b.code, b.token));
+});
+router.get('/lab/prospect/api/state', (req, res) => prospectSend(res, labProspect.state(req.query.code, req.query.token, req.query.since)));
 
 // "КТМ-5 в разобранном виде": same scheme, <head> in the visitor's language (lib/lab-ktm5-page.js)
 var labKtm5Page = require('../lib/lab-ktm5-page');

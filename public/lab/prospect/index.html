@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!--META-->
+<title>Разведка недр — морской бой под землёй</title>
+<link rel="canonical" href="https://dimazvali.com/lab/prospect/">
+<!--/META-->
+<meta name="theme-color" content="#121b25">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23121b25'/%3E%3Cpath d='M16 5l8 11-8 11-8-11z' fill='%23ffb03a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tektur:wdth,wght@75..100,400..800&family=Golos+Text:wght@400;500;600&family=Noto+Sans+Georgian:wdth,wght@62.5..100,400..800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --rock:#121b25;--rock-2:#1b2733;--rock-3:#263443;--seam:#33465a;
+  --dust:#8b9bab;--paper:#ebe5d6;--lamp:#ffb03a;--lamp-soft:rgba(255,176,58,.16);
+  --display:"Tektur",sans-serif;--body:"Golos Text",system-ui,sans-serif;
+  --panel:400px;
+}
+html[lang=ka]{--display:"Noto Sans Georgian",sans-serif;--body:"Noto Sans Georgian",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--rock);color:var(--paper);font:16px/1.5 var(--body)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+a{color:inherit}
+[hidden]{display:none!important}
+
+#stage{position:fixed;inset:0 var(--panel) 0 0;overflow:hidden;touch-action:none;
+  background:radial-gradient(120% 90% at 40% 20%,#1a2633 0%,var(--rock) 60%)}
+#stage canvas{display:block;width:100%;height:100%}
+body.menu #stage{right:0}
+
+.top{position:fixed;top:0;left:0;right:var(--panel);display:flex;justify-content:space-between;align-items:center;
+  padding:14px 20px;z-index:5;pointer-events:none}
+body.menu .top{right:0}
+.top>*{pointer-events:auto}
+.top a{text-decoration:none;color:var(--dust);font-size:14px}
+.top a:hover{color:var(--paper)}
+.langs{display:flex;gap:2px}
+.langs button{font:600 13px/1 var(--display);font-stretch:85%;padding:6px 9px;border-radius:4px;color:var(--dust)}
+.langs button[aria-pressed=true]{color:var(--rock);background:var(--paper)}
+
+/* the start screen: words lie low on the left, the lit block turns behind them */
+.intro{position:fixed;left:0;bottom:0;z-index:4;max-width:620px;padding:0 24px 40px 40px}
+.intro h1{font:800 clamp(48px,8vw,112px)/.9 var(--display);font-stretch:75%;letter-spacing:-.01em;margin:0 0 20px;
+  text-shadow:0 0 40px rgba(255,176,58,.18)}
+html[lang=ka] .intro h1{font-size:clamp(40px,6vw,80px);line-height:1.05;font-stretch:70%}
+.intro p{margin:0 0 12px;max-width:52ch}
+.intro .rules{color:var(--dust);font-size:15px}
+.choose{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:24px}
+.btn{font:700 17px/1 var(--display);font-stretch:85%;padding:14px 20px;border-radius:3px;background:var(--lamp);color:#1a1205;
+  box-shadow:0 0 0 1px rgba(255,176,58,.4),0 8px 30px rgba(255,176,58,.18)}
+.btn:hover{background:#ffc15f}
+.btn.ghost{background:transparent;color:var(--paper);box-shadow:inset 0 0 0 1.5px var(--seam)}
+.btn.ghost:hover{box-shadow:inset 0 0 0 1.5px var(--paper)}
+.btn:disabled{opacity:.45;cursor:default}
+.level{display:inline-flex;border-radius:3px;box-shadow:inset 0 0 0 1.5px var(--seam);margin-left:4px}
+.level button{font:600 14px/1 var(--display);font-stretch:85%;padding:12px 12px;color:var(--dust)}
+.level button[aria-pressed=true]{color:var(--paper);background:var(--rock-3)}
+.theme{display:inline-flex;gap:4px;margin:8px 0 0}
+.theme button{font:600 15px/1 var(--display);font-stretch:85%;padding:9px 12px;border-radius:3px;color:var(--dust);box-shadow:inset 0 0 0 1.5px var(--seam)}
+.theme button[aria-pressed=true]{color:var(--rock);background:var(--paper);box-shadow:none}
+.intro .note{margin-top:16px;color:var(--lamp)}
+
+/* the panel: a core box beside the shaft */
+#panel{position:fixed;top:0;right:0;bottom:0;width:var(--panel);overflow-y:auto;z-index:6;
+  background:var(--rock-2);border-left:1px solid var(--seam);padding:20px 22px 28px;display:flex;flex-direction:column;gap:18px}
+.status h2{font:800 30px/1.05 var(--display);font-stretch:78%;margin:0;min-height:1.05em}
+html[lang=ka] .status h2{font-size:24px;line-height:1.25}
+.status p{margin:6px 0 0;color:var(--dust);font-size:14px;min-height:1.5em}
+.status p.flash{color:var(--paper)}
+.status .away{color:var(--lamp)}
+.linkbox{background:var(--rock);border-radius:4px;padding:12px;font-size:14px}
+.linkbox input{width:100%;font:500 14px var(--body);background:var(--rock-3);color:var(--paper);border:0;border-radius:3px;padding:9px 10px;margin:8px 0}
+.linkbox .row{display:flex;gap:8px}
+.linkbox .btn{font-size:14px;padding:10px 14px}
+
+.views{display:grid;grid-template-columns:1fr 1fr;background:var(--rock);border-radius:4px;padding:3px}
+.views button{font:600 14px/1 var(--display);font-stretch:85%;padding:10px 6px;border-radius:3px;color:var(--dust)}
+.views button[aria-selected=true]{background:var(--rock-3);color:var(--paper)}
+
+.field{display:flex;flex-direction:column;gap:8px}
+/* the depth strip above the plan: one button per horizon, the plan below is always one horizon seen from above */
+.ladder{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+.ladder button{width:100%;text-align:center;font:600 13px/1 var(--display);font-stretch:80%;color:var(--dust);
+  padding:8px 0 6px;border-bottom:2px solid var(--seam);display:flex;flex-direction:column;align-items:center;gap:4px}
+.ladder button[aria-pressed=true]{color:var(--lamp);border-bottom-color:var(--lamp);background:var(--lamp-soft)}
+.ladder .pips{display:flex;gap:2px;min-height:4px}
+.ladder .pips i{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.9}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;aspect-ratio:1}
+.cell{position:relative;border-radius:2px;background:var(--rock-3);
+  background-image:linear-gradient(135deg,rgba(255,255,255,.04),transparent 60%);overflow:hidden}
+.cell:hover{box-shadow:inset 0 0 0 1px var(--dust)}
+.cell.aim{box-shadow:inset 0 0 0 2px var(--lamp),0 0 18px rgba(255,176,58,.35);z-index:1}
+.cell.miss{background:#0b1117}
+.cell.miss::after{content:"";position:absolute;inset:34%;border-radius:50%;box-shadow:0 0 0 1.5px #3c4c5c}
+.cell.halo::before{content:"";position:absolute;width:24%;height:24%;left:38%;top:38%;border-radius:50%;background:var(--lamp);
+  box-shadow:0 0 10px 2px rgba(255,176,58,.7)}
+.cell.void{background:#141d26;background-image:repeating-linear-gradient(135deg,transparent 0 5px,rgba(139,155,171,.14) 5px 6px)}
+.cell.dep{background:color-mix(in srgb,var(--c) 26%,var(--rock-3))}
+.cell.hit{background:color-mix(in srgb,var(--c) 30%,#0b1117)}
+.cell.hit::after{content:"";position:absolute;inset:22%;background:var(--c);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  filter:drop-shadow(0 0 6px var(--c))}
+.cell.sunk{background:color-mix(in srgb,var(--c) 55%,#0b1117)}
+.cell.sel{box-shadow:inset 0 0 0 2px var(--paper)}
+.cell.wake{animation:wake .7s ease-out}
+@keyframes wake{from{box-shadow:0 0 0 0 var(--lamp),inset 0 0 0 2px var(--lamp)}to{box-shadow:0 0 0 14px transparent,inset 0 0 0 2px transparent}}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--dust);margin-top:-6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:2px;background:#0b1117;position:relative;box-shadow:inset 0 0 0 1.5px #3c4c5c}
+.legend i.h::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--lamp);box-shadow:0 0 5px var(--lamp)}
+.legend i.v{background:#141d26 repeating-linear-gradient(135deg,transparent 0 3px,rgba(139,155,171,.35) 3px 4px);box-shadow:none}
+.legend i.o{background:#3fd1a4;box-shadow:none;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.actions .btn{flex:1 1 auto}
+.axes{display:flex;gap:4px;width:100%;align-items:center;font-size:13px;color:var(--dust)}
+.axes button{font:600 13px/1 var(--display);font-stretch:85%;padding:8px 10px;border-radius:3px;box-shadow:inset 0 0 0 1.5px var(--seam);color:var(--paper)}
+.axes button[aria-pressed=true]{background:var(--paper);color:var(--rock)}
+.axes button:disabled{opacity:.3;cursor:default}
+.warn{color:var(--lamp);font-size:14px;margin:0;width:100%}
+
+.ores h3{font:700 15px/1 var(--display);font-stretch:85%;margin:0 0 8px;color:var(--dust)}
+.ores ul{list-style:none;margin:0;padding:0}
+.ores li{display:grid;grid-template-columns:22px 1fr auto;gap:2px 10px;align-items:center;padding:8px 6px;border-radius:3px;border-top:1px solid var(--seam)}
+.ores li:first-child{border-top:0}
+.ores li button.pick{display:contents;text-align:left}
+.ores li.sel{background:var(--rock-3)}
+.ores .gem{width:18px;height:18px;grid-row:span 2;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:var(--seam)}
+.ores li.struck .gem,.ores.own .gem{background:var(--c);filter:drop-shadow(0 0 4px var(--c))}
+.ores li.done{opacity:.55}
+.ores .nm{font-weight:600;font-size:15px}
+.ores .pl{font-size:13px;color:var(--dust);grid-column:2}
+.ores .lie{font-size:12px;color:var(--dust);grid-column:2}
+.ores .size{grid-row:1/3;grid-column:3;display:flex;gap:3px}
+.ores .size i{width:7px;height:16px;border-radius:1px;background:var(--seam)}
+.ores .size i.on{background:var(--c)}
+
+.card{border-radius:4px;padding:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 16%,var(--rock)) 0%,var(--rock) 70%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 30%,transparent)}
+.card .formula{font:700 26px/1.1 var(--display);font-stretch:80%;color:var(--c);margin:0;overflow-wrap:anywhere}
+.card h4{margin:6px 0 0;font-size:17px}
+.card .where{margin:0;color:var(--dust);font-size:14px}
+.card p.fact{margin:10px 0 0;font-size:15px;line-height:1.55}
+.card.fresh{animation:fresh .6s ease-out}
+@keyframes fresh{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+.keys{font-size:12px;color:var(--dust);margin:auto 0 0}
+.count{font:600 13px/1 var(--display);font-stretch:85%;color:var(--dust);display:flex;justify-content:space-between}
+
+@media (max-width:820px){
+  :root{--panel:0px}
+  html,body{height:auto}
+  #stage{position:relative;inset:auto;height:56vh;min-height:300px}
+  body.menu #stage{position:fixed;inset:0;height:auto}
+  .top{position:absolute;right:0}
+  body.menu .top{position:fixed}
+  #panel{position:static;width:auto;border-left:0;border-top:1px solid var(--seam);overflow:visible}
+  .intro{padding:0 20px 72px}
+  .keys{display:none}
+}
+@media (prefers-reduced-motion:reduce){.cell.wake,.card.fresh{animation:none}}
+</style>
+</head>
+<body class="menu">
+<div id="stage" aria-hidden="true"></div>
+<nav class="top"><a href="/lab/" data-t="backLab">← Лаборатория</a><div class="langs" id="langs"><button data-l="ru" lang="ru">RU</button><button data-l="en" lang="en">EN</button><button data-l="ka" lang="ka">KA</button></div></nav>
+
+<section class="intro" id="intro">
+  <h1 data-t="title">Разведка недр</h1>
+  <p data-t="lead"></p>
+  <p class="rules" data-t="rules"></p>
+  <div class="theme" id="theme" role="group" hidden><button data-th="georgia" data-t="themeGeorgia"></button><button data-th="tbilisi" data-t="themeTbilisi"></button></div>
+  <div class="choose" id="chooseNew">
+    <button class="btn" id="soloBtn" data-t="solo"></button>
+    <span class="level" id="level"><button data-lv="easy" aria-pressed="true" data-t="levelEasy"></button><button data-lv="hard" aria-pressed="false" data-t="levelHard"></button></span>
+    <button class="btn ghost" id="duoBtn" data-t="duo"></button>
+  </div>
+  <div class="choose" id="chooseJoin" hidden>
+    <p data-t="invited" style="width:100%;margin:0"></p>
+    <button class="btn" id="joinBtn" data-t="joinBtn"></button>
+  </div>
+  <p class="note" id="introNote" hidden></p>
+</section>
+
+<aside id="panel" hidden>
+  <div class="status"><h2 id="status"></h2><p id="sub"></p></div>
+  <div class="linkbox" id="linkbox" hidden>
+    <span data-t="linkTitle"></span>
+    <input id="link" readonly>
+    <div class="row"><button class="btn" id="copyBtn" data-t="copy"></button><button class="btn ghost" id="shareBtn" data-t="share" hidden></button></div>
+  </div>
+  <div class="views" role="tablist" id="views">
+    <button role="tab" data-v="theirs" data-t="theirs"></button>
+    <button role="tab" data-v="mine" data-t="mine"></button>
+  </div>
+  <div class="field">
+    <ol class="ladder" id="ladder"></ol>
+    <div class="grid" id="grid" role="grid"></div>
+  </div>
+  <div class="legend" id="legend"><span><i></i><b data-t="legendMiss"></b></span><span><i class="h"></i><b data-t="legendHalo"></b></span><span><i class="o"></i><b data-t="legendHit"></b></span><span><i class="v"></i><b data-t="legendVoid"></b></span></div>
+  <div class="count" id="count"></div>
+  <div class="actions" id="actions"></div>
+  <article class="card" id="card" hidden></article>
+  <section class="ores" id="ores"><h3 data-t="oreTitle"></h3><ul></ul></section>
+  <p class="keys" data-t="keys"></p>
+</aside>
+
+<script src="rules.js"></script>
+<script src="i18n.js"></script>
+<script src="themes.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="app.js"></script>
+<script src="/lab/more.js?v=8" data-pos="bl" defer></script>
+</body>
+</html>

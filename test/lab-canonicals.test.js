@@ -10,7 +10,7 @@ function canonicals(html) { return (html.match(/<link rel="canonical" href="[^"]
 function alternate(html, l) { var m = new RegExp('hreflang="' + l + '" href="([^"]*)"').exec(html); return m && m[1]; }
 var ROUTES = read('routes/dimazvali.js');
 
-var PAGES = { 'books': 'lab-books-page', 'harvest': 'lab-harvest-page', 'ktm-5': 'lab-ktm5-page', 'mountains': 'lab-mountains-page', 'tiflis-1913': 'lab-tiflis-page', 'toponyms': 'lab-toponyms-page' };
+var PAGES = { 'books': 'lab-books-page', 'harvest': 'lab-harvest-page', 'prospect': 'lab-prospect-page', 'ktm-5': 'lab-ktm5-page', 'mountains': 'lab-mountains-page', 'tiflis-1913': 'lab-tiflis-page', 'toponyms': 'lab-toponyms-page' };
 Object.keys(PAGES).forEach(function (dir) {
   test(dir + ': canonical and hreflang match the sitemap', function () {
     var page = require('../lib/' + PAGES[dir]);

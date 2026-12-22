@@ -1,0 +1,80 @@
+// /lab/prospect/: interface texts of each theme, over the base texts in i18n.js. Georgia keeps the base
+// texts and only adds its depth band phrase; "Под Тбилиси" speaks of things under the city instead of ore.
+// Horizons under Tbilisi are not evenly spaced: from cables under the pavement to the deepest metro station.
+(function () {
+  var TB_DEPTH = [2, 5, 10, 20, 40, 65];
+  var band = {
+    ru: function (a, b) { return a === b ? 'на ' + TB_DEPTH[a] + ' м' : TB_DEPTH[a] + '–' + TB_DEPTH[b] + ' м'; },
+    en: function (a, b) { return a === b ? 'at ' + TB_DEPTH[a] + ' m' : TB_DEPTH[a] + '–' + TB_DEPTH[b] + ' m'; },
+    ka: function (a, b) { return a === b ? TB_DEPTH[a] + ' მ' : TB_DEPTH[a] + '–' + TB_DEPTH[b] + ' მ'; },
+  };
+  window.PROSPECT_THEMES = {
+    georgia: {
+      ru: { themeGeorgia: 'Недра Грузии', themeTbilisi: 'Под Тбилиси', band: function () { return ''; } },
+      en: { themeGeorgia: 'Ores of Georgia', themeTbilisi: 'Under Tbilisi', band: function () { return ''; } },
+      ka: { themeGeorgia: 'საქართველოს წიაღი', themeTbilisi: 'თბილისის ქვეშ', band: function () { return ''; } },
+    },
+    tbilisi: {
+      ru: {
+        themeGeorgia: 'Недра Грузии', themeTbilisi: 'Под Тбилиси',
+        lead: 'Морской бой, только под Тбилиси. Под кварталом 6×6 спрятаны пять объектов: кабели, трубы, тоннели метро, бункеры, старые подвалы. Копайте с тротуара до глубины самой глубокой станции метро.',
+        rules: 'У каждого объекта своя глубина: кабели лежат под асфальтом, метро глубоко. Трубы тянутся вдоль улиц, колодцы и источники уходят вниз. Пустой шурф подскажет, если что-то есть рядом. Нашли — копайте ещё раз.',
+        depth: function (z) { return '−' + TB_DEPTH[z] + ' м'; },
+        band: band.ru,
+        stPlace: 'Спрячьте свои объекты', stPlaceHelp: 'Выберите объект в списке и щёлкните клетку, чтобы перенести его. Можно просто перемешать.',
+        ready: 'Готово, копаем',
+        stYou: 'Ваш ход — копайте', stThem: 'Копает соперник…', stAI: 'Компьютер копает…',
+        stWin: 'Всё найдено. Победа!', stLose: 'Соперник нашёл всё, что вы спрятали.',
+        stWaitReady: 'Соперник ещё прячет объекты…',
+        drill: 'Копать',
+        badPlace: 'Здесь не поместится: объекты не должны касаться, и у каждого своя глубина.',
+        miss: 'Пустой грунт', missHalo: 'Пусто, но рядом что-то есть', hit: 'Нашли!', sunk: 'Раскопан целиком',
+        lieH: 'Тянется вдоль улицы', lieV: 'Уходит вниз', lieAny: 'В любую сторону',
+        drills: function (n) { return 'Шурфов: ' + n; },
+        legendHalo: 'что-то рядом', legendHit: 'находка', legendVoid: 'тут точно пусто',
+        oreTitle: 'Что под городом',
+        keys: 'Стрелки — клетка, PgUp/PgDn или 1–6 — глубина, Enter — копать',
+      },
+      en: {
+        themeGeorgia: 'Ores of Georgia', themeTbilisi: 'Under Tbilisi',
+        lead: 'Battleship, only under Tbilisi. Five things are hidden under a 6×6 block of the city: cables, pipes, metro tunnels, bunkers, old cellars. Dig from the pavement down to the deepest metro station.',
+        rules: 'Each thing keeps to its depth: cables lie under the asphalt, the metro deep down. Pipes run along streets, wells and springs go down. An empty pit tells you if something is next to it. Find something and you dig again.',
+        depth: function (z) { return '−' + TB_DEPTH[z] + ' m'; },
+        band: band.en,
+        stPlace: 'Hide your things', stPlaceHelp: 'Pick a thing in the list and click a cell to move it there. Or just shuffle.',
+        ready: 'Ready, start digging',
+        stYou: 'Your turn — dig', stThem: 'Your opponent is digging…', stAI: 'The computer is digging…',
+        stWin: 'Everything found. You win!', stLose: 'Your opponent found everything you hid.',
+        stWaitReady: 'Your opponent is still hiding things…',
+        drill: 'Dig',
+        badPlace: 'It does not fit here: things must not touch, and each keeps to its depth.',
+        miss: 'Empty ground', missHalo: 'Empty, but something is next to it', hit: 'Found it!', sunk: 'Dug out whole',
+        lieH: 'Runs along a street', lieV: 'Goes down', lieAny: 'Any direction',
+        drills: function (n) { return 'Pits: ' + n; },
+        legendHalo: 'something next to it', legendHit: 'find', legendVoid: 'surely empty',
+        oreTitle: 'Under the city',
+        keys: 'Arrows — cell, PgUp/PgDn or 1–6 — depth, Enter — dig',
+      },
+      ka: {
+        themeGeorgia: 'საქართველოს წიაღი', themeTbilisi: 'თბილისის ქვეშ',
+        lead: 'საზღვაო ბრძოლა, ოღონდ თბილისის ქვეშ. ქალაქის 6×6 კვარტლის ქვეშ ხუთი ობიექტია დამალული: კაბელები, მილები, მეტროს გვირაბები, ბუნკერები, ძველი სარდაფები. თხარეთ ტროტუარიდან მეტროს ყველაზე ღრმა სადგურის სიღრმემდე.',
+        rules: 'ყველა ობიექტს თავისი სიღრმე აქვს: კაბელები ასფალტის ქვეშ წევს, მეტრო — ღრმად. მილები ქუჩების გასწვრივ მიდის, ჭები და წყაროები — ქვემოთ. ცარიელი შურფი გეტყვით, თუ გვერდით რამე არის. იპოვეთ — კიდევ თხარეთ.',
+        depth: function (z) { return '−' + TB_DEPTH[z] + ' მ'; },
+        band: band.ka,
+        stPlace: 'დამალეთ თქვენი ობიექტები', stPlaceHelp: 'აირჩიეთ ობიექტი სიაში და დააწკაპუნეთ უჯრაზე, რომ იქ გადაიტანოთ. ან უბრალოდ აურიეთ.',
+        ready: 'მზად ვარ, ვთხრით',
+        stYou: 'თქვენი სვლაა — თხარეთ', stThem: 'მეტოქე თხრის…', stAI: 'კომპიუტერი თხრის…',
+        stWin: 'ყველაფერი ნაპოვნია. გაიმარჯვეთ!', stLose: 'მეტოქემ ყველაფერი იპოვა, რაც დამალეთ.',
+        stWaitReady: 'მეტოქე ჯერ კიდევ მალავს ობიექტებს…',
+        drill: 'თხრა',
+        badPlace: 'აქ არ ეტევა: ობიექტები ერთმანეთს არ უნდა ეხებოდეს და თითოეულს თავისი სიღრმე აქვს.',
+        miss: 'ცარიელი გრუნტი', missHalo: 'ცარიელია, მაგრამ გვერდით რაღაცაა', hit: 'ვიპოვეთ!', sunk: 'მთლიანად გათხრილია',
+        lieH: 'ქუჩის გასწვრივ მიდის', lieV: 'ქვემოთ მიდის', lieAny: 'ნებისმიერი მიმართულებით',
+        drills: function (n) { return 'შურფი: ' + n; },
+        legendHalo: 'გვერდით რაღაცაა', legendHit: 'აღმოჩენა', legendVoid: 'აქ ნამდვილად ცარიელია',
+        oreTitle: 'რა არის ქალაქის ქვეშ',
+        keys: 'ისრები — უჯრა, PgUp/PgDn ან 1–6 — სიღრმე, Enter — თხრა',
+      },
+    },
+  };
+})();
