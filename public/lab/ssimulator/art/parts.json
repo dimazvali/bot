@@ -1,0 +1,86 @@
+{
+  "man-bottle.png": {
+    "pivot": [
+      12,
+      3
+    ],
+    "joint": "handL"
+  },
+  "man-armL.png": {
+    "pivot": [
+      21,
+      9
+    ],
+    "joint": "shoulderL"
+  },
+  "man-legL.png": {
+    "pivot": [
+      34,
+      8
+    ],
+    "joint": "hipL"
+  },
+  "man-shoeL.png": {
+    "pivot": [
+      15,
+      2
+    ],
+    "joint": "ankleL"
+  },
+  "man-shoeL-wet.png": {
+    "pivot": [
+      15,
+      2
+    ],
+    "joint": "ankleL"
+  },
+  "man-legR.png": {
+    "pivot": [
+      13,
+      7
+    ],
+    "joint": "hipR"
+  },
+  "man-shoeR.png": {
+    "pivot": [
+      11,
+      2
+    ],
+    "joint": "ankleR"
+  },
+  "man-shoeR-wet.png": {
+    "pivot": [
+      11,
+      2
+    ],
+    "joint": "ankleR"
+  },
+  "man-seat.png": {
+    "pivot": [
+      28,
+      5
+    ],
+    "joint": "waist"
+  },
+  "man-torso.png": {
+    "pivot": [
+      29,
+      64
+    ],
+    "joint": "waist"
+  },
+  "man-armR.png": {
+    "pivot": [
+      20,
+      8
+    ],
+    "joint": "shoulderR"
+  },
+  "man-head.png": {
+    "pivot": [
+      15,
+      27
+    ],
+    "joint": "neck"
+  }
+}
