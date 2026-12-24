@@ -10,7 +10,17 @@ export interface Instance {
   yawDeg: number;
   rect?: [number, number, number, number];
   blocksSight?: boolean;
+  /** Uniform scale (city levels). */
+  scale?: number;
+  /** City levels: ground tiles and merged surrounding buildings, drawn through the fog shader. */
+  terrain?: boolean;
+  urban?: boolean;
 }
+
+/** A two-way underground passage: the dogs hop between its two cells. */
+export interface Link { label: string; cells: [Cell, Cell]; cost: number }
+
+export interface Landmark { id: string; label: string; cell: Cell; span: number; az: number }
 
 export interface ActorSpec { id: string; model: string; cell: Cell; yawDeg: number }
 
@@ -24,6 +34,12 @@ export interface Level {
   actors: ActorSpec[];
   exits: { id: string; cells: Cell[] }[];
   patrols: Record<string, Cell[]>;
+  id?: string;
+  links?: Link[];
+  landmarks?: Landmark[];
+  /** Linear indices z × columns + x by surface kind, for the minimap. */
+  surface?: Record<string, number[]>;
+  attribution?: string;
 }
 
 export interface DogRules { label: string; color: string; portrait: string; special: 'sniff' | 'help' | 'bark' }
@@ -40,7 +56,13 @@ export interface ActionRules {
   usesPerRound?: number;
   usesPerMission?: number;
   forecastRounds?: number;
+  /** Sniff: extra fog radius for Bublik until the patrols move. */
+  boost?: number;
+  /** Sniff: show the forecast only for what the pack can see. */
+  forecastVisibleOnly?: boolean;
 }
+
+export interface FogRules { radii: Record<string, number>; boost: number }
 
 export interface Rules {
   version: number;
@@ -61,6 +83,9 @@ export interface Rules {
     memoryRounds: number;
   };
   neutralActors: string[];
+  fog?: FogRules;
+  /** AP for an underground passage. */
+  linkCost?: number;
   ui: Record<'select' | 'end_turn' | 'restart' | 'escape' | 'capture' | 'timeout' | 'locked' | 'goal', string>;
 }
 

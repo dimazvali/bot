@@ -4,6 +4,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { Kit, IconName } from './assets';
 import type { Cell } from './data';
+import { CityScenery } from './city';
+import type { Fog } from './fog';
+import { FogShader } from './fogShader';
 
 const GROUND_Y = 0.025;
 const TARGET = new THREE.Vector3(11, 2.1, 11);
@@ -45,6 +48,10 @@ interface ActorView {
   yaw: number;
   home: { cell: Cell; yaw: number };
   height: number;
+  /** Rescued: gone for good until a restart. */
+  gone: boolean;
+  /** Out of the pack's sight (fog of war). */
+  fogHidden: boolean;
 }
 
 interface Tween { t: number; dur: number; step: (k: number) => void; done: () => void }
@@ -129,8 +136,16 @@ export class Stage {
   private cameraTween: { from: THREE.Vector3; to: THREE.Vector3; z0: number; z1: number; t: number; dur: number } | null = null;
   /** Extra cells whose view must stay clear of tree crowns (path target, hover). */
   focusCells: Cell[] = [];
+  readonly city: CityScenery | null = null;
+  private fogShader: FogShader | null = null;
+  /** Camera offset from its target; a city view looks down steeper and can turn. */
+  private offset = OFFSET.clone();
+  private heading = 158;
+  private headingTween: { from: number; to: number; t: number; dur: number } | null = null;
+  private isCity: boolean;
 
-  constructor(private host: HTMLElement, private kit: Kit) {
+  constructor(private host: HTMLElement, private kit: Kit, fog: Fog | null = null) {
+    this.isCity = kit.mission.kind === 'city';
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
@@ -140,24 +155,28 @@ export class Stage {
     host.appendChild(this.renderer.domElement);
 
     this.scene.background = new THREE.Color('#163a3f');
-    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
-    this.camera.position.copy(TARGET).add(OFFSET);
-    this.camera.lookAt(TARGET);
+    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, this.isCity ? 400 : 200);
+    if (this.isCity) this.offset = this.offsetFor(this.heading);
+    const start = this.isCity ? this.cellPoint(kit.level.actors[0].cell) : TARGET;
+    this.camera.position.copy(start).add(this.offset);
+    this.camera.lookAt(start);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.target.copy(TARGET);
+    this.controls.target.copy(start);
     this.controls.enableRotate = false;
     this.controls.screenSpacePanning = true;
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.15;
-    this.controls.minZoom = 0.8;
-    this.controls.maxZoom = 4.5;
+    this.controls.minZoom = this.isCity ? 0.22 : 0.8;
+    this.controls.maxZoom = this.isCity ? 3 : 4.5;
     this.controls.zoomToCursor = true;
     this.controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
     this.controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
     this.controls.addEventListener('change', () => this.clampTarget());
 
     this.lights();
+    if (fog) this.fogShader = new FogShader(kit.level.columns, kit.level.rows, fog);
+    if (this.isCity) this.city = new CityScenery(this.scene, kit, fog, this.fogShader);
     this.buildYard();
     this.buildLayers();
     this.scene.add(this.noiseGroup);
@@ -200,13 +219,34 @@ export class Stage {
     this.lightNow = p;
     this.sun.color.set(p.sun);
     this.sun.intensity = p.sunI;
-    // Kept at a fixed distance from the yard so the shadow camera always covers it.
-    this.sun.position.copy(TARGET).add(new THREE.Vector3(...p.from).normalize().multiplyScalar(40));
+    // Kept at a fixed distance from what we look at, so the shadow camera always covers it.
+    const anchor = this.sunAnchor();
+    this.sun.target.position.copy(anchor);
+    this.sun.position.copy(anchor).add(new THREE.Vector3(...p.from).normalize().multiplyScalar(this.isCity ? 90 : 40));
     this.hemi.color.set(p.sky);
     this.hemi.groundColor.set(p.ground);
     this.hemi.intensity = p.hemiI;
     (this.scene.background as THREE.Color).set(p.bg);
     this.renderer.toneMappingExposure = p.exposure;
+  }
+
+  private sunAnchor() {
+    if (!this.isCity || !this.controls) return TARGET;
+    const t = this.controls.target;
+    return new THREE.Vector3(Math.round(t.x), 0, Math.round(t.z));
+  }
+
+  /** In a city the sun and its shadow box follow the camera, sized to what is on screen. */
+  private followSun() {
+    if (!this.isCity) return;
+    const anchor = this.sunAnchor();
+    const from = new THREE.Vector3(...this.lightNow.from).normalize().multiplyScalar(90);
+    this.sun.target.position.copy(anchor);
+    this.sun.position.copy(anchor).add(from);
+    const halfH = (this.camera.top - this.camera.bottom) / 2 / this.camera.zoom;
+    const r = THREE.MathUtils.clamp(halfH * 1.6, 24, 110);
+    const sc = this.sun.shadow.camera;
+    if (sc.right !== r) { sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.far = 220; sc.updateProjectionMatrix(); }
   }
 
   /** Switch the time of day, blending over a moment. */
@@ -236,7 +276,7 @@ export class Stage {
   }
 
   private buildYard() {
-    for (const inst of this.kit.level.instances) {
+    for (const inst of this.isCity ? [] : this.kit.level.instances) {
       const g = this.kit.gltf.get(inst.model);
       if (!g) continue;
       const o = g.scene.clone(true); // shares geometry and materials with every other copy
@@ -263,7 +303,7 @@ export class Stage {
       const box = new THREE.Box3().setFromObject(model);
       const view: ActorView = {
         id: a.id, root, model, mixer, actions, current: null, yaw: 0,
-        home: { cell: [...a.cell] as Cell, yaw: (a.yawDeg * Math.PI) / 180 }, height: box.max.y,
+        home: { cell: [...a.cell] as Cell, yaw: (a.yawDeg * Math.PI) / 180 }, height: box.max.y, gone: false, fogHidden: false,
       };
       this.actors.set(a.id, view);
       const dogColor = this.kit.rules.dogs[a.id]?.color;
@@ -306,7 +346,8 @@ export class Stage {
       ['target', cellTexture('frame', '#ffffff', 1), 9],
       ['hover', cellTexture('frame', '#ffffff', 0.5), 10],
     ];
-    const n = this.kit.level.columns * this.kit.level.rows;
+    const n = Math.min(this.kit.level.columns * this.kit.level.rows, 1024);
+    this.layerGeo = geo;
     for (const [name, tex, order] of spec) {
       const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false });
       const mesh = new THREE.InstancedMesh(geo, mat, n);
@@ -333,14 +374,14 @@ export class Stage {
       const cx = e.cells.reduce((s, c) => s + c[0] + 0.5, 0) / e.cells.length;
       const cz = e.cells.reduce((s, c) => s + c[1] + 0.5, 0) / e.cells.length;
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: exitTex, depthTest: false, toneMapped: false }));
-      sp.position.set(cx, 1.6, cz);
-      sp.scale.setScalar(1.05);
+      sp.position.set(cx, this.isCity ? 3.2 : 1.6, cz);
+      sp.scale.setScalar(this.isCity ? 2.2 : 1.05);
       sp.renderOrder = 30;
       this.scene.add(sp);
       if (this.kit.rules.exitRules[e.id] === 'requiresHelp') {
         const lock = new THREE.Sprite(new THREE.SpriteMaterial({ map: lockTex, depthTest: false, toneMapped: false }));
-        lock.position.set(cx + 0.15, 2.75, cz);
-        lock.scale.setScalar(0.85);
+        lock.position.set(cx + 0.15, this.isCity ? 5.4 : 2.75, cz);
+        lock.scale.setScalar(this.isCity ? 1.7 : 0.85);
         lock.renderOrder = 31;
         this.scene.add(lock);
         this.lockSprites.push(lock);
@@ -365,7 +406,8 @@ export class Stage {
 
   private clampTarget() {
     const t = this.controls.target;
-    const cx = THREE.MathUtils.clamp(t.x, -2, 26), cz = THREE.MathUtils.clamp(t.z, -2, 26);
+    const L = this.kit.level;
+    const cx = THREE.MathUtils.clamp(t.x, -2, L.columns + 2), cz = THREE.MathUtils.clamp(t.z, -2, L.rows + 2);
     if (cx !== t.x || cz !== t.z) {
       const dx = cx - t.x, dz = cz - t.z;
       t.x = cx; t.z = cz;
@@ -373,11 +415,56 @@ export class Stage {
     }
   }
 
+  private offsetFor(heading: number) {
+    const a = (heading * Math.PI) / 180;
+    return new THREE.Vector3(Math.sin(a) * 40, 1.85 * 40, Math.cos(a) * 40);
+  }
+
+  private cellPoint(c: Cell) { return new THREE.Vector3(c[0] + 0.5, 0.3, c[1] + 0.5); }
+
+  /** Turn a city view around its target, in steps. */
+  turn(deg: number) {
+    if (!this.isCity) return;
+    const from = this.headingTween ? this.headingTween.to : this.heading;
+    this.headingTween = { from: this.heading, to: from + deg, t: 0, dur: 0.45 };
+  }
+
+  /** The ground rectangle (in cells) the camera sees now. */
+  footprint() {
+    const xs: number[] = [], zs: number[] = [];
+    const hit = new THREE.Vector3();
+    for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      this.raycaster.setFromCamera(new THREE.Vector2(x, y), this.camera);
+      if (this.raycaster.ray.intersectPlane(this.ground, hit)) { xs.push(hit.x); zs.push(hit.z); }
+    }
+    if (!xs.length) { const t = this.controls.target; return { x0: t.x - 20, z0: t.z - 20, x1: t.x + 20, z1: t.z + 20 }; }
+    return { x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs) };
+  }
+
+  /** The four ground corners of the view, for the minimap. */
+  viewCorners() {
+    const out: [number, number][] = [];
+    const hit = new THREE.Vector3();
+    for (const [x, y] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) {
+      this.raycaster.setFromCamera(new THREE.Vector2(x, y), this.camera);
+      if (this.raycaster.ray.intersectPlane(this.ground, hit)) out.push([hit.x, hit.z]);
+    }
+    return out;
+  }
+
+  /** Is a cell inside the middle part of the screen? */
+  inCenter(c: Cell, margin = 0.6) {
+    const v = this.cellPoint(c).project(this.camera);
+    return Math.abs(v.x) < margin && Math.abs(v.y) < margin;
+  }
+
+  get zoom() { return this.camera.zoom; }
+
   /** Zoom for play: about 38 m across on a wide screen, 16 m on a phone held upright. */
   playZoom() {
     const aspect = (this.host.clientWidth || 1) / (this.host.clientHeight || 1);
     const widthAt1 = this.camera.right - this.camera.left;
-    const want = THREE.MathUtils.clamp(aspect * 24, 16, 40);
+    const want = this.isCity ? THREE.MathUtils.clamp(aspect * 28, 20, 48) : THREE.MathUtils.clamp(aspect * 24, 16, 40);
     return THREE.MathUtils.clamp(widthAt1 / want, 1.1, this.controls.maxZoom);
   }
 
@@ -460,12 +547,49 @@ export class Stage {
 
   idle(id: string) { const a = this.actors.get(id); if (a) this.play(a, 'Idle'); }
 
+  private showActor(a: ActorView) { a.root.visible = !a.gone && !a.fogHidden; }
+
+  /** Hide an actor the pack cannot see (model, ring and shadow go with the root). */
+  setFogHidden(id: string, hidden: boolean) {
+    const a = this.actors.get(id);
+    if (!a || a.fogHidden === hidden) return;
+    a.fogHidden = hidden;
+    this.showActor(a);
+  }
+
+  /** Put an actor on a cell at once (unseen patrol moves, a restored save). */
+  place(id: string, cell: Cell, facing?: [number, number]) {
+    const a = this.actors.get(id);
+    if (!a) return;
+    a.root.position.copy(center(cell));
+    if (facing) { a.yaw = yawOf(facing); a.root.rotation.y = a.yaw; }
+  }
+
+  /** Rescued dogs of a restored save. */
+  setGone(id: string, gone: boolean) {
+    const a = this.actors.get(id);
+    if (!a) return;
+    a.gone = gone;
+    a.root.scale.setScalar(1);
+    this.showActor(a);
+  }
+
+  /** Down into an underground passage and up at the other end. */
+  async hop(id: string, cell: Cell) {
+    const a = this.actors.get(id);
+    if (!a) return;
+    await this.tween(0.22, (k) => { a.root.scale.setScalar(1 - k); });
+    a.root.position.copy(center(cell));
+    await this.tween(0.22, (k) => { a.root.scale.setScalar(k); });
+  }
+
   /** A rescued dog trots off and shrinks away. */
   async vanish(id: string) {
     const a = this.actors.get(id);
     if (!a) return;
     await this.tween(0.45, (k) => { a.root.scale.setScalar(1 - ease(k)); });
-    a.root.visible = false;
+    a.gone = true;
+    this.showActor(a);
   }
 
   actorScreen(id: string): { x: number; y: number } | null {
@@ -485,7 +609,8 @@ export class Stage {
   /** Back to the level's starting cells and facings. */
   resetActors() {
     for (const a of this.actors.values()) {
-      a.root.visible = true;
+      a.gone = false;
+      this.showActor(a);
       a.root.scale.setScalar(1);
       a.root.position.copy(center(a.home.cell));
       a.yaw = a.home.yaw;
@@ -506,6 +631,12 @@ export class Stage {
   setFacing(id: string, facing: [number, number]) {
     const a = this.actors.get(id);
     if (a) { a.yaw = yawOf(facing); a.root.rotation.y = a.yaw; }
+  }
+
+  /** After the fog changed: scenery texture and props. */
+  syncFog() {
+    this.fogShader?.sync();
+    this.city?.syncFog();
   }
 
   // ---------- markers ----------
@@ -557,9 +688,23 @@ export class Stage {
 
   // ---------- overlays ----------
 
+  private layerGeo!: THREE.BufferGeometry;
+
   setCells(name: LayerName, cells: Cell[], color?: string) {
-    const mesh = this.layers.get(name);
+    let mesh = this.layers.get(name);
     if (!mesh) return;
+    if (cells.length > mesh.instanceMatrix.count) {
+      // Grow the layer: a city can show more cells than a yard has.
+      const bigger = new THREE.InstancedMesh(this.layerGeo, mesh.material, Math.max(cells.length, mesh.instanceMatrix.count * 2));
+      bigger.renderOrder = mesh.renderOrder;
+      bigger.position.copy(mesh.position);
+      bigger.frustumCulled = false;
+      mesh.removeFromParent();
+      mesh.dispose();
+      this.scene.add(bigger);
+      this.layers.set(name, bigger);
+      mesh = bigger;
+    }
     const m = new THREE.Matrix4();
     mesh.count = cells.length;
     cells.forEach((c, i) => { m.makeTranslation(c[0] + 0.5, 0, c[1] + 0.5); mesh.setMatrixAt(i, m); });
@@ -616,13 +761,24 @@ export class Stage {
       const k = ease(Math.min(1, c.t / c.dur));
       const t = new THREE.Vector3().lerpVectors(c.from, c.to, k);
       this.controls.target.copy(t);
-      this.camera.position.copy(t).add(OFFSET);
+      this.camera.position.copy(t).add(this.offset);
       this.camera.zoom = c.z0 + (c.z1 - c.z0) * k;
       this.camera.updateProjectionMatrix();
       if (c.t >= c.dur) this.cameraTween = null;
     }
+    if (this.headingTween) {
+      const h = this.headingTween;
+      h.t += dt;
+      const k = ease(Math.min(1, h.t / h.dur));
+      this.heading = h.from + (h.to - h.from) * k;
+      this.offset = this.offsetFor(this.heading);
+      this.camera.position.copy(this.controls.target).add(this.offset);
+      this.camera.lookAt(this.controls.target);
+      if (h.t >= h.dur) this.headingTween = null;
+    }
     this.stepLight(dt);
-    for (const a of this.actors.values()) a.mixer.update(dt);
+    this.followSun();
+    for (const a of this.actors.values()) if (a.root.visible) a.mixer.update(dt);
     for (const [id, s] of this.alertSprites) {
       const a = this.actors.get(id);
       if (a) s.position.set(a.root.position.x, a.height + 0.55 + Math.sin(this.clock.elapsedTime * 6) * 0.05, a.root.position.z);
@@ -632,7 +788,10 @@ export class Stage {
       this.ring.visible = this.ringOwner.root.visible;
     }
     this.controls.update();
-    this.updateCrowns();
+    if (this.city) {
+      this.camera.updateMatrixWorld();
+      this.city.update(this.footprint());
+    } else this.updateCrowns();
     this.renderer.render(this.scene, this.camera);
   }
 

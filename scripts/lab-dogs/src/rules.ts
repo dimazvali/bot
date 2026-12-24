@@ -45,7 +45,7 @@ export interface State {
 }
 
 export type GameEvent =
-  | { t: 'move'; actor: string; cell: Cell; run: boolean }
+  | { t: 'move'; actor: string; cell: Cell; run: boolean; hop?: boolean }
   | { t: 'spot'; guard: string; dog: DogId; cell: Cell; first: boolean }
   | { t: 'rescue'; dog: DogId; exit: string }
   | { t: 'noise'; cell: Cell; radius: number; by: string }
@@ -80,6 +80,9 @@ export class World {
   readonly doorCells: Cell[];
   readonly patrols: Record<string, Cell[]>;
   readonly niniko: Cell;
+  /** Underground passages by linear index of either end: the other end. */
+  private links = new Map<number, Cell>();
+  readonly linkCost: number;
 
   constructor(level: Level, rules: Rules) {
     this.level = level;
@@ -92,6 +95,30 @@ export class World {
     const nin = level.actors.find((a) => a.id === 'niniko');
     if (!nin) throw new Error('level has no niniko');
     this.niniko = nin.cell;
+    this.linkCost = rules.linkCost ?? 2;
+    for (const l of level.links ?? []) {
+      this.links.set(this.idx(l.cells[0]), l.cells[1]);
+      this.links.set(this.idx(l.cells[1]), l.cells[0]);
+    }
+  }
+
+  idx(c: Cell) { return c[1] * this.cols + c[0]; }
+  linkAt(c: Cell) { return this.links.get(this.idx(c)) ?? null; }
+
+  /** Cells taken by actors, by linear index. */
+  private occupancy(s: State) {
+    const m = new Map<number, string>();
+    for (const d of s.dogs) if (!d.rescued) m.set(this.idx(d.cell), d.id);
+    for (const g of s.guards) m.set(this.idx(g.cell), g.id);
+    for (const p of s.props) m.set(this.idx(p.cell), p.id);
+    return m;
+  }
+
+  /** AP a walking path costs: one per step, the passage price for a hop through a link. */
+  pathCost(from: Cell, path: Cell[]) {
+    let cost = 0, prev = from;
+    for (const c of path) { cost += manhattan(prev, c) === 1 ? this.rules.actions.walk.cost : this.linkCost; prev = c; }
+    return cost;
   }
 
   inside(c: Cell) { return c[0] >= 0 && c[1] >= 0 && c[0] < this.cols && c[1] < this.rows; }
@@ -202,31 +229,43 @@ export class World {
   }
 
   /**
-   * Walking paths for a dog: BFS within its AP. An open exit ends a path (the dog is rescued there),
-   * so it is never walked through.
+   * Walking paths for a dog within its AP: steps cost 1, an underground passage costs linkCost.
+   * An open exit ends a path (the dog is rescued there), so it is never walked through.
+   * Cheapest first; ties keep the N, E, S, W order.
    */
   dogReach(s: State, dogId: DogId): Map<string, Cell[]> {
     const dog = this.dog(s, dogId);
     const paths = new Map<string, Cell[]>();
     if (dog.rescued) return paths;
-    const start = dog.cell;
-    const maxSteps = Math.floor(dog.ap / this.rules.actions.walk.cost);
-    paths.set(key(start), []);
-    let frontier: Cell[] = [start];
-    for (let step = 1; step <= maxSteps && frontier.length; step++) {
-      const next: Cell[] = [];
-      for (const c of frontier) {
-        if (step > 1 && this.openExitAt(s, c)) continue;
-        for (const d of DIRS) {
-          const n: Cell = [c[0] + d[0], c[1] + d[1]];
-          if (paths.has(key(n)) || !this.walkable(s, n, dogId)) continue;
-          paths.set(key(n), [...(paths.get(key(c)) as Cell[]), n]);
-          next.push(n);
+    const occ = this.occupancy(s);
+    const free = (c: Cell) => this.tile(c) === 0 && (!occ.has(this.idx(c)) || occ.get(this.idx(c)) === dogId);
+    const walkCost = this.rules.actions.walk.cost;
+    const best = new Map<number, number>([[this.idx(dog.cell), 0]]);
+    const route = new Map<number, Cell[]>([[this.idx(dog.cell), []]]);
+    const buckets: Cell[][] = Array.from({ length: dog.ap + 1 }, () => []);
+    buckets[0].push(dog.cell);
+    for (let cost = 0; cost <= dog.ap; cost++) {
+      for (let i = 0; i < buckets[cost].length; i++) {
+        const c = buckets[cost][i];
+        const k = this.idx(c);
+        if (best.get(k) !== cost) continue;
+        if (cost > 0 && this.openExitAt(s, c)) continue;
+        const base = route.get(k) as Cell[];
+        const next: [Cell, number][] = DIRS.map((d) => [[c[0] + d[0], c[1] + d[1]] as Cell, walkCost]);
+        const hop = this.linkAt(c);
+        if (hop) next.push([hop, this.linkCost]);
+        for (const [n, step] of next) {
+          const nc = cost + step;
+          if (nc > dog.ap || !free(n)) continue;
+          const nk = this.idx(n);
+          if (best.has(nk) && (best.get(nk) as number) <= nc) continue;
+          best.set(nk, nc);
+          route.set(nk, [...base, n]);
+          buckets[nc].push(n);
         }
       }
-      frontier = next;
     }
-    paths.delete(key(start));
+    for (const [k, p] of route) if (p.length) paths.set((k % this.cols) + ',' + Math.floor(k / this.cols), p);
     return paths;
   }
 
@@ -288,8 +327,9 @@ export class World {
 
   private walkPath(s: State, dog: Dog, path: Cell[], run: boolean, ev: GameEvent[]) {
     for (const c of path) {
+      const hop = manhattan(dog.cell, c) > 1;
       dog.cell = [...c] as Cell;
-      ev.push({ t: 'move', actor: dog.id, cell: [...c] as Cell, run });
+      ev.push(hop ? { t: 'move', actor: dog.id, cell: [...c] as Cell, run, hop } : { t: 'move', actor: dog.id, cell: [...c] as Cell, run });
       const exit = this.openExitAt(s, c);
       if (exit) { this.rescue(s, dog, exit, ev); return; }
       this.spotCheck(s, dog, ev);
@@ -306,7 +346,7 @@ export class World {
     const path = this.dogReach(s, dogId).get(key(target));
     if (!path) return null;
     const dog = this.dog(s, dogId);
-    dog.ap -= path.length * this.rules.actions.walk.cost;
+    dog.ap -= this.pathCost(dog.cell, path);
     const ev: GameEvent[] = [];
     this.walkPath(s, dog, path, false, ev);
     return ev;
@@ -367,34 +407,54 @@ export class World {
 
   // ---------- patrol phase ----------
 
-  /** Next step from a guard towards target: BFS N,E,S,W; unreachable → towards the nearest reachable cell. */
+  /**
+   * Next step from a guard towards target: BFS N,E,S,W through a window around both; unreachable →
+   * towards the nearest reachable cell (straight-line distance, then BFS order).
+   */
   guardStep(s: State, g: Guard, target: Cell): Cell | null {
-    const prev = new Map<string, string | null>([[key(g.cell), null]]);
-    const order: Cell[] = [g.cell];
-    for (let i = 0; i < order.length; i++) {
-      const c = order[i];
-      if (sameCell(c, target)) break;
+    const occ = this.occupancy(s);
+    const pad = 12;
+    const x0 = Math.max(0, Math.min(g.cell[0], target[0]) - pad), x1 = Math.min(this.cols - 1, Math.max(g.cell[0], target[0]) + pad);
+    const z0 = Math.max(0, Math.min(g.cell[1], target[1]) - pad), z1 = Math.min(this.rows - 1, Math.max(g.cell[1], target[1]) + pad);
+    const w = x1 - x0 + 1, h = z1 - z0 + 1;
+    const local = (x: number, z: number) => (z - z0) * w + (x - x0);
+    const prev = new Int32Array(w * h).fill(-2);
+    const order = new Int32Array(w * h);
+    let head = 0, tail = 0;
+    const start = local(g.cell[0], g.cell[1]);
+    prev[start] = -1;
+    order[tail++] = start;
+    const goal = target[0] >= x0 && target[0] <= x1 && target[1] >= z0 && target[1] <= z1 ? local(target[0], target[1]) : -1;
+    const grid = this.level.grid;
+    while (head < tail) {
+      const k = order[head++];
+      if (k === goal) break;
+      const cx = (k % w) + x0, cz = Math.floor(k / w) + z0;
       for (const d of DIRS) {
-        const n: Cell = [c[0] + d[0], c[1] + d[1]];
-        if (prev.has(key(n)) || !this.walkable(s, n, g.id)) continue;
-        prev.set(key(n), key(c));
-        order.push(n);
+        const nx = cx + d[0], nz = cz + d[1];
+        if (nx < x0 || nx > x1 || nz < z0 || nz > z1) continue;
+        const n = local(nx, nz);
+        if (prev[n] !== -2 || grid[nz][nx] !== 0) continue;
+        const o = occ.get(nz * this.cols + nx);
+        if (o !== undefined && o !== g.id) continue;
+        prev[n] = k;
+        order[tail++] = n;
       }
     }
-    let goal: Cell = target;
-    if (!prev.has(key(target))) {
-      let best = g.cell, bestD = dist2(g.cell, target);
-      for (const c of order) { // BFS order already breaks ties by distance, then N,E,S,W
-        const d = dist2(c, target);
-        if (d < bestD) { best = c; bestD = d; }
+    let end = goal >= 0 && prev[goal] !== -2 ? goal : -1;
+    if (end < 0) {
+      let bestD = dist2(g.cell, target);
+      end = start;
+      for (let i = 0; i < tail; i++) { // BFS order already breaks ties by distance, then N,E,S,W
+        const k = order[i];
+        const d = dist2([(k % w) + x0, Math.floor(k / w) + z0], target);
+        if (d < bestD) { bestD = d; end = k; }
       }
-      goal = best;
     }
-    if (sameCell(goal, g.cell)) return null;
-    let k = key(goal);
-    while (prev.get(k) !== key(g.cell)) k = prev.get(k) as string;
-    const [x, z] = k.split(',').map(Number);
-    return [x, z];
+    if (end === start) return null;
+    let k = end;
+    while (prev[k] !== start) k = prev[k];
+    return [(k % w) + x0, Math.floor(k / w) + z0];
   }
 
   private visibleDog(s: State, g: Guard): Dog | null {

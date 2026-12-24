@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!--META-->
-<title>Bark &amp; Order — Сололаки: выведи стаю из двора</title>
-<meta name="description" content="Пошаговая тактика в тбилисском дворе: за десять ходов выведи трёх собак мимо двух патрульных.">
+<title>Bark &amp; Order — выведи стаю: двор в Сололаки и проспект Руставели</title>
+<meta name="description" content="Пошаговая тактика в тбилисском дворе: за десять ходов выведи трёх собак мимо двух патрульных, а потом пройди весь проспект Руставели в тумане войны.">
 <link rel="canonical" href="https://dimazvali.com/lab/dogs/">
 <!--/META-->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-LDMN4XFB42"></script>
@@ -143,6 +143,22 @@ svg{width:22px;height:22px;flex:none}
 .sw-exit{background:repeating-linear-gradient(135deg,#8df0a0 0 3px,rgba(141,240,160,.35) 3px 7px)}
 .sw-fc{background:repeating-linear-gradient(135deg,#73b6ff 0 3px,rgba(115,182,255,.3) 3px 7px)}
 
+#missions{display:inline-flex;gap:2px;margin-left:8px;vertical-align:2px;background:rgba(255,245,217,.08);border-radius:999px;padding:2px}
+#missions a{font:500 12px var(--body);color:var(--mist);text-decoration:none;padding:2px 9px;border-radius:999px}
+#missions a.on{background:var(--cream);color:var(--deep);font-weight:800}
+#missions a:not(.on):hover{color:var(--cream)}
+html:not([data-mission=rustaveli]) .only-rustaveli,html[data-mission=rustaveli] .only-sololaki{display:none}
+#city{position:fixed;left:12px;bottom:calc(12px + var(--safe-b));padding:8px;width:min(400px,calc(100vw - 24px - 236px - 12px - 380px));min-width:220px}
+#minimap{display:block;width:100%;aspect-ratio:736/224;border-radius:8px;image-rendering:pixelated;cursor:crosshair;touch-action:none}
+.city-row{display:flex;gap:6px;margin-top:6px}
+#goto{flex:1;min-width:0;font:500 13px var(--body);color:var(--cream);background:rgba(255,245,217,.08);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+#goto option{color:#111}
+.mini-btn{width:34px;height:32px;display:grid;place-items:center;border-radius:10px;background:rgba(255,245,217,.08)}
+.mini-btn:hover{background:rgba(255,245,217,.16)}
+.mini-btn svg{width:18px;height:18px}
+#attribution{position:fixed;right:8px;bottom:calc(4px + var(--safe-b));font-size:11px;color:var(--cream);background:rgba(15,43,47,.7);padding:2px 7px;border-radius:6px;text-decoration:none;z-index:5}
+#toast{position:fixed;top:84px;left:50%;transform:translateX(-50%);padding:9px 16px;font-size:13px;max-width:min(520px,calc(100vw - 24px));text-align:center}
+html[data-mission=rustaveli] .lm-pill.bl{bottom:calc(196px + var(--safe-b))}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--night);z-index:20}
 #loading div{width:220px;text-align:center}
 #loading p{font:800 18px var(--display);margin:0 0 12px}
@@ -178,6 +194,17 @@ svg{width:22px;height:22px;flex:none}
   .pips i{width:8px;height:8px;border-radius:3px}
   #hint{bottom:auto;top:116px;font-size:12px;padding:6px 10px}
   #banner{top:auto;bottom:calc(226px + var(--safe-b))}
+  #missions{margin-left:6px}
+  #missions a{font-size:11px;padding:2px 7px}
+  html[data-mission=rustaveli] #title .back span,html[data-mission=rustaveli] .chip span{display:none}
+  #city{left:8px;right:auto;bottom:auto;top:146px;width:min(240px,calc(100vw - 16px));min-width:0;padding:5px}
+  .city-row{margin-top:4px}
+  #goto{font-size:12px;padding:4px 6px}
+  .mini-btn{width:30px;height:28px}
+  html[data-mission=rustaveli] #hint{top:auto;bottom:calc(262px + var(--safe-b))}
+  #toast{top:auto;bottom:calc(310px + var(--safe-b))}
+  #attribution{bottom:auto;top:268px;left:8px;right:auto;font-size:10px}
+  html[data-mission=rustaveli] body .lm-pill.bl{bottom:calc(6px + var(--safe-b))}
   /* the lab's "more" pill gets the strip under the portraits */
   body .lm-pill.bl{left:50%;bottom:calc(6px + var(--safe-b));transform:translateX(-50%)}
 }
@@ -189,8 +216,8 @@ svg{width:22px;height:22px;flex:none}
 
 <header id="top">
   <div id="title" class="card">
-    <h1>Bark &amp; Order <small>Сололаки</small></h1>
-    <a class="back" href="/lab/">← Лаборатория</a>
+    <h1>Bark &amp; Order <nav id="missions" aria-label="Миссии"><a href="./" data-mission-tab="sololaki">Сололаки</a><a href="?m=rustaveli" data-mission-tab="rustaveli">Руставели</a></nav></h1>
+    <a class="back" href="/lab/" aria-label="Лаборатория">←<span> Лаборатория</span></a>
     <p id="goal"></p>
   </div>
   <div class="top-gap"></div>
@@ -217,6 +244,16 @@ svg{width:22px;height:22px;flex:none}
   <button id="end-turn" data-icon="end_turn"><span id="end-turn-label"></span></button>
 </aside>
 
+<section id="city" class="card" hidden>
+  <canvas id="minimap" aria-label="Карта Руставели: нажми, чтобы перейти"></canvas>
+  <div class="city-row">
+    <select id="goto" aria-label="Перейти к месту"><option value="" selected disabled hidden>Перейти…</option></select>
+    <button id="turn-left" class="mini-btn" aria-label="Повернуть влево (Q)" title="Повернуть влево (Q)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4"/></svg></button>
+    <button id="turn-right" class="mini-btn" aria-label="Повернуть вправо (E)" title="Повернуть вправо (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v4h-4"/></svg></button>
+  </div>
+</section>
+<a id="attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" hidden>© OpenStreetMap contributors</a>
+<div id="toast" class="card" role="status" hidden></div>
 <div id="hint" class="card" hidden></div>
 <div id="banner" role="status"></div>
 <div id="tag" hidden></div>
@@ -253,7 +290,7 @@ svg{width:22px;height:22px;flex:none}
 
 <div id="loading"><div><p id="loading-text">Собираем двор…</p><div class="bar"><div id="loading-bar"></div></div></div></div>
 
-<script type="module" src="game.js?v=2"></script>
+<script type="module" src="game.js?v=3"></script>
 <script src="/lab/more.js?v=11" data-pos="bl" defer></script>
 </body>
 </html>

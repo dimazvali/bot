@@ -8,7 +8,7 @@
 (function () {
   var PROJECTS = [
     // hidden for now (see lib/lab-index-page.js): { href: '/lab/wine/', thumb: 'wine', ru: ['Путь грузинского вина', 'анимированная карта'], en: ['The road of Georgian wine', 'animated map'], ka: ['ქართული ღვინის გზა', 'ანიმაციური რუკა'] },
-    { href: '/lab/dogs/', thumb: 'dogs', ru: ['Bark & Order: Сололаки', 'игра'], en: ['Bark & Order: Sololaki', 'game'], ka: ['Bark & Order: სოლოლაკი', 'თამაში'] },
+    { href: '/lab/dogs/', thumb: 'dogs', ru: ['Bark & Order', 'игра'], en: ['Bark & Order', 'game'], ka: ['Bark & Order', 'თამაში'] },
     { href: '/lab/snowflake/', thumb: 'snowflake', ru: ['Вырасти снежинку', 'симуляция'], en: ['Grow a snowflake', 'simulation'], ka: ['გაზარდე ფიფქი', 'სიმულაცია'] },
     { href: '/lab/ssimulator/', thumb: 'ssimulator', ru: ['Ссимулятор', 'игра для телефона'], en: ['Pissimulator', 'phone game'], ka: ['ფსიმულატორი', 'თამაში ტელეფონისთვის'] },
     { href: '/lab/hamsi/', thumb: 'hamsi', ru: ['Хамса идёт', 'игра'], en: ['The anchovy run', 'game'], ka: ['ქაფშია მოდის', 'თამაში'] },
