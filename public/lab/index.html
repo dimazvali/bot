@@ -39,6 +39,11 @@
     .bar h2 { margin: 0; font-family: Oswald, sans-serif; font-weight: 700; font-size: clamp(18px, 2.2vw, 24px); letter-spacing: .04em; text-transform: uppercase; }
     .bar i { flex: 1; height: 1px; background: var(--rule); }
     .bar span { font-size: 11px; letter-spacing: .12em; color: var(--faint); }
+    .sort { display: flex; gap: 2px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+    .sort a { padding: 4px 8px; border: 1px solid transparent; color: var(--muted); }
+    .sort a:hover { border-color: var(--ink); color: var(--ink); }
+    .sort a[aria-current] { background: var(--ink); color: var(--paper); }
+    @media (max-width: 600px) { .bar { flex-wrap: wrap; } .sort { width: 100%; margin-left: -8px; } }
 
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 36px 24px; padding-bottom: clamp(48px, 7vw, 96px); }
     .item { display: flex; flex-direction: column; }
@@ -50,6 +55,10 @@
     .item:hover .meta b { transform: translateX(4px); }
     .item h3 { margin: 8px 0 0; font-family: Oswald, sans-serif; font-weight: 700; font-size: clamp(28px, 3vw, 38px); line-height: 1; text-transform: uppercase; }
     .item p { margin: 10px 0 0; font-family: Lora, serif; font-size: 16px; line-height: 1.55; color: var(--muted); max-width: 480px; }
+    .stats { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: auto; padding-top: 12px; font-size: 11px; letter-spacing: .08em; color: var(--faint); }
+    .stats i { font-style: normal; }
+    .stats .mine { color: var(--ink); letter-spacing: .1em; }
+    .stats .mine s { text-decoration: none; color: var(--line); }
     .item:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; }
 
     /* CV banner, the same as on it.dimazvali.com: the lab gets traffic from the side projects, point it at the CV quest */
@@ -72,7 +81,7 @@
 
     /* Georgian: Oswald and Lora have no Georgian letters, and uppercase would turn mkhedruli into mtavruli */
     html[lang=ka] h1, html[lang=ka] .bar h2, html[lang=ka] .item h3, html[lang=ka] .cv-banner-title,
-    html[lang=ka] .meta, html[lang=ka] .cv-banner-eyebrow { font-family: 'Noto Sans Georgian', sans-serif; text-transform: none; letter-spacing: 0; }
+    html[lang=ka] .meta, html[lang=ka] .sort, html[lang=ka] .cv-banner-eyebrow { font-family: 'Noto Sans Georgian', sans-serif; text-transform: none; letter-spacing: 0; }
     html[lang=ka] .intro, html[lang=ka] .item p, html[lang=ka] .cv-banner-desc { font-family: 'Noto Serif Georgian', serif; }
     html[lang=ka] h1 { font-size: clamp(40px, 8vw, 104px); line-height: 1; }
     html[lang=ka] .item h3 { font-size: clamp(22px, 2.3vw, 29px); line-height: 1.2; }
@@ -106,7 +115,7 @@
       <span class="cv-banner-arrow">→</span>
     </a>
 
-    <div class="bar"><h2 data-t="projects"></h2><i></i><span data-t="count"></span></div>
+    <div class="bar"><h2 data-t="projects"></h2><i></i><span data-t="count"></span><!--SORT--><!--/SORT--></div>
 
     <main class="grid">
 <!--CARDS--><!--/CARDS-->

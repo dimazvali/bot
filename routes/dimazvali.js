@@ -1673,8 +1673,13 @@ var labIndexHtml = fs.readFileSync(path.join(__dirname, '../public/lab/index.htm
 router.get(['/lab/', '/lab/index.html'], (req, res) => {
     res.vary('Accept-Language');
     var lang = labIndexPage.lang(req);
-    res.type('html').send(labIndexPage.render(labIndexHtml, lang, req.query.lang === lang));
+    res.type('html').send(labIndexPage.render(labIndexHtml, lang, req.query.lang === lang, req.query.sort));
 });
+// the cards' view counts: lib/lab-views.json at start, then GA once a day with the Firestore service account
+if (process.env.sssGCPKey) require('../lib/lab-views').start({
+    client_email: 'firebase-adminsdk-4iwd4@dimazvalimisc.iam.gserviceaccount.com',
+    private_key: process.env.sssGCPKey.replace(/\\n/g, '\n'),
+}, labIndexPage.PROJECTS.map(function (p) { return p.href; }));
 
 // "Тифлис 1913D": the static page with its <head> in the visitor's language (lib/lab-tiflis-page.js)
 var labTiflisPage = require('../lib/lab-tiflis-page');
