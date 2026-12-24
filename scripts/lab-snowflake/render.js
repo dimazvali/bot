@@ -1,7 +1,10 @@
 // Tuning renders for /lab/snowflake/: grows crystals on the CPU model with fixed (T, S) or a scripted path and
 // writes PNG contact sheets, to look at while setting params() in public/lab/snowflake/sim.js.
-//   node scripts/lab-snowflake/render.js <out.png> grid            — a T × S grid
-//   node scripts/lab-snowflake/render.js <out.png> raw '<json>'... — raw parameter sets, one tile each
+//   node scripts/lab-snowflake/render.js <out.png> grid             — a T × S grid (env TS, SS: comma lists)
+//   node scripts/lab-snowflake/render.js <out.png> strip            — the 9 anchor blends, plate → fern
+//   node scripts/lab-snowflake/render.js <out.png> path '<json>'... — one tile per path of [steps, T, S, turb?] segments
+//   node scripts/lab-snowflake/render.js <out.png> raw '<json>'...  — raw parameter sets, one tile each
+// env: N (lattice, 201), STEPS (4000), PX (tile size, 200)
 var fs = require('fs'), zlib = require('zlib');
 var F = require('../../public/lab/snowflake/sim.js');
 
@@ -31,33 +34,37 @@ function draw(sim, rgb, W, ox, oy, px) {
   }
 }
 
+// grow until the crystal nears the edge; a full path keeps going there, but only its melting / drying steps
 function grow(pfun, N, maxSteps, seed, full) {
-  var sim = new F.Sim(N, seed || 7);
-  var p0 = pfun(0); sim.reset(p0.rho);
-  for (var t = 0; t < maxSteps && (full || sim.radius < N / 2 - 14); t++) { if (sim.radius >= N / 2 - 14) { var p = pfun(t); if (!p.erode) continue; sim.step(p); } else sim.step(pfun(t)); }
+  var sim = new F.Sim(N, seed || 7), cap = N / 2 - 14;
+  sim.reset(pfun(0).rho);
+  for (var t = 0; t < maxSteps; t++) {
+    var p = pfun(t);
+    if (sim.radius >= cap) { if (!full) break; if (!p.erode) continue; }
+    sim.step(p);
+  }
   return sim;
 }
 
 var out = process.argv[2], mode = process.argv[3] || 'grid', N = +(process.env.N || 201), STEPS = +(process.env.STEPS || 4000);
-var tiles = [];
+var tiles = [], cols = 4;
 if (mode === 'grid') {
   var Ts = (process.env.TS || '-2,-6,-12,-15,-19,-25').split(',').map(Number), Ss = (process.env.SS || '0.03,0.08,0.14,0.22').split(',').map(Number);
   Ss.forEach(function (S) { Ts.forEach(function (T) { tiles.push({ label: T + ' ' + S, f: function () { return F.params(T, S, 0); } }); }); });
-  var cols = Ts.length;
+  cols = Ts.length;
 } else if (mode === 'strip') {
   for (var n = 0; n <= 8; n++) (function (br) { tiles.push({ label: 'br ' + br, f: function () { var p = F.anchored(br); p.sigma = 0; p.erode = 0; return p; } }); })(n / 8);
-  var cols = 9;
+  cols = 9;
 } else if (mode === 'path') {
   // each argument: a list of [steps, T, S] segments
   process.argv.slice(4).forEach(function (j) {
     var segs = JSON.parse(j);
     tiles.push({ label: j, f: function (t) { var s = 0; for (var i = 0; i < segs.length; i++) { s += segs[i][0]; if (t < s) return F.params(segs[i][1], segs[i][2], segs[i][3] || 0); } return F.params(segs[segs.length - 1][1], segs[segs.length - 1][2]); }, steps: segs.reduce(function (s, x) { return s + x[0]; }, 0) });
   });
-  var cols = Math.min(4, tiles.length);
 } else if (mode === 'raw') {
   process.argv.slice(4).forEach(function (j) { var p = JSON.parse(j); p = Object.assign({ sigma: 0, erode: 0 }, p); tiles.push({ label: j, f: function () { return p; } }); });
-  var cols = Math.min(4, tiles.length);
 }
+if (mode === 'path' || mode === 'raw') cols = Math.min(4, tiles.length);
 var px = +(process.env.PX || 200), rows = Math.ceil(tiles.length / cols), W = cols * px, H = rows * px;
 var rgb = Buffer.alloc(W * H * 3);
 tiles.forEach(function (tl, n) {

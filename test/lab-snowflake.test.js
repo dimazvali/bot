@@ -65,7 +65,7 @@ test('the profile: levels above the ground, bottom up, and where the crystal is 
   var P = F.profile(answer(COLUMN, 300), 1000);
   assert.ok(P.levels.every(function (l) { return l.z > 300; }), 'no levels under the ground');
   assert.ok(P.levels.every(function (l, i) { return !i || l.z > P.levels[i - 1].z; }), 'bottom up');
-  var z = F.birth(P);
+  var z = F.birth(P).z;
   // the deep cloud at 1.5–4.2 km wins over the thin cirrus at 9 km; the crystal starts where it is −4 °C or colder
   assert.ok(z > 3500 && z < 5000, 'born at ' + z);
   assert.ok(F.at(P, z).T <= -4);
@@ -76,7 +76,11 @@ test('the profile: levels above the ground, bottom up, and where the crystal is 
 test('no cloud, no crystal; a broken answer is an error', function () {
   var dry = {};
   Object.keys(COLUMN).forEach(function (l) { dry[l] = COLUMN[l].slice(0, 3).concat([0]); });
-  assert.strictEqual(F.birth(F.profile(answer(dry), 1000)), null);
+  assert.deepStrictEqual(F.birth(F.profile(answer(dry), 1000)), { z: null, why: 'noCloud' });
+  var warm = {};
+  // cloud only low down, where it is warmer than −4 °C
+  Object.keys(COLUMN).forEach(function (l) { warm[l] = COLUMN[l].slice(0, 3).concat([+l >= 925 ? 60 : 0]); });
+  assert.strictEqual(F.birth(F.profile(answer(warm), 1000)).why, 'warm');
   assert.throws(function () { F.profile({ error: true, reason: 'limit' }); }, /limit/);
 });
 

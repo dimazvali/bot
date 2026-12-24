@@ -6,7 +6,7 @@
   var F = window.SNOWFLAKE, I = window.SNOWFLAKE_I18N;
   var $ = function (s) { return document.querySelector(s); };
   var q = new URLSearchParams(location.search), stored = null;
-  try { stored = localStorage.getItem('snowflake-lang'); } catch (e) { }
+  try { stored = localStorage.getItem('lab-lang'); } catch (e) { }
   var lang = [q.get('lang'), stored, document.documentElement.lang, 'ru'].filter(function (l) { return I[l]; })[0];
   var T = I[lang];
   var dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -19,7 +19,20 @@
   function smooth(a, b, x) { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function fmt(s, o) { return s.replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }); }
-  function num(v, d) { return v.toLocaleString(lang === 'en' ? 'en-US' : 'ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  var NF = {};
+  function num(v, d) {
+    var k = lang + d;
+    if (!NF[k]) NF[k] = new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d });
+    return NF[k].format(v);
+  }
+  // the page's URL without a reload: null deletes a key
+  function setParams(o) {
+    var u = new URL(location.href);
+    Object.keys(o).forEach(function (k) { if (o[k] == null) u.searchParams.delete(k); else u.searchParams.set(k, o[k]); });
+    history.replaceState(null, '', u);
+  }
+  function setText(el, s) { if (el.textContent !== s) el.textContent = s; }
+  function setHtml(el, s) { if (el._h !== s) { el.innerHTML = s; el._h = s; } }
   function deg(v) { return (v < -0.05 ? '−' : v > 0.05 ? '+' : '') + num(Math.abs(v), 1) + ' °C'; }
   function pct(s) { return (s < -0.005 ? '−' : '') + num(Math.abs(s * 100), 0) + ' %'; }
   function track(ev, o) { if (window.gtag) window.gtag('event', ev, o || {}); }
@@ -33,9 +46,10 @@
   var S = {
     mode: 'sky', running: false, done: false, demo: true, t: 0, dur: 60, acc: 0,
     cond: { T: -15, S: 0.1, turb: 0, z: 0 }, track: [], hist: [], weights: {}, first: {}, axisL: 0,
-    meltE: 0, dryE: 0, meltF: 0, dryF: 0, outcome: null, outZ: 0, endAt: 0, scale: 6 * dpr, seed: 1, replay: null,
+    meltE: 0, dryE: 0, meltF: 0, dryF: 0, outcome: null, outZ: 0, endAt: 0, scale: 6 * dpr, seed: 1,
+    replay: null,   // a shared fall of your own weather: { track, seed }
   };
-  var sky = { lat: null, lon: null, name: '', time: null, json: null, prof: null, z0: 0, zg: 0, next: null };
+  var sky = { lat: null, lon: null, name: '', time: null, json: null, prof: null, z0: 0, zg: 0, why: null, next: null, nextH: 0 };
   var own = { padT: -15, padS: 0.1, drag: false, tilt: null, breath: null, shake: null, tiltV: 0, breathV: 0, shakeV: 0, floor: null, an: null, stream: null };
 
   // ── language ──
@@ -51,33 +65,40 @@
     $('#chips').hidden = !coarse;
     $('#replayNote').textContent = T.replay;
     if (sky.lat != null) showPlace();
-    chips(); nakBg = null; drawAll(); caption(); if (S.done) showResult();
+    chips(); invalidate(); caption(); if (S.done || S.outcome === 'none') showResult();
   }
   document.querySelectorAll('.langs button').forEach(function (b) {
     b.onclick = function () {
       lang = b.dataset.lang;
-      try { localStorage.setItem('snowflake-lang', lang); } catch (e) { }
-      var u = new URL(location.href); if (lang === 'ru') u.searchParams.delete('lang'); else u.searchParams.set('lang', lang);
-      history.replaceState(null, '', u);
+      try { localStorage.setItem('lab-lang', lang); } catch (e) { }
+      setParams({ lang: lang === 'ru' ? null : lang });
       applyLang();
     };
   });
 
   // ── layout ──
+  var stage = null;   // the stage's box, measured on resize
   function resize() {
     cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
     sizeCanvas($('#globe')); sizeCanvas($('#prof')); sizeCanvas($('#nak'));
-    nakBg = null; drawAll();
+    stage = null; invalidate();
   }
+  // the charts and the crystal are drawn again: after a resize, a new language, a new place
+  function invalidate() { nakBg = null; profBg = null; nakKey = null; dirty = true; drawAll(); }
   function sizeCanvas(c) {
     var r = c.getBoundingClientRect();
     if (!r.width) return;
     c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
   }
   addEventListener('resize', resize);
-  function stageBox() { return $('#stage').getBoundingClientRect(); }
+  function stageBox() { return stage || (stage = $('#stage').getBoundingClientRect()); }
 
   // ── modes ──
+  var NOPLACE = { lat: null, lon: null, place: null, t: null };
+  // the Nakaya diagram lives in whichever section is open
+  function placeNak() { (S.mode === 'sky' ? $('#nakSky') : $('#nakHolder')).appendChild($('#nak')); }
+  // your own weather, waiting for the start button
+  function ownReady() { S.replay = null; $('#replayNote').hidden = true; $('#start').parentNode.hidden = false; demo(); }
   function setMode(m, keep) {
     S.mode = m;
     document.querySelectorAll('.modes button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mode === m); });
@@ -85,19 +106,13 @@
     $('#skyRun').hidden = m !== 'sky' || sky.lat == null;
     $('#ownRun').hidden = m !== 'own';
     $('#result').hidden = true;
-    // the Nakaya diagram lives in whichever section is open
-    var nak = $('#nak');
-    if (m === 'sky') { var f = $('#nakSky'); if (!f.firstChild) f.innerHTML = '<figcaption>' + esc(T.nakaya) + '</figcaption>'; f.appendChild(nak); }
-    else $('#nakHolder').appendChild(nak);
+    placeNak();
     if (!keep) {
       stopFall();
-      if (m === 'own') { S.replay = null; $('#replayNote').hidden = true; $('#start').parentNode.hidden = false; demo(); }
+      if (m === 'own') ownReady();
       else if (sky.lat != null) loadSky(); else demo();
     }
-    var u = new URL(location.href);
-    ['own', 'mode'].forEach(function (k) { u.searchParams.delete(k); });
-    if (m === 'own') { u.searchParams.set('mode', 'own'); ['lat', 'lon', 'place', 't'].forEach(function (k) { u.searchParams.delete(k); }); }
-    history.replaceState(null, '', u);
+    setParams(m === 'own' ? Object.assign({ own: null, mode: 'own' }, NOPLACE) : { own: null, mode: null });
     requestAnimationFrame(resize);
   }
   document.querySelectorAll('.modes button').forEach(function (b) { b.onclick = function () { if (b.dataset.mode !== S.mode) setMode(b.dataset.mode); }; });
@@ -109,7 +124,7 @@
     S.seed = seed || (Math.random() * 0xffffffff) >>> 0 || 1;
     var p = F.params(S.cond.T, Math.max(S.cond.S, 0.02), 0);
     if (eng) eng.reset(p.rho, S.seed);
-    S.lastHist = -1; S.lastTrack = -1;
+    S.lastHist = -1; S.lastTrack = -1; dirty = true;
   }
   function stopFall() { S.running = false; S.demo = false; micOff(); $('#fall').hidden = true; }
   // while nothing is chosen, a crystal grows by itself
@@ -138,12 +153,12 @@
     if (S.mode === 'sky') {
       c.z = sky.z0 + (sky.zg - sky.z0) * f;
       var a = F.at(sky.prof, c.z);
-      c.T = a.T; c.S = a.S; c.cc = a.cc; c.turb = 0.08 * clamp(a.cc / 100, 0, 1);
+      c.T = a.T; c.S = a.S; c.turb = 0.08 * clamp(a.cc / 100, 0, 1);
       return;
     }
     c.z = 4000 * (1 - f);
     if (S.replay) {
-      var k = S.t / 0.5, i = Math.floor(k), A = S.replay[Math.min(i, S.replay.length - 1)], B = S.replay[Math.min(i + 1, S.replay.length - 1)], w = k - i;
+      var R = S.replay.track, k = S.t / 0.5, i = Math.floor(k), A = R[Math.min(i, R.length - 1)], B = R[Math.min(i + 1, R.length - 1)], w = k - i;
       c.T = A[0] + (B[0] - A[0]) * w; c.S = A[1] + (B[1] - A[1]) * w; c.turb = A[2] + (B[2] - A[2]) * w;
       return;
     }
@@ -164,7 +179,7 @@
   function advance(dt) {
     conditions(dt);
     var c = S.cond, p = F.params(c.T, c.S, c.turb), growing = !p.erode && c.S > 0.002;
-    var r = eng.extent || eng.radius, cap = (eng.N >> 1) - 26;
+    var r = eng.extent, cap = (eng.N >> 1) - 26;
     var rate = p.erode ? BASE : growing ? BASE * Math.max(0.06, F.plateRate(c.T)) * (S.demo ? 1.6 : 1) : 0;
     if (!p.erode && eng.radius >= cap) rate = 0;
     S.acc += rate * dt;
@@ -216,7 +231,7 @@
     if (sum && cw > 0.2 * sum && pw > 0.2 * sum && S.first.col < S.first.plate) return 'capped';
     return best;
   }
-  function sizeMm() { var r = eng ? (eng.extent || eng.radius) : 0, mm = 2 * r * UM / 1000; return num(mm, mm < 1 ? 2 : 1); }
+  function sizeMm() { var r = eng ? eng.extent : 0, mm = 2 * r * UM / 1000; return num(mm, mm < 1 ? 2 : 1); }
 
   // ── what the caption says ──
   function liveHabit() {
@@ -228,41 +243,51 @@
     return T.h[h] || T.h.none;
   }
   function caption() {
-    if (!eng) { $('#habit').textContent = 'WebGL2'; $('#cond').textContent = T.noGl; return; }
+    if (!eng) { setText($('#habit'), 'WebGL2'); setHtml($('#cond'), esc(T.noGl)); return; }
     var c = S.cond;
-    if (S.demo) { $('#habit').textContent = ''; $('#cond').innerHTML = ''; return; }
-    $('#habit').textContent = liveHabit();
+    if (S.outcome === 'none') { setText($('#habit'), T.h.none); setHtml($('#cond'), ''); return; }
+    if (S.demo) { setText($('#habit'), ''); setHtml($('#cond'), ''); return; }
+    setText($('#habit'), liveHabit());
     var parts = [T.temp + ' <b>' + deg(c.T) + '</b>', T.sat + ' <b>' + pct(c.S) + '</b>'];
     parts.push(T.alt + ' <b>' + num(Math.max(0, c.z) / 1000, 1) + ' ' + T.km + '</b>');
     if (c.turb > 0.05 && S.mode === 'own') parts.push(T.wind + ' <b>' + num(c.turb * 10, 0) + '</b>');
     parts.push(T.size + ' <b>' + sizeMm() + ' ' + T.mm + '</b>');
-    $('#cond').innerHTML = parts.join(' · ');
+    setHtml($('#cond'), parts.join(' · '));
   }
+  // the end of a fall, or no crystal at all ('none': sky.why says why, sky.next is the next hour with one)
   function showResult() {
-    var o = S.outcome, txt;
+    var o = S.outcome, none = o === 'none', txt, nb = $('#nextBtn');
     var hz = { habit: T.h[finalHabit()], size: sizeMm(), z: num(Math.max(0, S.outZ) / 1000, 1) };
-    if (o === 'snow') txt = S.mode === 'own' ? fmt(T.out.ownEnd, hz) : fmt(T.out.snow, hz);
+    if (none) {
+      txt = fmt(T.out.none, { why: T.out[sky.why] });
+      if (sky.next) txt += ' ' + fmt(T.out.next, { h: sky.nextH });
+    } else if (o === 'snow') txt = fmt(S.mode === 'own' ? T.out.ownEnd : T.out.snow, hz);
     else txt = fmt(T.out[o], hz);
     $('#outText').textContent = txt;
-    $('#nextBtn').hidden = true;
-    $('#save').hidden = false; $('#share').hidden = false;
+    nb.hidden = !(none && sky.next);
+    if (!nb.hidden) nb.textContent = fmt(T.out.nextBtn, { h: sky.nextH });
+    $('#save').hidden = none; $('#share').hidden = none;
     $('#result').hidden = false;
     caption();
   }
 
   // ── the frame ──
-  var last = 0;
+  var last = 0, dirty = true;   // dirty: the crystal is drawn again even when nothing grows
   function frame(now) {
     var dt = Math.min(0.05, (now - last) / 1000 || 0) * FAST; last = now;
-    if (eng && (S.running || S.demo)) advance(dt);
-    if (eng) draw(dt);
-    if (S.running || S.demo) { caption(); drawCharts(); }
+    var live = S.running || S.demo;
+    if (eng && live) advance(dt);
+    if (eng) draw(dt, live);
+    if (live) { caption(); drawCharts(); }
     requestAnimationFrame(frame);
   }
-  function draw(dt) {
-    var b = stageBox(), r = Math.max(eng.extent || eng.radius, 0);
+  function draw(dt, live) {
+    var b = stageBox(), r = eng.extent;
     var target = 0.4 * Math.min(b.width, b.height) * dpr / Math.max(r + 5, 16);
     target = Math.min(target, 18 * dpr);
+    // a still crystal with the scale settled: the last picture stays
+    if (!live && !dirty && Math.abs(target - S.scale) < 0.01 * S.scale) return;
+    dirty = false;
     S.scale += (target - S.scale) * Math.min(1, dt * 2.5);
     var ox = (b.left + b.width / 2 - innerWidth / 2) * dpr, oy = (b.top + b.height / 2 + (b.height > 420 ? 24 : 12) - innerHeight / 2) * dpr;
     var m = S.meltF, dry = S.dryF;
@@ -273,9 +298,9 @@
     S.ox = ox; S.oy = oy;
     // the scale bar
     var pxum = S.scale / dpr / UM, L = [5000, 2000, 1000, 500, 200, 100, 50, 20].filter(function (l) { return l * pxum <= b.width * 0.28; })[0] || 20;
-    var bar = $('#scale');
-    bar.firstChild.style.width = Math.round(L * pxum) + 'px';
-    bar.lastChild.textContent = num(L / 1000, L >= 1000 ? 0 : L >= 100 ? 1 : 2) + ' ' + T.mm;
+    var bar = $('#scale'), bw = Math.round(L * pxum) + 'px';
+    if (bar.firstChild.style.width !== bw) bar.firstChild.style.width = bw;
+    setText(bar.lastChild, num(L / 1000, L >= 1000 ? 0 : L >= 100 ? 1 : 2) + ' ' + T.mm);
     if (S.running) $('#fall').firstChild.style.top = (clamp(S.t / S.dur, 0, 1) * 100) + '%';
     if (!$('#sidebox').hidden) drawSide();
   }
@@ -314,14 +339,20 @@
   var NAK = { T0: 3, T1: -32, S0: -0.06, S1: 0.36 };
   var HCOL = { plate: '#1b3a66', sectored: '#22497a', stellar: '#295a8d', dendrite: '#306da2', fern: '#3881b8', column: '#43356a', needle: '#563a78',
     hollow: '#4b3d72', bullet: '#373d66', mixed: '#2e4874', melt: '#4d2a2e', none: '#111b33', dry: '#29281f' };
-  var nakBg = null;
+  var nakBg = null, nakKey = null, profBg = null;
+  var DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  // the plot area inside the canvas
+  function nakBox(c) { var l = 34 * dpr, t = 8 * dpr; return { l: l, t: t, w: c.width - l - 8 * dpr, h: c.height - t - 26 * dpr }; }
+  // (T, S) → pixel, with the point kept on the diagram
   function nakXY(c, Tv, Sv) {
-    var pl = 34 * dpr, pr = 8 * dpr, pt = 8 * dpr, pb = 26 * dpr;
-    return [pl + (Tv - NAK.T0) / (NAK.T1 - NAK.T0) * (c.width - pl - pr), pt + (1 - (Sv - NAK.S0) / (NAK.S1 - NAK.S0)) * (c.height - pt - pb)];
+    var b = nakBox(c);
+    Tv = clamp(Tv, NAK.T1, NAK.T0); Sv = clamp(Sv, NAK.S0, NAK.S1);
+    return [b.l + (Tv - NAK.T0) / (NAK.T1 - NAK.T0) * b.w, b.t + (1 - (Sv - NAK.S0) / (NAK.S1 - NAK.S0)) * b.h];
   }
+  // pixel → (T, S), kept on the diagram
   function nakInv(c, px, py) {
-    var pl = 34 * dpr, pr = 8 * dpr, pt = 8 * dpr, pb = 26 * dpr;
-    return [NAK.T0 + (px - pl) / (c.width - pl - pr) * (NAK.T1 - NAK.T0), NAK.S0 + (1 - (py - pt) / (c.height - pt - pb)) * (NAK.S1 - NAK.S0)];
+    var b = nakBox(c);
+    return [clamp(NAK.T0 + (px - b.l) / b.w * (NAK.T1 - NAK.T0), NAK.T1, NAK.T0), clamp(NAK.S0 + (1 - (py - b.t) / b.h) * (NAK.S1 - NAK.S0), NAK.S0, NAK.S1)];
   }
   function nakBackground(c) {
     var o = document.createElement('canvas'); o.width = c.width; o.height = c.height;
@@ -343,10 +374,10 @@
       while (st.length) {
         var id = st.pop(), ci = id % nx, cj = (id - ci) / nx;
         n++; sx += ci; sy += cj; x0 = Math.min(x0, ci); x1 = Math.max(x1, ci); y0 = Math.min(y0, cj); y1 = Math.max(y1, cj);
-        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
-          var ii = ci + d[0], jj = cj + d[1], nid = jj * nx + ii;
+        for (var di = 0; di < 4; di++) {
+          var ii = ci + DIRS[di][0], jj = cj + DIRS[di][1], nid = jj * nx + ii;
           if (ii >= 0 && jj >= 0 && ii < nx && jj < ny && !seen[nid] && grid[nid] === key) { seen[nid] = 1; st.push(nid); }
-        });
+        }
       }
       var lab = (T.hs || {})[key] || (key === 'dry' ? T.dryZone : key === 'melt' ? T.meltZone : '');
       if (!lab || n < 30) continue;
@@ -363,7 +394,7 @@
     for (var t = 0; t >= NAK.T1; t -= 0.5) { var p = nakXY(c, t, F.sWater(t)); if (t === 0) x.moveTo(p[0], p[1]); else x.lineTo(p[0], p[1]); }
     x.stroke(); x.setLineDash([]);
     var wp = nakXY(c, -27, F.sWater(-27));
-    x.fillStyle = 'rgba(232,243,255,.7)'; x.textAlign = 'right'; x.font = 'italic ' + (10 * dpr) + 'px ' + getComputedStyle(document.body).getPropertyValue('--sans');
+    x.fillStyle = 'rgba(232,243,255,.7)'; x.textAlign = 'right'; x.font = 'italic ' + (10 * dpr) + 'px ' + sans;
     if (wp[1] > a[1] + 10 * dpr) x.fillText(T.water, wp[0], wp[1] - 8 * dpr);
     // axes
     x.font = (10 * dpr) + 'px "IBM Plex Mono", monospace'; x.fillStyle = 'rgba(142,163,196,.9)'; x.textBaseline = 'top'; x.textAlign = 'center';
@@ -376,20 +407,24 @@
   }
   function drawNak() {
     var c = $('#nak'); if (!c.width || !c.offsetParent) return;
+    var showDot = !(S.demo && S.mode === 'sky');
+    var cT = S.running || S.done ? S.cond.T : own.padT, cS = S.running || S.done ? S.cond.S : own.padS;
+    var key = [c.width, c.height, S.track.length, showDot, cT.toFixed(2), cS.toFixed(4)].join();
+    if (key === nakKey) return;
+    nakKey = key;
     if (!nakBg || nakBg.width !== c.width || nakBg.height !== c.height) nakBg = nakBackground(c);
     var x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.drawImage(nakBg, 0, 0);
     var tr = S.track;
     if (tr.length > 1) {
       x.lineWidth = 1.6 * dpr; x.lineJoin = 'round';
       for (var i = 1; i < tr.length; i++) {
-        var a = nakXY(c, clamp(tr[i - 1][0], NAK.T1, NAK.T0), clamp(tr[i - 1][1], NAK.S0, NAK.S1)), b = nakXY(c, clamp(tr[i][0], NAK.T1, NAK.T0), clamp(tr[i][1], NAK.S0, NAK.S1));
+        var a = nakXY(c, tr[i - 1][0], tr[i - 1][1]), b = nakXY(c, tr[i][0], tr[i][1]);
         x.strokeStyle = 'rgba(143,220,255,' + (0.25 + 0.75 * i / tr.length).toFixed(2) + ')';
         x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke();
       }
     }
-    if (S.demo && S.mode === 'sky') return;
-    var cT = S.running || S.done ? S.cond.T : own.padT, cS = S.running || S.done ? S.cond.S : own.padS;
-    var p = nakXY(c, clamp(cT, NAK.T1, NAK.T0), clamp(cS, NAK.S0, NAK.S1));
+    if (!showDot) return;
+    var p = nakXY(c, cT, cS);
     x.fillStyle = 'rgba(143,220,255,.25)'; x.beginPath(); x.arc(p[0], p[1], 10 * dpr, 0, 7); x.fill();
     x.fillStyle = '#fff'; x.beginPath(); x.arc(p[0], p[1], 4.5 * dpr, 0, 7); x.fill();
   }
@@ -398,7 +433,7 @@
     var c = $('#nak');
     function set(e) {
       var r = c.getBoundingClientRect(), v = nakInv(c, (e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr);
-      own.padT = clamp(v[0], NAK.T1, NAK.T0); own.padS = clamp(v[1], NAK.S0, NAK.S1);
+      own.padT = v[0]; own.padS = v[1];
       if (!S.running) drawNak();
     }
     c.addEventListener('pointerdown', function (e) {
@@ -418,15 +453,22 @@
   })();
 
   // ── the profile of the air over the place ──
-  function drawProfile() {
-    var c = $('#prof'); if (!c.width || !c.offsetParent || !sky.prof) return;
-    var x = c.getContext('2d'), W = c.width, H = c.height, P = sky.prof;
-    x.clearRect(0, 0, W, H);
-    var pts = [P.ground].concat(P.levels), zTop = pts[pts.length - 1].z, zg = P.ground.z;
+  // the chart's scales: temperature across, height up
+  function profScale(c) {
+    var W = c.width, H = c.height, P = sky.prof, pts = P.pts, zTop = pts[pts.length - 1].z, zg = P.ground.z;
     var Ts = pts.map(function (p) { return p.T; }), tMin = Math.min.apply(0, Ts) - 4, tMax = Math.max(Math.max.apply(0, Ts), 4) + 4;
     var pl = 30 * dpr, pr = 6 * dpr, pt = 8 * dpr, pb = 22 * dpr;
-    function X(t) { return pl + (t - tMin) / (tMax - tMin) * (W - pl - pr); }
-    function Y(z) { return pt + (1 - (z - zg) / (zTop - zg)) * (H - pt - pb); }
+    return {
+      W: W, H: H, zTop: zTop, zg: zg, tMin: tMin, tMax: tMax, pl: pl, pr: pr, pt: pt, pb: pb,
+      X: function (t) { return pl + (t - tMin) / (tMax - tMin) * (W - pl - pr); },
+      Y: function (z) { return pt + (1 - (z - zg) / (zTop - zg)) * (H - pt - pb); },
+    };
+  }
+  // everything but the falling crystal, drawn once per place and size
+  function profBackground(c) {
+    var o = document.createElement('canvas'); o.width = c.width; o.height = c.height;
+    var x = o.getContext('2d'), A = profScale(c), P = sky.prof, pts = P.pts;
+    var W = A.W, H = A.H, zTop = A.zTop, zg = A.zg, pl = A.pl, pr = A.pr, pt = A.pt, pb = A.pb, X = A.X, Y = A.Y;
     var mono = (10 * dpr) + 'px "IBM Plex Mono", monospace';
     // clouds: a soft band across the chart
     for (var i = 0; i < pts.length - 1; i++) {
@@ -442,7 +484,7 @@
     var stepKm = zTop - zg > 8000 ? 2 : 1;
     for (var km = Math.ceil(zg / 1000 / stepKm) * stepKm; km * 1000 <= zTop; km += stepKm) { x.fillText(km, pl - 5 * dpr, Y(km * 1000)); x.fillRect(pl - 3 * dpr, Y(km * 1000), 3 * dpr, dpr); }
     x.textAlign = 'center'; x.textBaseline = 'top';
-    [-60, -40, -20, 0, 20, 40].forEach(function (t) { if (t > tMin && t < tMax) x.fillText(t < 0 ? '−' + (-t) : t, X(t), H - pb + 5 * dpr); });
+    [-60, -40, -20, 0, 20, 40].forEach(function (t) { if (t > A.tMin && t < A.tMax) x.fillText(t < 0 ? '−' + (-t) : t, X(t), H - pb + 5 * dpr); });
     x.textAlign = 'right'; x.textBaseline = 'top'; x.fillText(T.altKm, W - pr - 2 * dpr, pt);
     x.textAlign = 'right'; x.textBaseline = 'bottom'; x.fillText('°C', W - pr, H - pb - 2 * dpr);
     // temperature, thick where the air is supersaturated over ice
@@ -460,10 +502,18 @@
       x.textAlign = bp[0] > W * 0.6 ? 'right' : 'left';
       x.fillText(T.born, bp[0] + (bp[0] > W * 0.6 ? -8 : 8) * dpr, bp[1]);
     }
+    o.scale = A;
+    return o;
+  }
+  function drawProfile() {
+    var c = $('#prof'); if (!c.width || !c.offsetParent || !sky.prof) return;
+    if (!profBg || profBg.width !== c.width || profBg.height !== c.height) profBg = profBackground(c);
+    var x = c.getContext('2d'), A = profBg.scale;
+    x.clearRect(0, 0, c.width, c.height); x.drawImage(profBg, 0, 0);
     if ((S.running || S.done) && S.mode === 'sky') {
-      var z0 = S.cond.z, cp = [X(S.cond.T), Y(z0)];
+      var cp = [A.X(S.cond.T), A.Y(S.cond.z)];
       x.strokeStyle = 'rgba(232,243,255,.35)'; x.lineWidth = dpr;
-      x.beginPath(); x.moveTo(pl, cp[1]); x.lineTo(W - pr, cp[1]); x.stroke();
+      x.beginPath(); x.moveTo(A.pl, cp[1]); x.lineTo(A.W - A.pr, cp[1]); x.stroke();
       x.fillStyle = '#fff'; x.beginPath(); x.arc(cp[0], cp[1], 5 * dpr, 0, 7); x.fill();
     }
   }
@@ -471,7 +521,7 @@
   function drawAll() { drawCharts(); drawGlobe(); }
 
   // ── the globe ──
-  var G = { lon0: 44.8, lat0: 30, zoom: 1, land: null, sel: null, need: true };
+  var G = { lon0: 44.8, lat0: 30, zoom: 1, land: null, sel: null, raf: 0 };
   fetch('land.json').then(function (r) { return r.json(); }).then(function (d) { G.land = d; drawGlobe(); });
   var RAD = Math.PI / 180;
   function gproj(lon, lat, R, cx, cy) {
@@ -492,6 +542,7 @@
     return [lon, lat / RAD];
   }
   function gR(c) { return c.width / 2 * 0.94 * G.zoom; }
+  function globeLater() { if (!G.raf) G.raf = requestAnimationFrame(function () { G.raf = 0; drawGlobe(); }); }
   function drawGlobe() {
     var c = $('#globe'); if (!c.width || !c.offsetParent) return;
     var x = c.getContext('2d'), W = c.width, cx = W / 2, cy = c.height / 2, R = gR(c);
@@ -500,10 +551,15 @@
     g.addColorStop(0, '#173064'); g.addColorStop(1, '#0a1838');
     x.fillStyle = g; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill();
     x.save(); x.beginPath(); x.arc(cx, cy, R, 0, 7); x.clip();
-    // graticule
+    // graticule: a line along the visible side only
     x.strokeStyle = 'rgba(143,220,255,.09)'; x.lineWidth = dpr;
-    for (var lo = -180; lo < 180; lo += 30) { x.beginPath(); var on = false; for (var la = -90; la <= 90; la += 3) { var p = gproj(lo, la, R, cx, cy); if (p[2]) { if (on) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); on = true; } else on = false; } x.stroke(); }
-    for (la = -60; la <= 60; la += 30) { x.beginPath(); on = false; for (lo = -180; lo <= 180; lo += 3) { p = gproj(lo, la, R, cx, cy); if (p[2]) { if (on) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); on = true; } else on = false; } x.stroke(); }
+    function line(pt, a0, a1) {
+      x.beginPath();
+      for (var v = a0, on = false; v <= a1; v += 3) { var p = pt(v); if (p[2]) { if (on) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); on = true; } else on = false; }
+      x.stroke();
+    }
+    for (var lo = -180; lo < 180; lo += 30) line(function (la) { return gproj(lo, la, R, cx, cy); }, -90, 90);
+    for (var la = -60; la <= 60; la += 30) line(function (lo) { return gproj(lo, la, R, cx, cy); }, -180, 180);
     if (G.land) {
       x.fillStyle = '#2a4a7c'; x.strokeStyle = '#5279b4'; x.lineWidth = 0.8 * dpr;
       G.land.forEach(function (r) {
@@ -542,12 +598,12 @@
       var ids = Object.keys(ptrs);
       if (ids.length === 2 && pinch) {
         var a = ptrs[ids[0]], b = ptrs[ids[1]];
-        G.zoom = clamp(pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, 1, 12); drawGlobe(); return;
+        G.zoom = clamp(pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, 1, 12); globeLater(); return;
       }
       moved += Math.abs(dx) + Math.abs(dy);
       var R = gR(c) / dpr;
       G.lon0 -= dx / R / RAD; G.lat0 = clamp(G.lat0 + dy / R / RAD, -85, 85);
-      drawGlobe();
+      globeLater();
     });
     function up(e) {
       if (!ptrs[e.pointerId]) return;
@@ -560,7 +616,7 @@
       if (!Object.keys(ptrs).length) start = null;
     }
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-    c.addEventListener('wheel', function (e) { e.preventDefault(); G.zoom = clamp(G.zoom * Math.exp(-e.deltaY * 0.0015), 1, 12); drawGlobe(); }, { passive: false });
+    c.addEventListener('wheel', function (e) { e.preventDefault(); G.zoom = clamp(G.zoom * Math.exp(-e.deltaY * 0.0015), 1, 12); globeLater(); }, { passive: false });
     $('#zin').onclick = function () { G.zoom = clamp(G.zoom * 1.5, 1, 12); drawGlobe(); };
     $('#zout').onclick = function () { G.zoom = clamp(G.zoom / 1.5, 1, 12); drawGlobe(); };
   })();
@@ -597,9 +653,10 @@
   };
   $('#another').onclick = function () {
     stopFall(); sky.lat = null; sky.time = null;
-    var u = new URL(location.href); ['lat', 'lon', 'place', 't'].forEach(function (k) { u.searchParams.delete(k); }); history.replaceState(null, '', u);
-    setMode('sky', true); demo(); requestAnimationFrame(function () { resize(); });
+    setParams(NOPLACE);
+    setMode('sky', true); demo();
   };
+  $('#nextBtn').onclick = function () { sky.time = sky.next; runSky(sky.next); };
   function coords(lat, lon) {
     var L = { ru: [['с. ш.', 'ю. ш.'], ['в. д.', 'з. д.']], en: [['N', 'S'], ['E', 'W']], ka: [['ჩ. გ.', 'ს. გ.'], ['ა. გ.', 'დ. გ.']] }[lang];
     return num(Math.abs(lat), 2) + '° ' + L[0][lat < 0 ? 1 : 0] + ', ' + num(Math.abs(lon), 2) + '° ' + L[1][lon < 0 ? 1 : 0];
@@ -607,16 +664,10 @@
   function choose(lat, lon, name, time) {
     sky.lat = lat; sky.lon = lon; sky.name = name || ''; sky.time = time || null;
     G.sel = [lon, lat]; G.lon0 = lon; G.lat0 = clamp(lat, -60, 60);
-    var u = new URL(location.href);
-    u.searchParams.set('lat', lat.toFixed(3)); u.searchParams.set('lon', lon.toFixed(3));
-    if (name) u.searchParams.set('place', name); else u.searchParams.delete('place');
-    if (time) u.searchParams.set('t', time); else u.searchParams.delete('t');
-    u.searchParams.delete('mode'); u.searchParams.delete('own');
-    history.replaceState(null, '', u);
+    setParams({ lat: lat.toFixed(3), lon: lon.toFixed(3), place: name || null, t: time || null, mode: null, own: null });
     if (S.mode !== 'sky') setMode('sky', true);
     $('#skyPick').hidden = true; $('#skyRun').hidden = false; $('#result').hidden = true;
-    var f = $('#nakSky'); if (!f.firstChild || f.firstChild.tagName !== 'FIGCAPTION') f.insertAdjacentHTML('afterbegin', '<figcaption>' + esc(T.nakaya) + '</figcaption>');
-    f.appendChild($('#nak'));
+    placeNak();
     requestAnimationFrame(function () { resize(); loadSky(); });
   }
   function showPlace() {
@@ -647,47 +698,34 @@
     var P = sky.prof = F.profile(sky.json, time);
     showPlace();
     $('#charts').hidden = false; $('#skyMsg').hidden = true;
-    requestAnimationFrame(function () { sizeCanvas($('#prof')); sizeCanvas($('#nak')); nakBg = null; drawCharts(); });
-    var z0 = F.birth(P);
+    var b = F.birth(P), z0 = b.z;
     sky.z0 = z0 || 0; sky.zg = P.ground.z;
-    if (z0 == null) { noCrystal(P); return; }
+    requestAnimationFrame(function () { sizeCanvas($('#prof')); sizeCanvas($('#nak')); invalidate(); });
+    if (z0 == null) { noCrystal(P, b.why); return; }
     S.cond = { T: F.at(P, z0).T, S: F.at(P, z0).S, turb: 0, z: z0 };
     var seed = (Math.round((sky.lat + 90) * 1000) * 360000 + Math.round((sky.lon + 180) * 1000) + P.time) >>> 0;
     startFall(clamp((z0 - sky.zg) / 1000 * 7.5, 22, 60), seed);
   }
   // no crystal now: say why, and look for the next hour with one in the forecast
-  function noCrystal(P) {
+  function noCrystal(P, why) {
     S.demo = false; S.running = false; S.done = false;
     if (eng) eng.reset(0.3, 1);
-    S.track = [];
-    var cloudy = P.levels.some(function (l) { return l.cc > 5 && l.T < 0; }), cold = P.levels.some(function (l) { return l.cc > 5 && l.T <= -4; });
-    var why = !cloudy ? T.out.noCloud : !cold ? T.out.warm : T.out.dryAir;
-    $('#outText').textContent = fmt(T.out.none, { why: why });
-    $('#habit').textContent = T.h.none; $('#cond').textContent = '';
-    var ts = sky.json.hourly.time, next = null;
-    for (var i = 0; i < ts.length; i++) {
-      if (ts[i] <= P.time) continue;
-      if (F.birth(F.profile(sky.json, ts[i])) != null) { next = ts[i]; break; }
-    }
-    var nb = $('#nextBtn');
-    if (next) {
-      var h = Math.round((next - P.time) / 3600);
-      $('#outText').textContent += ' ' + fmt(T.out.next, { h: h });
-      nb.textContent = fmt(T.out.nextBtn, { h: h }); nb.hidden = false;
-      nb.onclick = function () { sky.time = next; runSky(next); };
-    } else nb.hidden = true;
+    S.track = []; dirty = true;
+    var ts = sky.json.hourly.time;
+    sky.why = why; sky.next = null;
+    for (var i = 0; i < ts.length && !sky.next; i++) if (ts[i] > P.time && F.birth(F.profile(sky.json, ts[i])).z != null) sky.next = ts[i];
+    sky.nextH = sky.next && Math.round((sky.next - P.time) / 3600);
     S.outcome = 'none';
-    $('#save').hidden = true; $('#share').hidden = true;
-    $('#result').hidden = false;
+    showResult();
     track('snowflake_end', { mode: 'sky', outcome: 'none' });
   }
 
   // ── your own weather: sensors ──
   function chips() {
     function one(id, label, st, v) {
-      var el = $(id);
-      el.className = 'chip' + (st === 'on' ? ' on' : st === 'denied' || st === 'none' ? ' no' : '');
-      el.innerHTML = esc(label) + (st === 'on' ? '<i style="--v:' + Math.round(clamp(v, 0, 1) * 100) + '%"></i>' : st === 'denied' ? ' · ' + esc(T.denied) : st === 'none' ? ' · ' + esc(T.noSensor) : '');
+      var el = $(id), cls = 'chip' + (st === 'on' ? ' on' : st === 'denied' || st === 'none' ? ' no' : '');
+      if (el.className !== cls) el.className = cls;
+      setHtml(el, esc(label) + (st === 'on' ? '<i style="--v:' + Math.round(clamp(v, 0, 1) * 100) + '%"></i>' : st === 'denied' ? ' · ' + esc(T.denied) : st === 'none' ? ' · ' + esc(T.noSensor) : ''));
     }
     one('#chTilt', T.tilt, own.tilt, (own.tiltV + 38) / 76);
     one('#chBreath', T.breath, own.breath, own.breathV);
@@ -755,15 +793,16 @@
     if (!S.replay) sensors();
     S.cond = { T: own.padT, S: own.padS, turb: 0, z: 4000 };
     $('#start').parentNode.hidden = true;
-    startFall(S.replay ? S.replay.length * 0.5 : 60, S.replay ? S.replaySeed : null);
+    startFall(S.replay ? S.replay.track.length * 0.5 : 60, S.replay ? S.replay.seed : null);
   };
-  setInterval(function () { if (S.mode === 'own') { listen(0.1); chips(); } }, 100);
+  // the microphone and the shake decay: only while a sensor is on
+  setInterval(function () { if (S.mode === 'own' && (own.an || own.shake === 'on' || own.tilt === 'on')) { listen(0.1); chips(); } }, 100);
 
   // ── again, save, share ──
   $('#again').onclick = function () {
     $('#result').hidden = true;
     if (S.mode === 'sky') { if (sky.json) runSky(sky.time); else loadSky(); }
-    else { S.replay = null; $('#replayNote').hidden = true; $('#start').parentNode.hidden = false; demo(); S.demo = false; resetFall(); }
+    else { ownReady(); S.demo = false; }
   };
   function shareUrl() {
     var u = new URL(location.origin + location.pathname);
@@ -776,7 +815,7 @@
     return u.toString();
   }
   function encodeTrack() {
-    var tr = S.replay || S.track, b = [1, (S.seed >>> 8) & 255, S.seed & 255];
+    var tr = S.replay ? S.replay.track : S.track, b = [1, (S.seed >>> 8) & 255, S.seed & 255];
     tr.slice(0, 240).forEach(function (e) { b.push(clamp(Math.round(e[0] * 4), -128, 127) & 255, clamp(Math.round((e[1] + 0.1) * 500), 0, 255), clamp(Math.round(e[2] * 255), 0, 255)); });
     return btoa(String.fromCharCode.apply(null, b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
@@ -827,11 +866,10 @@
 
   // ── start ──
   applyLang();
-  if (!eng) { caption(); }
   var shared = q.get('own') && decodeTrack(q.get('own'));
   if (shared) {
     setMode('own', true);
-    S.replay = shared.track; S.replaySeed = shared.seed;
+    S.replay = shared;
     $('#replayNote').hidden = false; $('#start').parentNode.hidden = false;
     demo();
   } else if (q.get('lat') && q.get('lon') && isFinite(+q.get('lat')) && isFinite(+q.get('lon'))) {

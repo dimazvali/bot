@@ -37,7 +37,7 @@
 
   // the picture. view: centre of the screen in lattice units (x right, y down, 1 = one site), px per site
   var DRAW = '#version 300 es\nprecision highp float;precision highp sampler2D;\n' +
-    'uniform sampler2D S;uniform int N;uniform vec2 res,off;uniform float scale,drop,melt,time,glow,fade;in vec2 uv;out vec4 o;\n' +
+    'uniform sampler2D S;uniform int N;uniform vec2 res,off;uniform float scale,drop,melt,glow,fade;in vec2 uv;out vec4 o;\n' +
     'vec4 at(ivec2 q){if(q.x<0||q.y<0||q.x>=N||q.y>=N)return vec4(0.);return texelFetch(S,q,0);}\n' +
     // lattice point (x, y) → the crystal (alpha, height) by barycentric blending of the three nearest sites
     'vec2 field(vec2 P){float m=float(N/2);float r=P.y/.8660254,qq=P.x-r*.5;vec2 a=vec2(qq,r)+m;vec2 f=fract(a);ivec2 b=ivec2(floor(a));' +
@@ -118,88 +118,101 @@
       this.cpu = new F.Sim(N, 1);
       this.up = new Float32Array(N * N * 4);
     }
-    this.cur = 0; this.t = 0; this.radius = 0; this.rho = 0; this.seed = 1; this.alive = true;
+    this.cur = 0; this.t = 0; this.frames = 0; this.radius = 0; this.extent = 0; this.rho = 0; this.seed = 1; this.alive = true;
   }
   Engine.prototype.reset = function (rho, seed) {
     var gl = this.gl, N = this.N, m = N >> 1;
-    this.seed = (seed >>> 0) || 1; this.t = 0; this.radius = 0; this.rho = rho; this.alive = true; this.frames = 0;
+    this.seed = (seed >>> 0) || 1; this.t = 0; this.frames = 0; this.radius = 0; this.extent = 0; this.rho = rho; this.alive = true;
     if (!this.gpu) { this.cpu.seed = this.seed; this.cpu.reset(rho); this.upload(); return; }
-    var init = new Float32Array(N * N * 4);
+    var init = this.init || (this.init = new Float32Array(N * N * 4));
+    init.fill(0);
     for (var k = 0; k < N * N; k++) init[k * 4] = rho;
     var c = (m * N + m) * 4; init[c] = 0; init[c + 2] = 1; init[c + 3] = 1;
     gl.bindTexture(gl.TEXTURE_2D, this.tex[0]);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, N, N, 0, gl.RGBA, gl.FLOAT, init);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, N, N, gl.RGBA, gl.FLOAT, init);
     this.cur = 0;
   };
   Engine.prototype.upload = function () {
     var gl = this.gl, s = this.cpu, N = this.N, u = this.up;
     for (var k = 0; k < N * N; k++) { u[k * 4] = s.d[k]; u[k * 4 + 1] = s.b[k]; u[k * 4 + 2] = s.c[k]; u[k * 4 + 3] = s.a[k]; }
     gl.bindTexture(gl.TEXTURE_2D, this.tex[0]);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, N, N, 0, gl.RGBA, gl.FLOAT, u);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, N, N, gl.RGBA, gl.FLOAT, u);
   };
-  Engine.prototype.pass = function (pr, set) {
+  // the program's uniforms that hold for the whole frame: the state texture, its size, the active disc
+  Engine.prototype.use = function (pr) {
+    var gl = this.gl;
+    gl.useProgram(pr.p);
+    gl.uniform1i(pr.u.S, 0); gl.uniform1i(pr.u.N, this.N); if (pr.u.R) gl.uniform1f(pr.u.R, this.R);
+    return pr.u;
+  };
+  Engine.prototype.pass = function (pr) {
     var gl = this.gl, nx = 1 - this.cur;
     gl.useProgram(pr.p);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb[nx]);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex[this.cur]);
-    gl.uniform1i(pr.u.S, 0); gl.uniform1i(pr.u.N, this.N); if (pr.u.R) gl.uniform1f(pr.u.R, this.R);
-    if (set) set(gl, pr.u);
+    gl.bindTexture(gl.TEXTURE_2D, this.tex[this.cur]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     this.cur = nx;
   };
   // n steps with parameters p (SNOWFLAKE.params)
   Engine.prototype.step = function (p, n) {
     if (!this.alive || n <= 0) return;
+    this.frames++;
     if (!this.gpu) {
       // the CPU model is slow: a time budget per frame, the fall waits for it
       var t0 = performance.now();
       for (var i = 0; i < n && performance.now() - t0 < 12; i++) { this.cpu.step(p); this.t++; }
       this.radius = this.cpu.radius; this.rho = this.cpu.rho;
-      if (p.erode > 0) this.checkAliveCpu();
+      if (this.frames % 6 === 0) this.measure();
       this.upload();
-      return i;
+      return;
     }
-    var gl = this.gl, self = this, m = this.N >> 1;
-    gl.viewport(0, 0, this.N, this.N); gl.disable(gl.BLEND);
+    var gl = this.gl, pr = this.prog, u, m = this.N >> 1;
+    gl.viewport(0, 0, this.N, this.N); gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE0);
     this.R = Math.min(m - 2, Math.round(this.radius * 1.6 + 24));
     if (p.rho !== this.rho) {
-      var dr = p.rho - this.rho; this.rho = p.rho;
-      this.pass(this.prog.shift, function (gl, u) { gl.uniform1f(u.dr, dr); });
+      u = this.use(pr.shift); gl.uniform1f(u.dr, p.rho - this.rho); this.rho = p.rho;
+      this.pass(pr.shift);
     }
+    this.use(pr.diff);
+    u = this.use(pr.freeze); gl.uniform1f(u.kappa, p.kappa);
+    u = this.use(pr.attach);
+    gl.uniform1f(u.beta, p.beta); gl.uniform1f(u.alpha, p.alpha); gl.uniform1f(u.theta, p.theta);
+    gl.uniform1f(u.mu, p.mu); gl.uniform1f(u.gamma, p.gamma); gl.uniform1f(u.sigma, p.sigma);
+    gl.uniform1f(u.erode, p.erode || 0); gl.uniform1f(u.rho, p.rho); gl.uniform1ui(u.seed, this.seed);
     for (var k = 0; k < n; k++) {
-      this.pass(this.prog.diff);
-      this.pass(this.prog.freeze, function (gl, u) { gl.uniform1f(u.kappa, p.kappa); });
-      this.pass(this.prog.attach, function (gl, u) {
-        gl.uniform1f(u.beta, p.beta); gl.uniform1f(u.alpha, p.alpha); gl.uniform1f(u.theta, p.theta);
-        gl.uniform1f(u.mu, p.mu); gl.uniform1f(u.gamma, p.gamma); gl.uniform1f(u.sigma, p.sigma);
-        gl.uniform1f(u.erode, p.erode || 0); gl.uniform1f(u.rho, p.rho);
-        gl.uniform1ui(u.seed, self.seed); gl.uniform1ui(u.t, self.t);
-      });
+      this.pass(pr.diff);
+      this.pass(pr.freeze);
+      gl.useProgram(pr.attach.p); gl.uniform1ui(u.t, this.t);
+      this.pass(pr.attach);
       this.t++;
     }
-    // the extent along the lattice axes, read back now and then (a row and a column through the centre)
-    if ((this.frames = (this.frames || 0) + 1) % 6 === 0 || p.erode > 0) this.measure();
+    if (this.frames % 6 === 0) this.measure();
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    return n;
   };
+  // The crystal's current extent along two lattice axes (a row and a column through the centre) and whether its
+  // centre is still there: read back from the GPU, or straight from the CPU model, every few frames.
   Engine.prototype.measure = function () {
-    var gl = this.gl, N = this.N, m = N >> 1, r = this.row, max = 0, i;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb[this.cur]);
-    gl.readPixels(0, m, N, 1, gl.RGBA, gl.FLOAT, r);
-    for (i = 0; i < N; i++) if (r[i * 4 + 3] > 0.5) max = Math.max(max, Math.abs(i - m));
-    this.alive = r[m * 4 + 3] > 0.5;
-    gl.readPixels(m, 0, 1, N, gl.RGBA, gl.FLOAT, r);
-    for (i = 0; i < N; i++) if (r[i * 4 + 3] > 0.5) max = Math.max(max, Math.abs(i - m));
-    // the radius only matters for the active disc: it may stay where it was while the crystal melts
+    var N = this.N, m = N >> 1, max = 0, i, row, col;
+    if (this.gpu) {
+      var gl = this.gl, r = this.row;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb[this.cur]);
+      gl.readPixels(0, m, N, 1, gl.RGBA, gl.FLOAT, r);
+      row = []; for (i = 0; i < N; i++) row.push(r[i * 4 + 3] > 0.5);
+      gl.readPixels(m, 0, 1, N, gl.RGBA, gl.FLOAT, r);
+      col = []; for (i = 0; i < N; i++) col.push(r[i * 4 + 3] > 0.5);
+    } else {
+      var a = this.cpu.a;
+      row = []; col = [];
+      for (i = 0; i < N; i++) { row.push(!!a[m * N + i]); col.push(!!a[i * N + m]); }
+    }
+    for (i = 0; i < N; i++) if (row[i] || col[i]) max = Math.max(max, Math.abs(i - m));
+    this.alive = row[m];
+    // the radius only matters for the active disc: it stays where it was while the crystal melts
     this.radius = Math.max(this.radius, max);
     this.extent = max;
   };
-  Engine.prototype.checkAliveCpu = function () {
-    var s = this.cpu, N = this.N, m = N >> 1, max = 0;
-    for (var i = 0; i < N; i++) { if (s.a[m * N + i]) max = Math.max(max, Math.abs(i - m)); if (s.a[i * N + m]) max = Math.max(max, Math.abs(i - m)); }
-    this.alive = !!s.a[m * N + m]; this.extent = max;
-  };
-  // draw: scale = px per site; o = { drop (radius in sites, 0 none), melt 0…1, glow 0…1 }
+  // draw: scale = px per site; o = { ox, oy (offset of the centre, device px), drop (radius in sites, 0 none),
+  // melt 0…1, fade 0…1, glow 0…1 }
   Engine.prototype.render = function (scale, o) {
     o = o || {};
     var gl = this.gl, c = this.canvas, pr = this.draw_;
@@ -210,7 +223,7 @@
     gl.uniform1i(pr.u.S, 0); gl.uniform1i(pr.u.N, this.N);
     gl.uniform2f(pr.u.res, c.width, c.height); gl.uniform2f(pr.u.off, o.ox || 0, -(o.oy || 0)); gl.uniform1f(pr.u.scale, scale);
     gl.uniform1f(pr.u.drop, o.drop || 0); gl.uniform1f(pr.u.melt, o.melt || 0);
-    gl.uniform1f(pr.u.time, o.time || 0); gl.uniform1f(pr.u.glow, o.glow == null ? 1 : o.glow); gl.uniform1f(pr.u.fade, o.fade || 0);
+    gl.uniform1f(pr.u.glow, o.glow == null ? 1 : o.glow); gl.uniform1f(pr.u.fade, o.fade || 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 

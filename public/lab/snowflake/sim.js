@@ -42,32 +42,35 @@
     var N = this.N, m = N >> 1;
     this.a.fill(0); this.b.fill(0); this.c.fill(0); this.d.fill(rho);
     var k = m * N + m; this.a[k] = 1; this.c[k] = 1; this.d[k] = 0;
-    this.rho = rho; this.t = 0; this.radius = 0;
+    this.rho = rho; this.t = 0; this.radius = 0; this.actR = this.box = null;
   };
   // hex distance of site (i, j) from the centre
   function hexDist(i, j, m) { var q = i - m, r = j - m; return (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2; }
-  Sim.hexDist = hexDist;
 
   // one step with parameters p = { rho, beta, alpha, theta, kappa, mu, gamma, sigma, erode }
   Sim.prototype.step = function (p) {
     var N = this.N, m = N >> 1, a = this.a, b = this.b, c = this.c, d = this.d, d2 = this.d2, na = this.na, att = this.att;
     var i, j, k, s, q, x, y, kk, lo = 1, hi = N - 2;
-    // the far field follows the environment: a change of vapour shifts every free site, the rim is held at rho
-    if (p.rho !== this.rho) {
-      var dr = p.rho - this.rho;
-      for (k = 0; k < N * N; k++) if (!a[k]) { d[k] += dr; if (d[k] < 0) d[k] = 0; }
-      this.rho = p.rho;
-    }
     // only a disc around the crystal can change; beyond it the vapour is the environment (a disc, so that
-    // the reservoir is equally far in every direction and does not pull the crystal one way)
+    // the reservoir is equally far in every direction and does not pull the crystal one way). Everything below
+    // works inside the disc's box, which only grows: a site entering it takes the environment's vapour.
     var R = Math.min(m - 2, Math.round(this.radius * 1.6 + 24)), i0 = Math.max(lo, m - 2 * R), i1 = Math.min(hi, m + 2 * R);
     var act = this.act || (this.act = new Uint8Array(N * N));
     if (this.actR !== R) {
-      this.actR = R;
-      for (j = 0; j < N; j++) for (i = 0; i < N; i++) {
+      var o0 = this.box ? this.box[0] : i1 + 1, o1 = this.box ? this.box[1] : i0 - 1;
+      for (j = i0; j <= i1; j++) for (i = i0; i <= i1; i++) {
+        k = j * N + i;
+        if ((i < o0 || i > o1 || j < o0 || j > o1) && !a[k]) d[k] = this.rho;
         var X = (i - m) + (j - m) / 2, Y = (j - m) * 0.8660254;
-        act[j * N + i] = X * X + Y * Y <= R * R ? 1 : 0;
+        act[k] = X * X + Y * Y <= R * R ? 1 : 0;
       }
+      this.actR = R; this.box = [i0, i1];
+    }
+    // the far field follows the environment: a change of vapour shifts every free site
+    if (p.rho !== this.rho) {
+      var dr = p.rho - this.rho;
+      for (j = i0; j <= i1; j++) for (i = i0; i <= i1; i++) { k = j * N + i; if (!a[k]) { d[k] += dr; if (d[k] < 0) d[k] = 0; } }
+      this.rho = p.rho;
     }
     // count attached neighbours
     for (j = i0; j <= i1; j++) for (i = i0; i <= i1; i++) {
@@ -176,16 +179,15 @@
     return S > 0.12 ? 'mixed' : 'bullet';
   }
 
+  function g(x, m, w) { return Math.exp(-(x - m) * (x - m) / (2 * w * w)); }
   // How fast the crystal widens (the basal plane spreading), 0…1: slow in the column band and in the deep cold.
   function plateRate(T) {
     if (T > 0) return 0;
-    var g = function (x, m, w) { return Math.exp(-(x - m) * (x - m) / (2 * w * w)); };
     return Math.min(1, 0.08 + 0.55 * g(T, -1.5, 1.6) + 1.0 * g(T, -15, 3.2) + 0.4 * g(T, -24, 6) - 0.06 * g(T, -6, 2));
   }
   // How fast it lengthens along its axis, 0…1: the column and needle band, and a little in the deep cold.
   function axisRate(T) {
     if (T > 0) return 0;
-    var g = function (x, m, w) { return Math.exp(-(x - m) * (x - m) / (2 * w * w)); };
     return Math.min(1, 0.04 + 1.0 * g(T, -6, 1.8) + 0.35 * g(T, -26, 5));
   }
   // How easily it branches at a given temperature: the lower the threshold, the sooner plates give way to stars.
@@ -242,7 +244,8 @@
     return 'https://api.open-meteo.com/v1/forecast?' + q;
   }
   // The column of air at the hour nearest to `time` (unix s, default now): levels above the ground, bottom up,
-  // each { p, z (m above sea), T, rh, cc (cloud %), S (supersaturation over ice) }, plus the ground.
+  // each { p, z (m above sea), T, cc (cloud %), S (supersaturation over ice) }, plus the ground; pts is the ground
+  // and the levels together, the polyline at() interpolates.
   function profile(json, time) {
     if (!json || !json.hourly || !json.hourly.time) throw new Error((json && json.reason) || 'no profile');
     var h = json.hourly, ts = h.time, best = 0;
@@ -261,17 +264,17 @@
       var S = sFromRH(T, rh);
       var mixed = T >= -20 ? 1 : Math.max(0, (T + 38) / 18), w = Math.min(1, cc / 15) * (0.8 + 0.2 * Math.min(1, cc / 80));
       if (T < 0 && cc > 0) S = Math.max(S, sWater(T) * w * mixed, 0.04 * w);
-      lv.push({ p: l, z: z, T: T, rh: rh, cc: cc, S: S });
+      lv.push({ p: l, z: z, T: T, cc: cc, S: S });
     });
     lv.sort(function (x, y) { return x.z - y.z; });
     var cur = json.current || {};
-    var g = { z: ground, T: cur.temperature_2m != null ? cur.temperature_2m : (lv[0] ? lv[0].T : 0), rh: cur.relative_humidity_2m || 50 };
-    g.S = sFromRH(g.T, g.rh); g.cc = 0;
-    return { ground: g, levels: lv, time: ts[best], tz: json.timezone, utcOffset: json.utc_offset_seconds || 0 };
+    var gT = cur.temperature_2m != null ? cur.temperature_2m : (lv[0] ? lv[0].T : 0);
+    var gr = { z: ground, T: gT, S: sFromRH(gT, cur.relative_humidity_2m || 50), cc: 0 };
+    return { ground: gr, levels: lv, pts: [gr].concat(lv), time: ts[best], utcOffset: json.utc_offset_seconds || 0 };
   }
   // T, S, cloud at height z (linear between levels; below the lowest level towards the ground values)
   function at(prof, z) {
-    var pts = [prof.ground].concat(prof.levels);
+    var pts = prof.pts;
     if (z <= pts[0].z) return { T: pts[0].T, S: pts[0].S, cc: 0 };
     for (var i = 1; i < pts.length; i++) {
       if (z <= pts[i].z) {
@@ -285,28 +288,28 @@
   // Where the crystal is born. The column is scanned every 100 m for cloud that is supersaturated over ice; of
   // its separate layers the one with the most vapour to give (supersaturation × thickness in its part colder than
   // −4 °C, where ice forms) wins, and the crystal starts at the top of that part. A thin cirrus deck loses to the
-  // deep cloud that actually snows. null: no crystal today.
+  // deep cloud that actually snows. { z } or, with no crystal today, { z: null, why: noCloud | warm | dryAir } from
+  // the same scan, so the reason always agrees with the decision.
   function birth(prof) {
-    if (!prof.levels.length) return null;
-    var top = prof.levels[prof.levels.length - 1].z, best = null, layer = null;
-    for (var z = top; z > prof.ground.z - 100; z -= 100) {
-      var x = z > prof.ground.z ? at(prof, z) : null;
-      var cloudy = x && x.cc > 10 && x.S > 0.005;
-      if (cloudy) {
+    var best = null, layer = null, anyCloud = false, anyCold = false;
+    if (!prof.levels.length) return { z: null, why: 'noCloud' };
+    for (var z = prof.levels[prof.levels.length - 1].z; z > prof.ground.z - 100; z -= 100) {
+      var x = z > prof.ground.z ? at(prof, z) : null, cold = x && x.T <= -4 && x.T >= -40;
+      if (x && x.cc > 10) { anyCloud = true; if (cold) anyCold = true; }
+      if (x && x.cc > 10 && x.S > 0.005) {
         if (!layer) layer = { score: 0, top: null };
-        if (x.T <= -4 && x.T >= -40) { layer.score += x.S * 100; if (layer.top == null && x.S > 0.02) layer.top = z; }
+        if (cold) { layer.score += x.S * 100; if (layer.top == null && x.S > 0.02) layer.top = z; }
       } else if (layer) {
         if (layer.top != null && (!best || layer.score > best.score)) best = layer;
         layer = null;
       }
     }
-    return best ? best.top : null;
+    return best ? { z: best.top } : { z: null, why: !anyCloud ? 'noCloud' : !anyCold ? 'warm' : 'dryAir' };
   }
 
   return {
-    Sim: Sim, NB: NB, hash: hash,
-    eWater: eWater, eIce: eIce, sWater: sWater, sFromRH: sFromRH,
-    habit: habit, branching: branching, anchored: anchored, plateRate: plateRate, axisRate: axisRate, branchThreshold: branchThreshold, params: params,
+    Sim: Sim, sWater: sWater, sFromRH: sFromRH,
+    habit: habit, branching: branching, anchored: anchored, plateRate: plateRate, axisRate: axisRate, params: params,
     LEVELS: LEVELS, profileQuery: profileQuery, profile: profile, at: at, birth: birth,
   };
 });
