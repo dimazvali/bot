@@ -8,7 +8,10 @@ import { CityScenery } from './city';
 import type { Fog } from './fog';
 import { FogShader } from './fogShader';
 
+/** Height of the cell overlays: just above the yard floor; in the city above the road tiles, whose
+ *  asphalt and markings reach 0.042. */
 const GROUND_Y = 0.025;
+const CITY_GROUND_Y = 0.05;
 const TARGET = new THREE.Vector3(11, 2.1, 11);
 const OFFSET = new THREE.Vector3(16, 21, 22);
 const VIEW_H = 34;
@@ -143,6 +146,7 @@ export class Stage {
   private heading = 158;
   private headingTween: { from: number; to: number; t: number; dur: number } | null = null;
   private isCity: boolean;
+  private get groundY() { return this.isCity ? CITY_GROUND_Y : GROUND_Y; }
 
   constructor(private host: HTMLElement, private kit: Kit, fog: Fog | null = null) {
     this.isCity = kit.mission.kind === 'city';
@@ -157,7 +161,7 @@ export class Stage {
     this.scene.background = new THREE.Color('#163a3f');
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, this.isCity ? 400 : 200);
     if (this.isCity) this.offset = this.offsetFor(this.heading);
-    const start = this.isCity ? this.cellPoint(kit.level.actors[0].cell) : TARGET;
+    const start = this.isCity ? center(kit.level.actors[0].cell, 0.3) : TARGET;
     this.camera.position.copy(start).add(this.offset);
     this.camera.lookAt(start);
 
@@ -353,7 +357,7 @@ export class Stage {
       const mesh = new THREE.InstancedMesh(geo, mat, n);
       mesh.count = 0;
       mesh.renderOrder = 10 + order;
-      mesh.position.y = GROUND_Y + order * 0.002;
+      mesh.position.y = this.groundY + order * 0.002;
       mesh.frustumCulled = false;
       this.scene.add(mesh);
       this.layers.set(name, mesh);
@@ -420,7 +424,8 @@ export class Stage {
     return new THREE.Vector3(Math.sin(a) * 40, 1.85 * 40, Math.cos(a) * 40);
   }
 
-  private cellPoint(c: Cell) { return new THREE.Vector3(c[0] + 0.5, 0.3, c[1] + 0.5); }
+  /** Does the camera look against the grid (screen-right pointing to world −x)? The minimap turns then. */
+  get mapFlipped() { return Math.cos((this.heading * Math.PI) / 180) < 0; }
 
   /** Turn a city view around its target, in steps. */
   turn(deg: number) {
@@ -429,20 +434,20 @@ export class Stage {
     this.headingTween = { from: this.heading, to: from + deg, t: 0, dur: 0.45 };
   }
 
-  /** The ground rectangle (in cells) the camera sees now. */
-  footprint() {
-    const xs: number[] = [], zs: number[] = [];
-    const hit = new THREE.Vector3();
-    for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-      this.raycaster.setFromCamera(new THREE.Vector2(x, y), this.camera);
-      if (this.raycaster.ray.intersectPlane(this.ground, hit)) { xs.push(hit.x); zs.push(hit.z); }
-    }
-    if (!xs.length) { const t = this.controls.target; return { x0: t.x - 20, z0: t.z - 20, x1: t.x + 20, z1: t.z + 20 }; }
+  /** The ground rectangle (in cells) around the view corners. */
+  private footprint(corners: [number, number][]) {
+    if (!corners.length) { const t = this.controls.target; return { x0: t.x - 20, z0: t.z - 20, x1: t.x + 20, z1: t.z + 20 }; }
+    const xs = corners.map((c) => c[0]), zs = corners.map((c) => c[1]);
     return { x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs) };
   }
 
-  /** The four ground corners of the view, for the minimap. */
-  viewCorners() {
+  /** The four ground corners of the view (cached each city frame, for the minimap). */
+  corners: [number, number][] = [];
+  /** Called when the city view moved by a cell or more. */
+  onView: (() => void) | null = null;
+  private cornerSig = '';
+
+  private viewCorners() {
     const out: [number, number][] = [];
     const hit = new THREE.Vector3();
     for (const [x, y] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) {
@@ -454,7 +459,7 @@ export class Stage {
 
   /** Is a cell inside the middle part of the screen? */
   inCenter(c: Cell, margin = 0.6) {
-    const v = this.cellPoint(c).project(this.camera);
+    const v = center(c, 0.3).project(this.camera);
     return Math.abs(v.x) < margin && Math.abs(v.y) < margin;
   }
 
@@ -562,7 +567,7 @@ export class Stage {
     const a = this.actors.get(id);
     if (!a) return;
     a.root.position.copy(center(cell));
-    if (facing) { a.yaw = yawOf(facing); a.root.rotation.y = a.yaw; }
+    if (facing) this.setFacing(id, facing);
   }
 
   /** Rescued dogs of a restored save. */
@@ -784,13 +789,16 @@ export class Stage {
       if (a) s.position.set(a.root.position.x, a.height + 0.55 + Math.sin(this.clock.elapsedTime * 6) * 0.05, a.root.position.z);
     }
     if (this.ringOwner && this.ring.visible) {
-      this.ring.position.set(this.ringOwner.root.position.x, 0.03, this.ringOwner.root.position.z);
+      this.ring.position.set(this.ringOwner.root.position.x, this.groundY + 0.005, this.ringOwner.root.position.z);
       this.ring.visible = this.ringOwner.root.visible;
     }
     this.controls.update();
     if (this.city) {
       this.camera.updateMatrixWorld();
-      this.city.update(this.footprint());
+      this.corners = this.viewCorners();
+      this.city.update(this.footprint(this.corners));
+      const sig = this.corners.map((c) => Math.round(c[0]) + ',' + Math.round(c[1])).join(';');
+      if (sig !== this.cornerSig) { this.cornerSig = sig; this.onView?.(); }
     } else this.updateCrowns();
     this.renderer.render(this.scene, this.camera);
   }

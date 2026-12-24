@@ -39,15 +39,20 @@ class Game {
   private shownDogs: Partial<Record<DogId, Cell>> = {};
   private readonly city: boolean;
   private readonly guardDur: number;
+  private readonly levelId: string;
   private readonly saveKey: string;
+  private toastTimer = 0;
+  private minimapQueued = false;
 
   constructor(private kit: Kit) {
     this.city = kit.mission.kind === 'city';
     this.guardDur = this.city ? 0.2 : 0.34;
-    this.saveKey = 'dogs.save.' + (kit.level.id ?? kit.mission.id);
+    this.levelId = kit.level.id ?? kit.mission.id;
+    this.saveKey = 'dogs.save.' + this.levelId;
     this.world = new World(kit.level, kit.rules);
     this.state = this.world.initialState();
-    if (kit.rules.fog) this.fog = new Fog(kit.level, kit.rules.fog);
+    // Sight goes 10 cells (~25 m) into a seen building, so it shows as a building, not a strip of facade.
+    if (kit.rules.fog) this.fog = new Fog(kit.level, kit.rules.fog, { wallDepth: 10 });
     this.stage = new Stage($('stage'), kit, this.fog);
     this.sound = new Sound(BASE, kit.audio);
     this.hud = new Hud(kit, {
@@ -119,10 +124,11 @@ class Game {
   private boost() { return this.state.forecast ? (this.kit.rules.actions.sniff.boost ?? this.kit.rules.fog?.boost ?? 0) : 0; }
 
   /** Recompute what the pack sees from where the dogs are drawn; hide whoever is out of sight. */
+  private fogDogs() { return (Object.entries(this.shownDogs) as [DogId, Cell][]).map(([id, cell]) => ({ id, cell })); }
+
   private updateFog() {
     if (this.fog) {
-      const dogs = (Object.entries(this.shownDogs) as [DogId, Cell][]).map(([id, cell]) => ({ id, cell }));
-      this.fog.update(dogs, this.boost());
+      this.fog.update(this.fogDogs(), this.boost());
       this.stage.syncFog();
       this.minimap?.paintBase();
     }
@@ -136,13 +142,21 @@ class Game {
     this.drawMinimap();
   }
 
+  /** Redraw the minimap at the next frame (callers fire often; one draw per frame is enough). */
   private drawMinimap() {
+    if (!this.minimap || this.minimapQueued) return;
+    this.minimapQueued = true;
+    requestAnimationFrame(() => { this.minimapQueued = false; this.paintMinimap(); });
+  }
+
+  private paintMinimap() {
     if (!this.minimap) return;
     const actors = [];
     for (const g of Object.values(this.shownGuards)) if (this.seen(g.cell)) actors.push({ cell: g.cell, color: '#f25537', size: 6 });
     for (const [id, c] of Object.entries(this.shownDogs) as [DogId, Cell][]) actors.push({ cell: c, color: this.kit.rules.dogs[id].color, size: 8 });
     const exits = this.kit.level.exits.map((e) => ({ cells: e.cells, open: !!this.world.openExitAt(this.state, e.cells[0]) }));
-    this.minimap.draw(actors, exits, this.stage.viewCorners());
+    this.minimap.flipped = this.stage.mapFlipped;
+    this.minimap.draw(actors, exits, this.stage.corners);
   }
 
   // ---------- city interface ----------
@@ -171,24 +185,27 @@ class Game {
     $('turn-right').addEventListener('click', () => this.stage.turn(45));
     $('attribution').hidden = false;
     // Keep the view rectangle on the minimap current while the camera moves.
-    this.stage.controls.addEventListener('change', () => this.drawMinimap());
-    window.setInterval(() => this.drawMinimap(), 500);
+    this.stage.onView = () => this.drawMinimap();
   }
 
   private toast(text: string) {
     const el = $('toast');
     el.textContent = text;
     el.hidden = false;
-    window.clearTimeout((this as unknown as { toastT: number }).toastT);
-    (this as unknown as { toastT: number }).toastT = window.setTimeout(() => { el.hidden = true; }, 5000);
+    window.clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => { el.hidden = true; }, 5000);
   }
 
   // ---------- autosave ----------
 
+  private clearSave() {
+    try { localStorage.removeItem(this.saveKey); } catch { /* storage off */ }
+  }
+
   private save() {
+    if (this.state.phase !== 'dogs') { this.clearSave(); return; }
     try {
-      if (this.state.phase !== 'dogs') { localStorage.removeItem(this.saveKey); return; }
-      const data: Save = { v: 1, level: this.kit.level.id ?? this.kit.mission.id, state: this.state, fog: this.fog ? this.fog.save() : null };
+      const data: Save = { v: 1, level: this.levelId, state: this.state, fog: this.fog ? this.fog.save() : null };
       localStorage.setItem(this.saveKey, JSON.stringify(data));
     } catch { /* storage full or off: play on without saving */ }
   }
@@ -196,15 +213,12 @@ class Game {
   private restore(): boolean {
     let data: Save | null = null;
     try { data = JSON.parse(localStorage.getItem(this.saveKey) ?? 'null'); } catch { data = null; }
-    if (!data || data.v !== 1 || data.level !== (this.kit.level.id ?? this.kit.mission.id) || data.state?.phase !== 'dogs'
+    if (!data || data.v !== 1 || data.level !== this.levelId || data.state?.phase !== 'dogs'
       || data.state.guards?.length !== this.state.guards.length) return false;
     try {
       this.state = data.state;
       this.syncShown();
-      if (this.fog && data.fog) {
-        const dogs = this.world.activeDogs(this.state).map((d) => ({ id: d.id, cell: d.cell }));
-        this.fog.restore(data.fog, dogs, this.boost());
-      }
+      if (this.fog && data.fog) this.fog.restore(data.fog, this.fogDogs(), this.boost());
       for (const d of this.state.dogs) { this.stage.place(d.id, d.cell); this.stage.setGone(d.id, d.rescued); }
       for (const g of this.state.guards) this.stage.place(g.id, g.cell, g.facing);
       this.stage.setDoorLocked(!this.state.doorOpen);
@@ -382,7 +396,7 @@ class Game {
     this.epoch++;
     this.busy = false;
     this.sound.stopAllLoops();
-    try { localStorage.removeItem(this.saveKey); } catch { /* ignore */ }
+    this.clearSave();
     this.state = this.world.initialState();
     this.selected = 'bublik';
     this.mode = 'walk';
@@ -435,7 +449,7 @@ class Game {
           g.cell = e.cell;
           // Only what the pack can see is animated; the rest moves in the fog at once.
           if (this.seen(from) || this.seen(e.cell)) {
-            if (walking !== e.actor) walking = e.actor;
+            walking = e.actor;
             this.stage.setFogHidden(e.actor, false);
             await this.stage.step(e.actor, e.cell, e.run, e.run ? this.guardDur * 0.75 : this.guardDur);
           } else this.stage.place(e.actor, e.cell, g.facing);
@@ -496,7 +510,7 @@ class Game {
           stopWalking();
           await sleep(350);
           if (epoch !== this.epoch) return;
-          try { localStorage.removeItem(this.saveKey); } catch { /* ignore */ }
+          this.clearSave();
           this.hud.end(e.outcome);
           break;
       }
@@ -530,8 +544,10 @@ class Game {
     return seen;
   }
 
+  /** Draw the officers' view and capture cells; returns the view, for the path preview. */
   private drawCones() {
-    this.stage.setCells('view', [...this.viewSet().values()]);
+    const view = this.viewSet();
+    this.stage.setCells('view', [...view.values()]);
     const cap: Cell[] = [];
     for (const [, g] of this.seenGuards())
       for (const d of DIRS) {
@@ -539,6 +555,7 @@ class Game {
         if (this.world.inside(c) && this.world.tile(c) === 0 && this.seen(c)) cap.push(c);
       }
     this.stage.setCells('capture', cap);
+    return view;
   }
 
   private drawExits() {
@@ -557,7 +574,7 @@ class Game {
   private refresh() {
     const s = this.state;
     this.drawExits();
-    this.drawCones();
+    const view = this.drawCones();
     this.stage.setMemories(s.guards.filter((g) => g.memory && g.memory.validFor >= s.round && this.seen(g.memory.cell)).map((g) => (g.memory as { cell: Cell }).cell));
     this.drawHover();
     this.drawMinimap();
@@ -578,7 +595,6 @@ class Game {
         this.stage.setCells('reach', []);
         this.stage.setCells('runDest', runs.map((p) => p[p.length - 1]), color);
       }
-      const view = this.viewSet();
       if (this.pending) {
         const p = this.pending;
         const seen = p.path.filter((c) => view.has(cellKey(c)));
@@ -662,7 +678,7 @@ async function boot() {
     if (a.dataset.missionTab === mission.id) a.setAttribute('aria-current', 'page');
   });
   const hudBar = (d: number, t: number) => {
-    const el = document.getElementById('loading-bar');
+    const el = $('loading-bar');
     if (el) el.style.width = Math.round((d / t) * 100) + '%';
   };
   try {
@@ -672,7 +688,7 @@ async function boot() {
     await game.start();
   } catch (err) {
     console.error(err);
-    const el = document.getElementById('loading-text');
+    const el = $('loading-text');
     if (el) el.textContent = 'Не получилось загрузить карту. Обнови страницу.';
   }
 }

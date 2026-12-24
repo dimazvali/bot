@@ -265,7 +265,7 @@ export class World {
         }
       }
     }
-    for (const [k, p] of route) if (p.length) paths.set((k % this.cols) + ',' + Math.floor(k / this.cols), p);
+    for (const [k, p] of route) if (p.length) paths.set(key([k % this.cols, Math.floor(k / this.cols)]), p);
     return paths;
   }
 
@@ -329,7 +329,7 @@ export class World {
     for (const c of path) {
       const hop = manhattan(dog.cell, c) > 1;
       dog.cell = [...c] as Cell;
-      ev.push(hop ? { t: 'move', actor: dog.id, cell: [...c] as Cell, run, hop } : { t: 'move', actor: dog.id, cell: [...c] as Cell, run });
+      ev.push({ t: 'move', actor: dog.id, cell: [...c] as Cell, run, ...(hop ? { hop } : {}) });
       const exit = this.openExitAt(s, c);
       if (exit) { this.rescue(s, dog, exit, ev); return; }
       this.spotCheck(s, dog, ev);

@@ -10,7 +10,6 @@ export type IconName = (typeof ICONS)[number];
 
 export interface Mission {
   id: 'sololaki' | 'rustaveli';
-  label: string;
   /** Folder of the mission's own files, relative to the game root. */
   dir: string;
   level: string;
@@ -19,8 +18,8 @@ export interface Mission {
 }
 
 export const MISSIONS: Mission[] = [
-  { id: 'sololaki', label: 'Сололаки', dir: '', level: 'design/sololaki.json', rules: 'design/rules.json', kind: 'yard' },
-  { id: 'rustaveli', label: 'Руставели', dir: 'rustaveli/', level: 'design/rustaveli.json', rules: 'design/rules-rustaveli.json', kind: 'city' },
+  { id: 'sololaki', dir: '', level: 'design/sololaki.json', rules: 'design/rules.json', kind: 'yard' },
+  { id: 'rustaveli', dir: 'rustaveli/', level: 'design/rustaveli.json', rules: 'design/rules-rustaveli.json', kind: 'city' },
 ];
 
 export interface Kit {

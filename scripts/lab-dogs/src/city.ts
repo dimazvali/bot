@@ -28,7 +28,6 @@ export class CityScenery {
   private last = '';
   /** Dogs and aimed cells: plane-tree crowns near them are left out so the pack stays in view. */
   clearCells: Cell[] = [];
-  onSectorReady: (() => void) | null = null;
 
   constructor(scene: THREE.Scene, private kit: Kit, private fog: Fog | null, private shader: FogShader | null) {
     for (const it of kit.level.instances) {
@@ -62,7 +61,11 @@ export class CityScenery {
     this.last = sig;
     const shown = new Set(this.sectorsIn(view.x0, view.z0, view.x1, view.z1, 1));
     for (const s of this.sectorsIn(view.x0, view.z0, view.x1, view.z1, 2)) if (s.state === 'idle') void this.load(s);
-    for (const s of this.sectors.values()) s.group.visible = s.state === 'ready' && shown.has(s);
+    for (const s of this.sectors.values()) {
+      const show = s.state === 'ready' && shown.has(s);
+      if (show && !s.group.visible) this.refreshSector(s); // hidden sectors skip fog syncs, catch up here
+      s.group.visible = show;
+    }
   }
 
   /** Load everything around a set of cells right away (the start, a restored save). */
@@ -122,12 +125,11 @@ export class CityScenery {
     s.state = 'ready';
     this.refreshSector(s);
     this.last = '';
-    this.onSectorReady?.();
   }
 
-  /** After the fog moved: re-pick which props show, and how bright. */
+  /** After the fog moved: re-pick which props show, and how bright (sectors on screen only). */
   syncFog() {
-    for (const s of this.sectors.values()) if (s.state === 'ready') this.refreshSector(s);
+    for (const s of this.sectors.values()) if (s.group.visible) this.refreshSector(s);
   }
 
   private refreshSector(s: Sector) {
@@ -147,7 +149,4 @@ export class CityScenery {
       if (b.mesh.instanceColor) b.mesh.instanceColor.needsUpdate = true;
     }
   }
-
-  /** How many sectors are still loading (for a small indicator). */
-  loading() { let n = 0; for (const s of this.sectors.values()) if (s.state === 'loading') n++; return n; }
 }

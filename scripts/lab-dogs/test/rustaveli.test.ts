@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import levelJson from '../../../public/lab/dogs/rustaveli/design/rustaveli.json';
 import rulesJson from '../../../public/lab/dogs/rustaveli/design/rules-rustaveli.json';
 import type { Cell, FogRules, Level, Rules } from '../src/data';
-import { World, DIRS, type State } from '../src/rules';
+import { World, DIRS } from '../src/rules';
 import { Fog, clearRay } from '../src/fog';
 
 const level = levelJson as unknown as Level;
@@ -43,6 +43,23 @@ test('fog: visibility, occlusion, memory, boost, save, reset (the kit\'s own che
   }
 });
 
+test('fog: sight goes a few cells into a seen building, not through to the floor behind it', () => {
+  // A 30-wide, 3-deep row of wall cells with open floor on both sides; the dog stands below it.
+  const toy = { id: 'walls', columns: 40, rows: 12, grid: Array.from({ length: 12 }, () => Array(40).fill(0)) };
+  for (let z = 4; z <= 6; z++) for (let x = 5; x < 35; x++) toy.grid[z][x] = 2;
+  const dog = { id: 'bublik', cell: [20, 8] as Cell };
+  const kit = new Fog(toy, { radii: { bublik: 5 }, boost: 0 });
+  kit.update([dog]);
+  assert.ok(kit.visible([20, 6]) && !kit.visible([20, 5]), 'kit rules: only the facade row');
+  const f = new Fog(toy, { radii: { bublik: 5 }, boost: 0 }, { wallDepth: 10 });
+  f.update([dog]);
+  assert.ok(f.visible([20, 4]) && f.visible([20, 5]), 'the whole depth of the building');
+  assert.ok(f.visible([10, 4]) && !f.visible([3, 4]), 'along the wall up to the depth limit, not beyond the building');
+  assert.ok(!f.visible([20, 2]), 'the floor behind the building stays hidden');
+  f.update([{ id: 'bublik', cell: [39, 11] as Cell }]); // more than 5 cells from every wall cell
+  assert.equal(f.read(20, 4), 1, 'out of sight it stays explored');
+});
+
 test('start: three dogs, 23 officers on their routes, Niniko at Parliament, the lane locked', () => {
   const s = world.initialState();
   assert.equal(s.guards.length, 23);
@@ -66,7 +83,7 @@ test('an underground passage is one hop for 2 AP, both ways', () => {
 });
 
 /** Steps from the start to every cell, passages included. */
-function stepsFrom(start: Cell, s: State) {
+function stepsFrom(start: Cell) {
   const dist = new Map<number, number>([[world.idx(start), 0]]);
   let q: Cell[] = [start];
   while (q.length) {
@@ -83,13 +100,12 @@ function stepsFrom(start: Cell, s: State) {
     }
     q = next;
   }
-  void s;
   return dist;
 }
 
 test('every exit and Niniko can be reached from the metro, well inside 132 rounds', () => {
   const s = world.initialState();
-  const dist = stepsFrom(world.dog(s, 'bublik').cell, s);
+  const dist = stepsFrom(world.dog(s, 'bublik').cell);
   for (const e of level.exits) {
     const d = Math.min(...e.cells.map((c) => dist.get(world.idx(c)) ?? Infinity));
     assert.ok(d < rules.rounds * rules.apPerDog, e.id + ' at ' + d);
