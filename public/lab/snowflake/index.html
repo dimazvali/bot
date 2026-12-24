@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!--META-->
+<title>Вырасти снежинку — в облаках над любой точкой Земли или в своей погоде</title>
+<link rel="canonical" href="https://dimazvali.com/lab/snowflake/">
+<!--/META-->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LDMN4XFB42"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  (function(){try{var m=/[?&]notrack=([01])/.exec(location.search);if(m)document.cookie='ga_optout='+(m[1]==='1'?'1; max-age=315360000':'; max-age=0')+'; path=/; domain=dimazvali.com';if(!/(^|\.)dimazvali\.com$/.test(location.hostname)||/(^|; )ga_optout=1/.test(document.cookie))window['ga-disable-G-LDMN4XFB42']=true;}catch(e){}})();
+  gtag('config', 'G-LDMN4XFB42');
+</script>
+<meta name="theme-color" content="#070f22">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Crect x='-12' y='-12' width='24' height='24' rx='5' fill='%23070f22'/%3E%3Cg stroke='%23e8f3ff' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M0-9V9M-7.8-4.5 7.8 4.5M-7.8 4.5 7.8-4.5'/%3E%3Cpath d='M-2-7 0-5 2-7M-2 7 0 5 2 7' stroke-width='1.3'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,500;1,400&family=Noto+Sans+Georgian:wght@400;500;600&family=Noto+Serif+Georgian:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070f22;--panel:rgba(9,18,40,.9);--line:#22345a;--line2:#33497a;--ice:#e8f3ff;--dim:#8ea3c4;--faint:#5d7096;
+  --acc:#8fdcff;--warm:#ff9f7a;--dry:#d9c27a;
+  --sans:"IBM Plex Sans",system-ui,sans-serif;--serif:"IBM Plex Serif",Georgia,serif;--mono:"IBM Plex Mono",ui-monospace,monospace;
+  --pw:400px;
+}
+html[lang=ka]{--sans:"Noto Sans Georgian",sans-serif;--serif:"Noto Serif Georgian",serif}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ice);font:15px/1.45 var(--sans);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:3px}
+a{color:inherit}
+[hidden]{display:none!important}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+.top{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;
+  padding:calc(10px + env(safe-area-inset-top)) 16px 8px;pointer-events:none}
+.top>*{pointer-events:auto}
+.back{font:13px var(--mono);color:var(--dim);text-decoration:none}
+.back:hover{color:var(--ice)}
+h1{margin:0;font:500 clamp(18px,2.2vw,24px)/1.1 var(--serif);letter-spacing:.01em}
+.modes{display:flex;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:99px;padding:3px}
+.modes button{padding:5px 14px;border-radius:99px;font-size:14px;color:var(--dim)}
+.modes button[aria-pressed=true]{background:var(--ice);color:var(--bg);font-weight:500}
+.langs{display:flex;gap:2px;margin-left:auto}
+.langs button{font:12px var(--mono);padding:4px 7px;border-radius:4px;color:var(--dim)}
+.langs button[aria-pressed=true]{background:rgba(255,255,255,.14);color:var(--ice)}
+
+/* the flake area: everything not under the panel */
+.stage{position:fixed;left:0;top:0;right:var(--pw);bottom:0;pointer-events:none;z-index:2}
+.cap{position:absolute;left:18px;top:calc(76px + env(safe-area-inset-top));max-width:min(560px,70%)}
+.habit{font:italic 400 clamp(22px,3vw,34px)/1.1 var(--serif);text-shadow:0 2px 16px #000}
+html[lang=ka] .habit{font-style:normal}
+.cond{margin-top:6px;font:12.5px/1.5 var(--mono);color:var(--dim);text-shadow:0 1px 8px #000}
+.cond b{font-weight:500;color:var(--ice)}
+.scale{position:absolute;left:18px;bottom:18px;font:11px var(--mono);color:var(--dim)}
+.scale i{display:block;height:6px;border:1px solid var(--dim);border-top:0;margin-bottom:4px}
+.sidebox{position:absolute;right:16px;top:calc(76px + env(safe-area-inset-top));text-align:center;font:11px var(--mono);color:var(--faint)}
+.sidebox canvas{display:block;width:92px;height:92px}
+.fall{position:absolute;right:16px;bottom:18px;width:4px;height:120px;background:var(--line);border-radius:2px}
+.fall i{position:absolute;left:-3px;width:10px;height:10px;border-radius:50%;background:var(--ice);transform:translateY(-50%);box-shadow:0 0 10px var(--acc)}
+
+/* the panel */
+#panel{position:fixed;z-index:4;right:0;top:0;bottom:0;width:var(--pw);overflow:auto;overscroll-behavior:contain;
+  background:var(--panel);border-left:1px solid var(--line);padding:calc(64px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#panel p{margin:0 0 12px}
+.lead{color:var(--dim);font-size:14.5px}
+.search{display:flex;gap:6px;position:relative}
+.search input{flex:1;min-width:0;background:rgba(255,255,255,.06);border:1px solid var(--line2);border-radius:8px;padding:8px 11px;outline:none}
+.search input:focus{border-color:var(--acc)}
+.btn{border:1px solid var(--line2);border-radius:8px;padding:8px 13px;white-space:nowrap;font-size:14px}
+.btn:hover{border-color:var(--ice)}
+.btn.main{background:var(--ice);color:var(--bg);border-color:var(--ice);font-weight:600}
+.btn.main:hover{background:#fff}
+#results{list-style:none;margin:4px 0 0;padding:0;position:absolute;left:0;right:0;top:100%;z-index:3;background:#0d1a39;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+#results:empty{display:none}
+#results button{display:block;width:100%;text-align:left;padding:8px 12px;font-size:14px}
+#results button:hover,#results button:focus{background:rgba(255,255,255,.08)}
+#results small{color:var(--dim)}
+.globe-wrap{position:relative;margin-top:14px}
+#globe{display:block;width:100%;aspect-ratio:1;touch-action:none;cursor:grab}
+#globe:active{cursor:grabbing}
+.zoom{position:absolute;right:0;bottom:0;display:flex;flex-direction:column;gap:4px}
+.zoom button{width:32px;height:32px;border:1px solid var(--line2);border-radius:8px;background:rgba(7,15,34,.7);font-size:18px;line-height:1}
+.place{font:500 18px/1.25 var(--serif);margin:12px 0 2px}
+.when{font:12px var(--mono);color:var(--dim);margin-bottom:10px}
+.charts{display:grid;grid-template-columns:1fr;gap:14px}
+figure{margin:0}
+figcaption{font:11px var(--mono);color:var(--faint);letter-spacing:.04em;text-transform:uppercase;margin:0 0 4px}
+html[lang=ka] figcaption{text-transform:none;letter-spacing:0}
+.charts canvas,#nakHolder canvas{display:block;width:100%;touch-action:none}
+#prof{aspect-ratio:1.25}
+#nak{aspect-ratio:1.3}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chip{font:12px var(--mono);border:1px solid var(--line2);border-radius:99px;padding:3px 10px;color:var(--faint)}
+.chip.on{color:var(--ice);border-color:var(--acc)}
+.chip.no{text-decoration:line-through}
+.chip i{font-style:normal;display:inline-block;width:34px;height:5px;border-radius:3px;background:var(--line);margin-left:6px;vertical-align:middle;overflow:hidden;position:relative}
+.chip i::after{content:"";position:absolute;inset:0;width:var(--v,0%);background:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#result{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+#outText{font:16px/1.45 var(--serif)}
+.about{margin-top:22px;border-top:1px solid var(--line);padding-top:12px;font-size:14px;color:var(--dim)}
+.about summary{cursor:pointer;color:var(--ice);font-weight:500}
+.about p{margin:10px 0 0!important}
+.about b{color:var(--ice);font-weight:500}
+.more{margin-top:24px;padding-top:14px;border-top:1px solid var(--line)}
+#panel .more.lm{--lm-paper:var(--bg);--lm-ink:var(--ice);--lm-muted:var(--dim);color:var(--ice)}
+#panel .more .lm-card{flex-basis:170px}
+#panel .more .lm-card img{border-color:var(--line2)}
+.about small{display:block;margin-top:10px;font-size:12px;color:var(--faint)}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);z-index:9;background:var(--ice);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+.err{color:var(--warm)}
+
+@media (max-width:899px){
+  :root{--pw:0px}
+  .stage{right:0;bottom:var(--ph,46vh)}
+  #panel{left:0;top:auto;width:auto;height:var(--ph,46vh);border-left:0;border-top:1px solid var(--line);padding:14px 16px calc(18px + env(safe-area-inset-bottom));border-radius:14px 14px 0 0}
+  .top{padding-left:12px;padding-right:12px;gap:6px 10px}
+  h1{font-size:17px;flex:1 0 auto}
+  .back{order:-1}
+  .modes{order:3;width:100%;justify-content:stretch}
+  .modes button{flex:1}
+  .langs{margin-left:0}
+  .cap{left:14px;top:calc(104px + env(safe-area-inset-top));max-width:calc(100% - 130px)}
+  .sidebox{top:calc(104px + env(safe-area-inset-top));right:12px}
+  .sidebox canvas{width:72px;height:72px}
+  .charts{grid-template-columns:1fr 1fr;gap:10px}
+  .globe-wrap{max-width:360px;margin-left:auto;margin-right:auto}
+}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<header class="top">
+  <a class="back" href="/lab/">← <span data-t="back">Лаборатория</span></a>
+  <h1 data-t="title">Вырасти снежинку</h1>
+  <nav class="modes" role="group">
+    <button type="button" data-mode="sky" aria-pressed="true" data-t="sky">Над точкой</button>
+    <button type="button" data-mode="own" aria-pressed="false" data-t="own">Своя погода</button>
+  </nav>
+  <div class="langs" role="group" aria-label="Language">
+    <button type="button" data-lang="ru">RU</button><button type="button" data-lang="en">EN</button><button type="button" data-lang="ka">KA</button>
+  </div>
+</header>
+
+<div class="stage" id="stage">
+  <div class="cap"><div class="habit" id="habit" aria-live="polite"></div><div class="cond" id="cond"></div></div>
+  <div class="sidebox" id="sidebox" hidden><canvas id="side" width="184" height="184"></canvas><span data-t="side"></span></div>
+  <div class="scale" id="scale" hidden><i></i><span></span></div>
+  <div class="fall" id="fall" hidden><i></i></div>
+</div>
+
+<aside id="panel">
+  <section id="skyPick">
+    <p class="lead" data-t="pick"></p>
+    <div class="search">
+      <input id="q" type="search" autocomplete="off" spellcheck="false">
+      <button type="button" class="btn" id="here" data-t="here"></button>
+      <ul id="results"></ul>
+    </div>
+    <div class="globe-wrap">
+      <canvas id="globe" role="img"></canvas>
+      <div class="zoom"><button type="button" id="zin">+</button><button type="button" id="zout">−</button></div>
+    </div>
+  </section>
+
+  <section id="skyRun" hidden>
+    <button type="button" class="btn" id="another" data-t="another"></button>
+    <div class="place" id="place"></div>
+    <div class="when" id="when"></div>
+    <p id="skyMsg" class="lead" hidden></p>
+    <div class="charts" id="charts">
+      <figure><figcaption data-t="profile"></figcaption><canvas id="prof"></canvas></figure>
+      <figure id="nakSky"></figure>
+    </div>
+  </section>
+
+  <section id="ownRun" hidden>
+    <p class="lead" id="ownHelp"></p>
+    <p class="lead" id="replayNote" hidden></p>
+    <div class="chips" id="chips">
+      <span class="chip" id="chTilt"></span><span class="chip" id="chBreath"></span><span class="chip" id="chShake"></span>
+    </div>
+    <figure id="nakOwn"><figcaption data-t="nakaya"></figcaption><div id="nakHolder"><canvas id="nak"></canvas></div></figure>
+    <div class="row"><button type="button" class="btn main" id="start" data-t="start"></button></div>
+  </section>
+
+  <div id="result" hidden>
+    <p id="outText"></p>
+    <div class="row">
+      <button type="button" class="btn main" id="nextBtn" hidden></button>
+      <button type="button" class="btn" id="again" data-t="again"></button>
+      <button type="button" class="btn" id="save" data-t="save"></button>
+      <button type="button" class="btn" id="share" data-t="share"></button>
+    </div>
+  </div>
+
+  <details class="about"><summary data-t="how"></summary><div id="about"></div></details>
+  <div class="more" data-lab-more></div>
+</aside>
+<div id="toast" role="status"></div>
+
+<script src="sim.js?v=1"></script>
+<script src="gpu.js?v=1"></script>
+<script src="i18n.js?v=1"></script>
+<script src="app.js?v=1"></script>
+<script src="/lab/more.js?v=10" defer></script>
+</body>
+</html>

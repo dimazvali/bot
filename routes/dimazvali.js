@@ -1655,7 +1655,8 @@ var SITEMAP_PATHS = ['/', '/lab/', '/lab/?lang=en', '/lab/?lang=ka', '/lab/twins
     '/lab/books/', '/lab/books/?lang=en', '/lab/books/?lang=ka',
     '/lab/prospect/', '/lab/prospect/?lang=en', '/lab/prospect/?lang=ka',
     '/lab/hamsi/', '/lab/hamsi/?lang=en', '/lab/hamsi/?lang=ka',
-    '/lab/ssimulator/', '/lab/ssimulator/?lang=en', '/lab/ssimulator/?lang=ka'];
+    '/lab/ssimulator/', '/lab/ssimulator/?lang=en', '/lab/ssimulator/?lang=ka',
+    '/lab/snowflake/', '/lab/snowflake/?lang=en', '/lab/snowflake/?lang=ka'];
 // hidden for now, put back with its card in lib/lab-index-page.js and more.js: '/lab/wine/', '/lab/wine/?lang=en'
 // /lab/toponyms/ and its word pages are appended below, where that page is set up
 
@@ -1736,6 +1737,14 @@ var labSsimHtml = fs.readFileSync(path.join(__dirname, '../public/lab/ssimulator
 router.get(['/lab/ssimulator/', '/lab/ssimulator/index.html'], (req, res) => {
     res.vary('Accept-Language');
     res.type('html').send(labSsimPage.render(labSsimHtml, labSsimPage.lang(req)));
+});
+
+// "Вырасти снежинку": same scheme, <head> in the visitor's language (lib/lab-snowflake-page.js)
+var labSnowflakePage = require('../lib/lab-snowflake-page');
+var labSnowflakeHtml = fs.readFileSync(path.join(__dirname, '../public/lab/snowflake/index.html'), 'utf8');
+router.get(['/lab/snowflake/', '/lab/snowflake/index.html'], (req, res) => {
+    res.vary('Accept-Language');
+    res.type('html').send(labSnowflakePage.render(labSnowflakeHtml, labSnowflakePage.lang(req)));
 });
 
 // "Разведка недр": same scheme, <head> in the visitor's language (lib/lab-prospect-page.js), plus the rooms of
