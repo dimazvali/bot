@@ -1,0 +1,196 @@
+doctype html
+html(lang='ru')
+  head
+    meta(charset='UTF-8')
+    meta(name='viewport' content='width=device-width, initial-scale=1')
+    title Лаборатория — IT Admin
+    link(rel='preconnect' href='https://fonts.googleapis.com')
+    link(rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap')
+    style.
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+      body { background: #f4f1ea; color: #15120f; font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+      header { background: #15120f; color: #f4f1ea; padding: 0 32px; display: flex; align-items: center; gap: 24px; height: 52px; }
+      header h1 { font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+      header nav { margin-left: auto; display: flex; gap: 20px; align-items: center; }
+      header a { color: #c8c0b0; text-decoration: none; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+      header a:hover, header a.on { color: #f4f1ea; }
+      main { padding: 32px; max-width: 1100px; }
+      h2 { font-family: 'Oswald', sans-serif; font-size: 22px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 6px; }
+      .note { color: #6b6459; font-size: 12px; line-height: 1.5; margin-bottom: 20px; max-width: 760px; }
+      .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 16px; }
+      .tools label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #6b6459; display: flex; align-items: center; gap: 8px; }
+      select, input[type=date] { font: inherit; padding: 4px 6px; border: 1px solid #d8d4cb; background: #fff; }
+      .btn { font: inherit; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 6px 12px; border: 1px solid #15120f; background: none; cursor: pointer; }
+      .btn:disabled { opacity: .4; cursor: default; }
+      #status { margin-left: auto; font-size: 11px; color: #6b6459; }
+      #status.bad { color: #c0392b; }
+      table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #d8d4cb; }
+      thead th { background: #f4f1ea; border-bottom: 1px solid #d8d4cb; padding: 9px 10px; text-align: left; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #6b6459; font-weight: 500; }
+      tbody td { padding: 7px 10px; border-bottom: 1px solid #ece9e2; vertical-align: middle; }
+      tbody tr:last-child td { border-bottom: none; }
+      td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+      .drag-handle { cursor: grab; color: #bbb; font-size: 16px; user-select: none; }
+      tr.drag-over td { background: #e8f0ff; }
+      tr.off td:not(:last-child) { opacity: .4; }
+      .pos { color: #9a948b; width: 28px; }
+      .shot { width: 72px; height: 45px; object-fit: cover; display: block; border: 1px solid #d8d4cb; background: #e2dacb; }
+      .ttl a { color: inherit; font-weight: 500; text-decoration: none; }
+      .ttl a:hover { text-decoration: underline; }
+      .ttl small { display: block; color: #9a948b; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; margin-top: 2px; }
+      .stars { display: inline-flex; gap: 2px; }
+      .stars button { border: 0; background: none; cursor: pointer; font-size: 16px; line-height: 1; padding: 2px; color: #d8d4cb; }
+      .stars button.on { color: #15120f; }
+      .stars button.x { font-size: 11px; color: #9a948b; margin-left: 4px; }
+      .born.edited { border-color: #15120f; }
+      @media (max-width: 800px) { main { padding: 16px; } .shot { display: none; } }
+  body
+    header
+      h1 IT Admin
+      nav
+        a(href='/admin/') Истории
+        a(href='/admin/companies') Справочник
+        a(href='/admin/cv') Квест CV
+        a(href='/admin/blackout') Игра
+        a.on(href='/admin/lab') Лаборатория
+        a(href='https://dimazvali.com/lab/' target='_blank') Открыть ↗
+        a(href='/admin/logout') Выйти
+    main
+      h2 Лаборатория
+      p.note
+        | Карточки на dimazvali.com/lab/. Перетащите строки — это порядок «по-моему» (на сайте появится, как только порядок задан).
+        | Скрытые проекты пропадают со списка, но сами страницы остаются. Даты взяты из первых коммитов, их можно поправить.
+        | Всё сохраняется сразу и видно на сайте без деплоя. Просмотры — из GA за всё время, сервер обновляет их раз в сутки.
+      .tools
+        label Порядок по умолчанию
+          select#def
+            option(value='top') по-моему
+            option(value='new') новые
+            option(value='views') популярные
+            option(value='mine') любимые
+        button.btn#resetOrder(type='button') Сбросить мой порядок
+        button.btn#views(type='button') Обновить просмотры
+        span#status
+      table
+        thead
+          tr
+            th
+            th.pos #
+            th
+            th Проект
+            th Дата
+            th.num Просмотры
+            th Оценка
+            th Показывать
+        tbody#rows
+    script.
+      (function () {
+        var DATA = !{JSON.stringify(lab).replace(/</g, '\\u003c')};
+        var THUMB = 'https://dimazvali.com/lab/thumbs/';
+        var tbody = document.getElementById('rows'), status = document.getElementById('status'), def = document.getElementById('def');
+        var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+        var S, P, byId;
+
+        function load(d) {
+          DATA = d; S = JSON.parse(JSON.stringify(d.state)); P = d.projects; byId = {};
+          P.forEach(function (p) { byId[p.id] = p; });
+          draw();
+        }
+        // the table in the 'top' order: placed projects first in my order, the rest newest first after them
+        function rows() {
+          var at = {};
+          S.order.forEach(function (k, i) { at[k] = i + 1; });
+          var born = function (p) { return (S.projects[p.id] || {}).born || p.born; };
+          return P.slice().sort(function (a, b) {
+            return (at[a.id] || 1e9) - (at[b.id] || 1e9) || (born(b) > born(a)) - (born(b) < born(a));
+          });
+        }
+        function draw() {
+          def.value = S.def;
+          def.querySelector('[value=top]').disabled = !S.order.length;
+          document.getElementById('resetOrder').disabled = !S.order.length;
+          document.getElementById('views').title = DATA.viewsAt ? 'последний раз: ' + DATA.viewsAt : '';
+          tbody.innerHTML = rows().map(function (p, i) {
+            var s = S.projects[p.id] || {}, mine = s.mine || 0;
+            var stars = [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-mine="' + n + '" class="' + (n <= mine ? 'on' : '') + '" title="' + n + '">●</button>'; }).join('') +
+              (mine ? '<button type="button" class="x" data-mine="0" title="убрать оценку">×</button>' : '');
+            var link = /^https?:/.test(p.href) ? p.href : 'https://dimazvali.com' + p.href;
+            return '<tr draggable="true" data-id="' + esc(p.id) + '" class="' + (s.hidden ? 'off' : '') + '">' +
+              '<td><span class="drag-handle">⠿</span></td>' +
+              '<td class="pos">' + (S.order.indexOf(p.id) >= 0 ? S.order.indexOf(p.id) + 1 : '—') + '</td>' +
+              '<td><img class="shot" src="' + THUMB + esc(p.id) + '.webp" alt="" loading="lazy"></td>' +
+              '<td class="ttl"><a href="' + esc(link) + '" target="_blank">' + esc(p.title) + '</a><small>' + esc(p.n) + ' — ' + esc(p.kind) + '</small></td>' +
+              '<td><input type="date" class="born' + (s.born ? ' edited' : '') + '" value="' + esc(s.born || p.born) + '" title="' + (s.born ? 'исправлено, по коммиту ' + esc(p.born) : 'по первому коммиту') + '"></td>' +
+              '<td class="num">' + (p.views == null ? '—' : p.views) + '</td>' +
+              '<td><span class="stars">' + stars + '</span></td>' +
+              '<td><input type="checkbox" class="vis"' + (s.hidden ? '' : ' checked') + '></td></tr>';
+          }).join('');
+        }
+        function edit(id, key, val) {
+          var s = S.projects[id] = S.projects[id] || {};
+          if (val === null || val === undefined || val === false || val === 0) delete s[key]; else s[key] = val;
+          if (!Object.keys(s).length) delete S.projects[id];
+        }
+        var busy = null;
+        function save() {
+          status.className = ''; status.textContent = 'сохраняю…';
+          var body = JSON.stringify(S);
+          var run = function () {
+            return fetch('/admin/lab/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body })
+              .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+              .then(function (d) { load(d); status.textContent = 'сохранено'; })
+              .catch(function (e) { status.className = 'bad'; status.textContent = 'не сохранилось: ' + e.message; });
+          };
+          busy = (busy || Promise.resolve()).then(run);
+        }
+
+        tbody.addEventListener('click', function (e) {
+          var b = e.target.closest('[data-mine]'); if (!b) return;
+          edit(b.closest('tr').dataset.id, 'mine', +b.dataset.mine); draw(); save();
+        });
+        tbody.addEventListener('change', function (e) {
+          var id = e.target.closest('tr').dataset.id, p = byId[id];
+          if (e.target.classList.contains('vis')) edit(id, 'hidden', !e.target.checked);
+          else if (e.target.classList.contains('born')) edit(id, 'born', e.target.value && e.target.value !== p.born ? e.target.value : null);
+          draw(); save();
+        });
+        def.addEventListener('change', function () { S.def = def.value; save(); });
+        document.getElementById('resetOrder').addEventListener('click', function () {
+          if (!confirm('Сбросить порядок «по-моему»?')) return;
+          S.order = []; if (S.def === 'top') S.def = 'new'; draw(); save();
+        });
+        document.getElementById('views').addEventListener('click', function () {
+          var btn = this; btn.disabled = true; status.className = ''; status.textContent = 'спрашиваю GA…';
+          fetch('/admin/lab/views', { method: 'POST' })
+            .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || r.status); return d; }); })
+            .then(function (d) { DATA.viewsAt = d.viewsAt; P = d.projects; byId = {}; P.forEach(function (p) { byId[p.id] = p; }); draw(); status.textContent = 'просмотры обновлены'; })
+            .catch(function (e) { status.className = 'bad'; status.textContent = 'GA: ' + e.message; })
+            .then(function () { btn.disabled = false; });
+        });
+
+        // drag to reorder: the whole table becomes my order
+        var dragged = null;
+        tbody.addEventListener('dragstart', function (e) {
+          if (e.target.closest('input, button, a')) return;
+          dragged = e.target.closest('tr'); dragged.style.opacity = '.4';
+        });
+        tbody.addEventListener('dragend', function () {
+          if (dragged) dragged.style.opacity = '';
+          tbody.querySelectorAll('tr').forEach(function (r) { r.classList.remove('drag-over'); });
+        });
+        tbody.addEventListener('dragover', function (e) {
+          e.preventDefault();
+          var t = e.target.closest('tr'); if (!t || t === dragged) return;
+          tbody.querySelectorAll('tr').forEach(function (r) { r.classList.remove('drag-over'); });
+          t.classList.add('drag-over');
+        });
+        tbody.addEventListener('drop', function (e) {
+          e.preventDefault();
+          var t = e.target.closest('tr'); if (!dragged || !t || t === dragged) return;
+          var rs = Array.from(tbody.querySelectorAll('tr'));
+          if (rs.indexOf(dragged) < rs.indexOf(t)) t.after(dragged); else t.before(dragged);
+          S.order = Array.from(tbody.querySelectorAll('tr')).map(function (r) { return r.dataset.id; });
+          dragged = null; draw(); save();
+        });
+
+        load(DATA);
+      })();

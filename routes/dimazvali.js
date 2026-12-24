@@ -1673,7 +1673,7 @@ var labIndexHtml = fs.readFileSync(path.join(__dirname, '../public/lab/index.htm
 router.get(['/lab/', '/lab/index.html'], (req, res) => {
     res.vary('Accept-Language');
     var lang = labIndexPage.lang(req);
-    res.type('html').send(labIndexPage.render(labIndexHtml, lang, req.query.lang === lang, req.query.sort));
+    res.type('html').send(labIndexPage.render(labIndexHtml, lang, req.query.lang === lang, req.query.sort, require('../lib/lab-index-admin').current()));
 });
 // the cards' view counts: lib/lab-views.json at start, then GA once a day with the Firestore service account
 if (process.env.sssGCPKey) require('../lib/lab-views').start({

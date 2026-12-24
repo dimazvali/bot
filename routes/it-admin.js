@@ -332,4 +332,47 @@ router.post('/blackout/scores/:id/delete', requireAuth, form, async function(req
   } catch (e) { next(e); }
 });
 
+// ── LAB INDEX (dimazvali.com/lab/) ───────────────────────
+// which cards are shown, my ratings, launch dates, my order and the default sort; kept here in lab_index/state,
+// rendered by routes/dimazvali.js from labAdmin.current() (one process, see lib/lab-index-admin.js)
+var labAdmin = require('../lib/lab-index-admin');
+var labPage = require('../lib/lab-index-page');
+var labViews = require('../lib/lab-views');
+var labStore = labAdmin.create(fb);
+var labIds = labPage.PROJECTS.map(labAdmin.id);
+labStore.load(labIds).then(labAdmin.set).catch(function(e) { console.error('[it-admin] lab state:', e.message); });
+
+function labState() {
+  return {
+    state: labAdmin.current(),
+    viewsAt: labViews.data().at,
+    projects: labPage.PROJECTS.map(function(p) {
+      return { id: labAdmin.id(p), href: p.href, n: p.n, title: p.ru.title.replace(/&nbsp;/g, ' '), kind: p.ru.kind, born: p.born, views: labViews.get(p.href) };
+    }),
+  };
+}
+
+router.get('/lab', requireAuth, function(req, res) {
+  res.render('it/admin/lab', { lab: labState() });
+});
+router.post('/lab/state', requireAuth, express.json({ limit: '16kb' }), async function(req, res, next) {
+  try {
+    var s = labAdmin.clean(req.body, labIds);
+    await labStore.save(s);
+    labAdmin.set(s);
+    res.json(labState());
+  } catch (e) { next(e); }
+});
+// view counts from GA now, without waiting for the daily refresh (needs the service-account key in env)
+router.post('/lab/views', requireAuth, async function(req, res) {
+  if (!process.env.sssGCPKey) return res.status(503).json({ error: 'no key' });
+  try {
+    await labViews.refresh({
+      client_email: 'firebase-adminsdk-4iwd4@dimazvalimisc.iam.gserviceaccount.com',
+      private_key: process.env.sssGCPKey.replace(/\\n/g, '\n'),
+    }, labPage.PROJECTS.map(function(p) { return p.href; }));
+    res.json(labState());
+  } catch (e) { res.status(502).json({ error: e.message }); }
+});
+
 module.exports = router;
