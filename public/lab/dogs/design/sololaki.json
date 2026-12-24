@@ -1,0 +1,1814 @@
+{
+  "columns": 24,
+  "rows": 24,
+  "cellMeters": 1,
+  "grid": [
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      2,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      2,
+      0,
+      2,
+      2,
+      2,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      2,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      2,
+      2,
+      2,
+      2,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      2,
+      2,
+      2,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      2,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      2,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      2,
+      2,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      2,
+      0,
+      0,
+      0,
+      2,
+      2,
+      2,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      2,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      2,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      2,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  ],
+  "instances": [
+    {
+      "id": "paving_0",
+      "model": "paving",
+      "position": [
+        12,
+        0,
+        12
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "house_mint_1",
+      "model": "house_mint",
+      "position": [
+        3,
+        0,
+        0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "arch_2",
+      "model": "arch",
+      "position": [
+        9,
+        0,
+        0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "house_blue_3",
+      "model": "house_blue",
+      "position": [
+        15,
+        0,
+        0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "house_walnut_4",
+      "model": "house_walnut",
+      "position": [
+        21,
+        0,
+        0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "house_walnut_5",
+      "model": "house_walnut",
+      "position": [
+        0,
+        0,
+        3
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "house_mint_6",
+      "model": "house_mint",
+      "position": [
+        0,
+        0,
+        9
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "house_blue_7",
+      "model": "house_blue",
+      "position": [
+        0,
+        0,
+        15
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "house_walnut_8",
+      "model": "house_walnut",
+      "position": [
+        0,
+        0,
+        21
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_9",
+      "model": "wall",
+      "position": [
+        0.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_10",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        0.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_11",
+      "model": "wall",
+      "position": [
+        1.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_12",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        1.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_13",
+      "model": "wall",
+      "position": [
+        2.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_14",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        2.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_15",
+      "model": "wall",
+      "position": [
+        3.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_16",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        3.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_17",
+      "model": "wall",
+      "position": [
+        4.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_18",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        4.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_19",
+      "model": "wall",
+      "position": [
+        5.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_20",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        5.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_21",
+      "model": "wall",
+      "position": [
+        6.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_22",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        6.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_23",
+      "model": "wall",
+      "position": [
+        7.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_24",
+      "model": "wall",
+      "position": [
+        8.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_25",
+      "model": "wall",
+      "position": [
+        9.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_26",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        9.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_27",
+      "model": "wall",
+      "position": [
+        10.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_28",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        10.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_29",
+      "model": "wall",
+      "position": [
+        11.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_30",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        11.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_31",
+      "model": "wall",
+      "position": [
+        12.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_32",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        12.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_33",
+      "model": "wall",
+      "position": [
+        13.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_34",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        13.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_35",
+      "model": "wall",
+      "position": [
+        14.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_36",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        14.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_37",
+      "model": "wall",
+      "position": [
+        15.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_38",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        15.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_39",
+      "model": "wall",
+      "position": [
+        16.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_40",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        16.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_41",
+      "model": "wall",
+      "position": [
+        17.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_42",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        17.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_43",
+      "model": "wall",
+      "position": [
+        18.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_44",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        18.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_45",
+      "model": "wall",
+      "position": [
+        19.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_46",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        19.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_47",
+      "model": "wall",
+      "position": [
+        20.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_48",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        20.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_49",
+      "model": "wall",
+      "position": [
+        21.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_50",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        21.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_51",
+      "model": "wall",
+      "position": [
+        22.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_52",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        22.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "wall_53",
+      "model": "wall",
+      "position": [
+        23.5,
+        0,
+        23.86
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "wall_54",
+      "model": "wall",
+      "position": [
+        23.86,
+        0,
+        23.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "van_55",
+      "model": "van",
+      "position": [
+        17,
+        0,
+        4.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        16,
+        2,
+        2,
+        5
+      ],
+      "blocksSight": true
+    },
+    {
+      "id": "sedan_56",
+      "model": "sedan",
+      "position": [
+        5,
+        0,
+        7
+      ],
+      "yawDeg": 90,
+      "rect": [
+        3,
+        6,
+        4,
+        2
+      ],
+      "blocksSight": true
+    },
+    {
+      "id": "sedan_57",
+      "model": "sedan",
+      "position": [
+        16,
+        0,
+        14
+      ],
+      "yawDeg": 90,
+      "rect": [
+        14,
+        13,
+        4,
+        2
+      ],
+      "blocksSight": true
+    },
+    {
+      "id": "tree_58",
+      "model": "tree",
+      "position": [
+        4,
+        0,
+        11
+      ],
+      "yawDeg": 0,
+      "rect": [
+        3,
+        10,
+        2,
+        2
+      ],
+      "blocksSight": true
+    },
+    {
+      "id": "tree_59",
+      "model": "tree",
+      "position": [
+        22,
+        0,
+        17
+      ],
+      "yawDeg": 0,
+      "rect": [
+        21,
+        16,
+        2,
+        2
+      ],
+      "blocksSight": true
+    },
+    {
+      "id": "bench_60",
+      "model": "bench",
+      "position": [
+        3.5,
+        0,
+        14
+      ],
+      "yawDeg": 90,
+      "rect": [
+        3,
+        13,
+        1,
+        2
+      ],
+      "blocksSight": false
+    },
+    {
+      "id": "bench_61",
+      "model": "bench",
+      "position": [
+        12,
+        0,
+        9.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        11,
+        9,
+        2,
+        1
+      ],
+      "blocksSight": false
+    },
+    {
+      "id": "vine_62",
+      "model": "vine",
+      "position": [
+        12.5,
+        0,
+        17.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        11,
+        17,
+        3,
+        1
+      ],
+      "blocksSight": true
+    },
+    {
+      "id": "vine_63",
+      "model": "vine",
+      "position": [
+        6.5,
+        0,
+        4.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        5,
+        4,
+        3,
+        1
+      ],
+      "blocksSight": true
+    },
+    {
+      "id": "vine_64",
+      "model": "vine",
+      "position": [
+        20.5,
+        0,
+        4.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        19,
+        4,
+        3,
+        1
+      ],
+      "blocksSight": true
+    },
+    {
+      "id": "bin_65",
+      "model": "bin",
+      "position": [
+        9.5,
+        0,
+        14.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        9,
+        14,
+        1,
+        1
+      ],
+      "blocksSight": true
+    },
+    {
+      "id": "bin_66",
+      "model": "bin",
+      "position": [
+        10.5,
+        0,
+        14.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        10,
+        14,
+        1,
+        1
+      ],
+      "blocksSight": true
+    },
+    {
+      "id": "laundry_67",
+      "model": "laundry",
+      "position": [
+        3.5,
+        0,
+        19.5
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "planter_68",
+      "model": "planter",
+      "position": [
+        1.5,
+        0,
+        2.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        1,
+        2,
+        1,
+        1
+      ],
+      "blocksSight": false
+    },
+    {
+      "id": "planter_69",
+      "model": "planter",
+      "position": [
+        2.5,
+        0,
+        2.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        2,
+        2,
+        1,
+        1
+      ],
+      "blocksSight": false
+    },
+    {
+      "id": "planter_70",
+      "model": "planter",
+      "position": [
+        1.5,
+        0,
+        9.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        1,
+        9,
+        1,
+        1
+      ],
+      "blocksSight": false
+    },
+    {
+      "id": "planter_71",
+      "model": "planter",
+      "position": [
+        1.5,
+        0,
+        17.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        1,
+        17,
+        1,
+        1
+      ],
+      "blocksSight": false
+    },
+    {
+      "id": "planter_72",
+      "model": "planter",
+      "position": [
+        4.5,
+        0,
+        22.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        4,
+        22,
+        1,
+        1
+      ],
+      "blocksSight": false
+    },
+    {
+      "id": "planter_73",
+      "model": "planter",
+      "position": [
+        21.5,
+        0,
+        1.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        21,
+        1,
+        1,
+        1
+      ],
+      "blocksSight": false
+    },
+    {
+      "id": "planter_74",
+      "model": "planter",
+      "position": [
+        19.5,
+        0,
+        1.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        19,
+        1,
+        1,
+        1
+      ],
+      "blocksSight": false
+    },
+    {
+      "id": "planter_75",
+      "model": "planter",
+      "position": [
+        22.5,
+        0,
+        19.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        22,
+        19,
+        1,
+        1
+      ],
+      "blocksSight": false
+    },
+    {
+      "id": "planter_76",
+      "model": "planter",
+      "position": [
+        14.5,
+        0,
+        5.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        14,
+        5,
+        1,
+        1
+      ],
+      "blocksSight": false
+    },
+    {
+      "id": "planter_77",
+      "model": "planter",
+      "position": [
+        15.5,
+        0,
+        5.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        15,
+        5,
+        1,
+        1
+      ],
+      "blocksSight": false
+    },
+    {
+      "id": "planter_78",
+      "model": "planter",
+      "position": [
+        9.5,
+        0,
+        6.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        9,
+        6,
+        1,
+        1
+      ],
+      "blocksSight": false
+    },
+    {
+      "id": "planter_79",
+      "model": "planter",
+      "position": [
+        8.5,
+        0,
+        6.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        8,
+        6,
+        1,
+        1
+      ],
+      "blocksSight": false
+    },
+    {
+      "id": "planter_80",
+      "model": "planter",
+      "position": [
+        5.5,
+        0,
+        16.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        5,
+        16,
+        1,
+        1
+      ],
+      "blocksSight": false
+    },
+    {
+      "id": "planter_81",
+      "model": "planter",
+      "position": [
+        6.5,
+        0,
+        16.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        6,
+        16,
+        1,
+        1
+      ],
+      "blocksSight": false
+    },
+    {
+      "id": "planter_82",
+      "model": "planter",
+      "position": [
+        4.5,
+        0,
+        18.5
+      ],
+      "yawDeg": 0,
+      "rect": [
+        4,
+        18,
+        1,
+        1
+      ],
+      "blocksSight": false
+    },
+    {
+      "id": "bowl_83",
+      "model": "bowl",
+      "position": [
+        2.5,
+        0,
+        13.5
+      ],
+      "yawDeg": 0
+    }
+  ],
+  "actors": [
+    {
+      "id": "bublik",
+      "model": "bublik",
+      "cell": [
+        10,
+        20
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "nana",
+      "model": "nana",
+      "cell": [
+        12,
+        20
+      ],
+      "yawDeg": -135
+    },
+    {
+      "id": "gela",
+      "model": "gela",
+      "cell": [
+        14,
+        20
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "guardA",
+      "model": "officer",
+      "cell": [
+        8,
+        9
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "guardB",
+      "model": "officer",
+      "cell": [
+        19,
+        8
+      ],
+      "yawDeg": -90
+    },
+    {
+      "id": "niniko",
+      "model": "niniko",
+      "cell": [
+        2,
+        12
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "cat",
+      "model": "cat",
+      "cell": [
+        15,
+        16
+      ],
+      "yawDeg": -60
+    }
+  ],
+  "exits": [
+    {
+      "id": "arch",
+      "cells": [
+        [
+          8,
+          0
+        ],
+        [
+          9,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "alley",
+      "cells": [
+        [
+          23,
+          7
+        ],
+        [
+          23,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "door",
+      "cells": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ]
+    }
+  ],
+  "patrols": {
+    "guardA": [
+      [
+        8,
+        9
+      ],
+      [
+        8,
+        13
+      ],
+      [
+        13,
+        13
+      ],
+      [
+        13,
+        8
+      ],
+      [
+        8,
+        8
+      ]
+    ],
+    "guardB": [
+      [
+        19,
+        8
+      ],
+      [
+        15,
+        8
+      ],
+      [
+        15,
+        11
+      ],
+      [
+        21,
+        11
+      ],
+      [
+        21,
+        8
+      ]
+    ]
+  }
+}

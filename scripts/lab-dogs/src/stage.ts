@@ -1,0 +1,666 @@
+// The yard in three.js: scene from the level JSON, one animated container per actor, cell overlays,
+// markers, camera and picking. Knows nothing about the rules beyond cells and facings.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import type { Kit, IconName } from './assets';
+import type { Cell } from './data';
+
+const GROUND_Y = 0.025;
+const TARGET = new THREE.Vector3(11, 2.1, 11);
+const OFFSET = new THREE.Vector3(16, 21, 22);
+const VIEW_H = 34;
+const VIEW_W = 42;
+
+export type TimeOfDay = 'morning' | 'day' | 'evening';
+export const TIMES: TimeOfDay[] = ['morning', 'day', 'evening'];
+
+interface LightPreset {
+  sun: string; sunI: number;
+  /** Direction towards the sun from the yard: x east, y up, z south. */
+  from: [number, number, number];
+  sky: string; ground: string; hemiI: number;
+  bg: string; exposure: number;
+}
+
+const LIGHTS: Record<TimeOfDay, LightPreset> = {
+  // Low sun from the east: soft peach light, long shadows to the west, cool blue fill.
+  morning: { sun: '#ffd2c2', sunI: 2.2, from: [14, 5, -3], sky: '#9cc4f4', ground: '#b9a4b4', hemiI: 1.45, bg: '#2b4c63', exposure: 1.06 },
+  // The kit's light: warm from [9,6,3] (south-east), shadows to the north-west.
+  day: { sun: '#ffe6c4', sunI: 3.0, from: [9, 6, 3], sky: '#c4dcf0', ground: '#9a7c62', hemiI: 1.2, bg: '#163a3f', exposure: 1.05 },
+  // Low orange sun from the south-west lights the north façades; violet fill in the shadows.
+  evening: { sun: '#ff9550', sunI: 3.6, from: [-6, 3.2, 10], sky: '#7a74c0', ground: '#b4664e', hemiI: 0.95, bg: '#27304a', exposure: 1.12 },
+};
+
+export type LayerName =
+  | 'reach' | 'view' | 'capture' | 'path' | 'pathDanger' | 'runDest' | 'exitOpen' | 'exitLocked'
+  | 'forecastView' | 'forecastPath' | 'hover' | 'target';
+
+interface ActorView {
+  id: string;
+  root: THREE.Group;
+  model: THREE.Object3D;
+  mixer: THREE.AnimationMixer;
+  actions: Map<string, THREE.AnimationAction>;
+  current: THREE.AnimationAction | null;
+  yaw: number;
+  home: { cell: Cell; yaw: number };
+  height: number;
+}
+
+interface Tween { t: number; dur: number; step: (k: number) => void; done: () => void }
+
+const ease = (k: number) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
+const center = (c: Cell, y = 0) => new THREE.Vector3(c[0] + 0.5, y, c[1] + 0.5);
+export const yawOf = (f: [number, number]) => Math.atan2(f[0], f[1]);
+
+function svgTexture(svg: string, fg: string, bg: string | null, size = 128): Promise<THREE.Texture> {
+  const coloured = svg.replace(/currentColor/g, fg);
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(coloured);
+  return img.decode().then(() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d') as CanvasRenderingContext2D;
+    if (bg) {
+      g.fillStyle = bg;
+      g.beginPath(); g.arc(size / 2, size / 2, size / 2 - 4, 0, Math.PI * 2); g.fill();
+      g.lineWidth = 6; g.strokeStyle = fg; g.stroke();
+    }
+    const pad = bg ? size * 0.22 : 0;
+    g.drawImage(img, pad, pad, size - 2 * pad, size - 2 * pad);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  });
+}
+
+function cellTexture(kind: 'hatch' | 'fill' | 'ring' | 'dot' | 'frame', color: string, alpha: number): THREE.Texture {
+  const S = 64;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d') as CanvasRenderingContext2D;
+  g.fillStyle = color;
+  g.strokeStyle = color;
+  if (kind === 'hatch') {
+    g.globalAlpha = alpha * 0.45;
+    g.fillRect(2, 2, S - 4, S - 4);
+    g.globalAlpha = alpha;
+    g.lineWidth = 7;
+    for (let i = -S; i < S * 2; i += 16) { g.beginPath(); g.moveTo(i, S); g.lineTo(i + S, 0); g.stroke(); }
+  } else if (kind === 'fill') {
+    g.globalAlpha = alpha;
+    g.beginPath(); g.roundRect(3, 3, S - 6, S - 6, 9); g.fill();
+  } else if (kind === 'frame') {
+    g.globalAlpha = alpha;
+    g.lineWidth = 5;
+    g.beginPath(); g.roundRect(5, 5, S - 10, S - 10, 10); g.stroke();
+  } else if (kind === 'ring') {
+    g.globalAlpha = alpha;
+    g.lineWidth = 6;
+    g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 8, 0, Math.PI * 2); g.stroke();
+  } else {
+    g.globalAlpha = alpha;
+    g.beginPath(); g.arc(S / 2, S / 2, S * 0.16, 0, Math.PI * 2); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+export class Stage {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly camera: THREE.OrthographicCamera;
+  readonly controls: OrbitControls;
+  private clock = new THREE.Clock();
+  private actors = new Map<string, ActorView>();
+  private tweens: Tween[] = [];
+  private layers = new Map<LayerName, THREE.InstancedMesh>();
+  private crowns: { node: THREE.Object3D; box: THREE.Box3 }[] = [];
+  private lockSprites: THREE.Sprite[] = [];
+  private alertSprites = new Map<string, THREE.Sprite>();
+  private memorySprites: THREE.Sprite[] = [];
+  private noiseGroup = new THREE.Group();
+  private ring: THREE.Mesh;
+  private textures = new Map<string, THREE.Texture>();
+  private raycaster = new THREE.Raycaster();
+  private ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  private cameraTween: { from: THREE.Vector3; to: THREE.Vector3; z0: number; z1: number; t: number; dur: number } | null = null;
+  /** Extra cells whose view must stay clear of tree crowns (path target, hover). */
+  focusCells: Cell[] = [];
+
+  constructor(private host: HTMLElement, private kit: Kit) {
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
+    host.appendChild(this.renderer.domElement);
+
+    this.scene.background = new THREE.Color('#163a3f');
+    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+    this.camera.position.copy(TARGET).add(OFFSET);
+    this.camera.lookAt(TARGET);
+
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.target.copy(TARGET);
+    this.controls.enableRotate = false;
+    this.controls.screenSpacePanning = true;
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.15;
+    this.controls.minZoom = 0.8;
+    this.controls.maxZoom = 4.5;
+    this.controls.zoomToCursor = true;
+    this.controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+    this.controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
+    this.controls.addEventListener('change', () => this.clampTarget());
+
+    this.lights();
+    this.buildYard();
+    this.buildLayers();
+    this.scene.add(this.noiseGroup);
+
+    const ringGeo = new THREE.RingGeometry(0.36, 0.47, 40);
+    ringGeo.rotateX(-Math.PI / 2);
+    this.ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, depthTest: false, depthWrite: false }));
+    this.ring.renderOrder = 20;
+    this.ring.visible = false;
+    this.scene.add(this.ring);
+
+    new ResizeObserver(() => this.resize()).observe(host);
+    this.resize();
+    this.renderer.setAnimationLoop(() => this.frame());
+  }
+
+  // ---------- setup ----------
+
+  private sun!: THREE.DirectionalLight;
+  private hemi!: THREE.HemisphereLight;
+  private lightTween: { from: LightPreset; to: LightPreset; t: number; dur: number } | null = null;
+  private lightNow: LightPreset = LIGHTS.day;
+
+  private lights() {
+    this.hemi = new THREE.HemisphereLight();
+    this.sun = new THREE.DirectionalLight();
+    this.sun.target.position.copy(TARGET);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    const sc = this.sun.shadow.camera;
+    // Wide enough for the long shadows of a low sun.
+    sc.left = -26; sc.right = 26; sc.top = 26; sc.bottom = -26; sc.near = 1; sc.far = 120;
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.03;
+    this.scene.add(this.hemi, this.sun, this.sun.target);
+    this.applyLight(LIGHTS.day);
+  }
+
+  private applyLight(p: LightPreset) {
+    this.lightNow = p;
+    this.sun.color.set(p.sun);
+    this.sun.intensity = p.sunI;
+    // Kept at a fixed distance from the yard so the shadow camera always covers it.
+    this.sun.position.copy(TARGET).add(new THREE.Vector3(...p.from).normalize().multiplyScalar(40));
+    this.hemi.color.set(p.sky);
+    this.hemi.groundColor.set(p.ground);
+    this.hemi.intensity = p.hemiI;
+    (this.scene.background as THREE.Color).set(p.bg);
+    this.renderer.toneMappingExposure = p.exposure;
+  }
+
+  /** Switch the time of day, blending over a moment. */
+  setTimeOfDay(name: TimeOfDay, dur = 0.9) {
+    const to = LIGHTS[name];
+    if (dur <= 0) { this.lightTween = null; this.applyLight(to); return; }
+    this.lightTween = { from: { ...this.lightNow }, to, t: 0, dur };
+  }
+
+  private stepLight(dt: number) {
+    const lt = this.lightTween;
+    if (!lt) return;
+    lt.t += dt;
+    const k = ease(Math.min(1, lt.t / lt.dur));
+    const c = (a: string, b: string) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
+    const n = (a: number, b: number) => a + (b - a) * k;
+    const v = (a: number[], b: number[]) => {
+      const x = new THREE.Vector3(...a).normalize().lerp(new THREE.Vector3(...b).normalize(), k);
+      return [x.x, x.y, x.z] as [number, number, number];
+    };
+    this.applyLight({
+      sun: c(lt.from.sun, lt.to.sun), sunI: n(lt.from.sunI, lt.to.sunI), from: v(lt.from.from, lt.to.from),
+      sky: c(lt.from.sky, lt.to.sky), ground: c(lt.from.ground, lt.to.ground), hemiI: n(lt.from.hemiI, lt.to.hemiI),
+      bg: c(lt.from.bg, lt.to.bg), exposure: n(lt.from.exposure, lt.to.exposure),
+    });
+    if (k >= 1) { this.lightTween = null; this.lightNow = lt.to; }
+  }
+
+  private buildYard() {
+    for (const inst of this.kit.level.instances) {
+      const g = this.kit.gltf.get(inst.model);
+      if (!g) continue;
+      const o = g.scene.clone(true); // shares geometry and materials with every other copy
+      o.position.set(...inst.position);
+      o.rotation.y = (inst.yawDeg * Math.PI) / 180;
+      if (inst.model === 'paving') o.traverse((m) => { m.renderOrder = 3; (m as THREE.Mesh).castShadow = false; });
+      this.scene.add(o);
+      o.updateMatrixWorld(true);
+      const crown = o.getObjectByName('Crown');
+      if (crown) this.crowns.push({ node: crown, box: new THREE.Box3().setFromObject(crown) });
+    }
+    for (const a of this.kit.level.actors) {
+      const g = this.kit.gltf.get(a.model);
+      if (!g) continue;
+      const model = g.scene.clone(true);
+      const root = new THREE.Group();
+      root.name = 'actor:' + a.id;
+      root.add(model);
+      this.scene.add(root);
+      // Each actor gets its own mixer rooted at its own copy: the dogs share part names.
+      const mixer = new THREE.AnimationMixer(model);
+      const actions = new Map<string, THREE.AnimationAction>();
+      for (const clip of g.animations) actions.set(clip.name, mixer.clipAction(clip, model));
+      const box = new THREE.Box3().setFromObject(model);
+      const view: ActorView = {
+        id: a.id, root, model, mixer, actions, current: null, yaw: 0,
+        home: { cell: [...a.cell] as Cell, yaw: (a.yawDeg * Math.PI) / 180 }, height: box.max.y,
+      };
+      this.actors.set(a.id, view);
+      const dogColor = this.kit.rules.dogs[a.id]?.color;
+      const silhouette = dogColor ?? (a.model === 'officer' ? '#ff5a4e' : null);
+      if (silhouette) this.addSilhouette(model, silhouette);
+    }
+    this.resetActors();
+  }
+
+  /** A flat copy drawn only where scenery hides the actor (walls, crowns, cars). */
+  private addSilhouette(model: THREE.Object3D, color: string) {
+    const mat = new THREE.MeshBasicMaterial({ color, depthFunc: THREE.GreaterDepth, depthWrite: false });
+    const meshes: THREE.Mesh[] = [];
+    model.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
+    for (const m of meshes) {
+      m.renderOrder = 2;
+      const s = new THREE.Mesh(m.geometry, mat);
+      s.renderOrder = 1;
+      s.castShadow = false;
+      s.receiveShadow = false;
+      s.raycast = () => {};
+      m.add(s);
+    }
+  }
+
+  private buildLayers() {
+    const geo = new THREE.PlaneGeometry(1, 1);
+    geo.rotateX(-Math.PI / 2);
+    const spec: [LayerName, THREE.Texture, number][] = [
+      ['exitOpen', cellTexture('hatch', '#8df0a0', 0.85), 0],
+      ['exitLocked', cellTexture('hatch', '#9aa6ad', 0.7), 0],
+      ['reach', cellTexture('fill', '#fff6dc', 0.34), 1],
+      ['view', cellTexture('hatch', '#ff4d3d', 0.5), 2],
+      ['capture', cellTexture('fill', '#ff2a1a', 0.42), 3],
+      ['forecastView', cellTexture('hatch', '#73b6ff', 0.6), 4],
+      ['forecastPath', cellTexture('dot', '#73b6ff', 1), 5],
+      ['path', cellTexture('fill', '#ffffff', 0.55), 6],
+      ['pathDanger', cellTexture('hatch', '#ff2a1a', 0.95), 7],
+      ['runDest', cellTexture('ring', '#ffffff', 0.95), 8],
+      ['target', cellTexture('frame', '#ffffff', 1), 9],
+      ['hover', cellTexture('frame', '#ffffff', 0.5), 10],
+    ];
+    const n = this.kit.level.columns * this.kit.level.rows;
+    for (const [name, tex, order] of spec) {
+      const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false });
+      const mesh = new THREE.InstancedMesh(geo, mat, n);
+      mesh.count = 0;
+      mesh.renderOrder = 10 + order;
+      mesh.position.y = GROUND_Y + order * 0.002;
+      mesh.frustumCulled = false;
+      this.scene.add(mesh);
+      this.layers.set(name, mesh);
+    }
+  }
+
+  async loadMarkers() {
+    const ic = this.kit.icons;
+    const tex = async (k: string, icon: IconName, fg: string, bg: string | null) => {
+      if (!this.textures.has(k)) this.textures.set(k, await svgTexture(ic[icon], fg, bg));
+      return this.textures.get(k) as THREE.Texture;
+    };
+    const exitTex = await tex('exit', 'exit', '#16343a', '#8df0a0');
+    const lockTex = await tex('lock', 'lock', '#fff5d9', '#3b4a50');
+    await tex('alert', 'alert', '#fff5d9', '#e8453a');
+    await tex('eye', 'eye', '#fff5d9', '#e8453a');
+    for (const e of this.kit.level.exits) {
+      const cx = e.cells.reduce((s, c) => s + c[0] + 0.5, 0) / e.cells.length;
+      const cz = e.cells.reduce((s, c) => s + c[1] + 0.5, 0) / e.cells.length;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: exitTex, depthTest: false, toneMapped: false }));
+      sp.position.set(cx, 1.6, cz);
+      sp.scale.setScalar(1.05);
+      sp.renderOrder = 30;
+      this.scene.add(sp);
+      if (this.kit.rules.exitRules[e.id] === 'requiresHelp') {
+        const lock = new THREE.Sprite(new THREE.SpriteMaterial({ map: lockTex, depthTest: false, toneMapped: false }));
+        lock.position.set(cx + 0.15, 2.75, cz);
+        lock.scale.setScalar(0.85);
+        lock.renderOrder = 31;
+        this.scene.add(lock);
+        this.lockSprites.push(lock);
+      }
+    }
+  }
+
+  // ---------- camera ----------
+
+  private resize() {
+    const w = this.host.clientWidth || 1, h = this.host.clientHeight || 1;
+    this.renderer.setSize(w, h, false);
+    const aspect = w / h;
+    // The whole yard fits at zoom 1: 34 m tall, at least 42 m wide.
+    const halfH = Math.max(VIEW_H, VIEW_W / aspect) / 2;
+    this.camera.left = -halfH * aspect;
+    this.camera.right = halfH * aspect;
+    this.camera.top = halfH;
+    this.camera.bottom = -halfH;
+    this.camera.updateProjectionMatrix();
+  }
+
+  private clampTarget() {
+    const t = this.controls.target;
+    const cx = THREE.MathUtils.clamp(t.x, -2, 26), cz = THREE.MathUtils.clamp(t.z, -2, 26);
+    if (cx !== t.x || cz !== t.z) {
+      const dx = cx - t.x, dz = cz - t.z;
+      t.x = cx; t.z = cz;
+      this.camera.position.x += dx; this.camera.position.z += dz;
+    }
+  }
+
+  /** Zoom for play: about 38 m across on a wide screen, 16 m on a phone held upright. */
+  playZoom() {
+    const aspect = (this.host.clientWidth || 1) / (this.host.clientHeight || 1);
+    const widthAt1 = this.camera.right - this.camera.left;
+    const want = THREE.MathUtils.clamp(aspect * 24, 16, 40);
+    return THREE.MathUtils.clamp(widthAt1 / want, 1.1, this.controls.maxZoom);
+  }
+
+  /** Smoothly frame a set of cells (the pack), or the whole yard when cells is empty. */
+  frameCells(cells: Cell[], zoom: number, dur = 1.1) {
+    let to: THREE.Vector3;
+    if (cells.length) {
+      const x = cells.reduce((s, c) => s + c[0] + 0.5, 0) / cells.length;
+      const z = cells.reduce((s, c) => s + c[1] + 0.5, 0) / cells.length;
+      to = new THREE.Vector3(x, 0.3, z);
+    } else to = TARGET.clone();
+    this.cameraTween = { from: this.controls.target.clone(), to, z0: this.camera.zoom, z1: zoom, t: 0, dur };
+  }
+
+  // ---------- actors ----------
+
+  private play(a: ActorView, name: string, timeScale = 1) {
+    const next = a.actions.get(name) ?? a.actions.get('Idle');
+    if (!next) return;
+    next.timeScale = timeScale;
+    if (a.current === next) return;
+    next.reset();
+    next.setLoop(THREE.LoopRepeat, Infinity);
+    next.enabled = true;
+    next.play();
+    if (a.current) a.current.crossFadeTo(next, 0.18, false);
+    a.current = next;
+  }
+
+  /** Sniff and Bark play once and blend back into Idle. Resolves when the clip ends. */
+  playOnce(id: string, name: string): Promise<void> {
+    const a = this.actors.get(id);
+    const act = a?.actions.get(name);
+    if (!a || !act) return Promise.resolve();
+    return new Promise((resolve) => {
+      act.reset();
+      act.setLoop(THREE.LoopOnce, 1);
+      act.clampWhenFinished = true;
+      act.enabled = true;
+      act.play();
+      if (a.current && a.current !== act) a.current.crossFadeTo(act, 0.15, false);
+      a.current = act;
+      const onEnd = (e: { action: THREE.AnimationAction }) => {
+        if (e.action !== act) return;
+        a.mixer.removeEventListener('finished', onEnd);
+        a.current = act;
+        this.play(a, 'Idle');
+        resolve();
+      };
+      a.mixer.addEventListener('finished', onEnd);
+    });
+  }
+
+  private tween(dur: number, step: (k: number) => void): Promise<void> {
+    return new Promise((done) => this.tweens.push({ t: 0, dur, step, done }));
+  }
+
+  /** Turn the outer container towards a facing; the clip's local tracks stay untouched. */
+  face(id: string, facing: [number, number], dur = 0.15) {
+    const a = this.actors.get(id);
+    if (!a) return Promise.resolve();
+    const from = a.yaw;
+    let to = yawOf(facing);
+    while (to - from > Math.PI) to -= Math.PI * 2;
+    while (to - from < -Math.PI) to += Math.PI * 2;
+    return this.tween(dur, (k) => { a.yaw = from + (to - from) * k; a.root.rotation.y = a.yaw; });
+  }
+
+  /** One cell of movement with the walk or run clip. */
+  async step(id: string, cell: Cell, run: boolean, dur: number, clip?: string) {
+    const a = this.actors.get(id);
+    if (!a) return;
+    const from = a.root.position.clone();
+    const to = center(cell);
+    const f: [number, number] = [Math.sign(to.x - from.x), Math.sign(to.z - from.z)];
+    if (f[0] || f[1]) void this.face(id, f, Math.min(0.12, dur * 0.5));
+    this.play(a, clip ?? (run && a.actions.has('Run') ? 'Run' : 'Walk'), run && !a.actions.has('Run') ? 1.5 : 1);
+    await this.tween(dur, (k) => { a.root.position.lerpVectors(from, to, k); });
+  }
+
+  idle(id: string) { const a = this.actors.get(id); if (a) this.play(a, 'Idle'); }
+
+  /** A rescued dog trots off and shrinks away. */
+  async vanish(id: string) {
+    const a = this.actors.get(id);
+    if (!a) return;
+    await this.tween(0.45, (k) => { a.root.scale.setScalar(1 - ease(k)); });
+    a.root.visible = false;
+  }
+
+  actorScreen(id: string): { x: number; y: number } | null {
+    const a = this.actors.get(id);
+    if (!a || !a.root.visible) return null;
+    return this.toScreen(a.root.position.clone().setY(a.height * 0.5));
+  }
+
+  toScreen(p: THREE.Vector3) {
+    const v = p.clone().project(this.camera);
+    const r = this.renderer.domElement.getBoundingClientRect();
+    return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+  }
+
+  cellScreen(c: Cell, y = 0) { return this.toScreen(center(c, y)); }
+
+  /** Back to the level's starting cells and facings. */
+  resetActors() {
+    for (const a of this.actors.values()) {
+      a.root.visible = true;
+      a.root.scale.setScalar(1);
+      a.root.position.copy(center(a.home.cell));
+      a.yaw = a.home.yaw;
+      a.root.rotation.y = a.yaw;
+      a.mixer.stopAllAction();
+      a.current = null;
+      this.play(a, 'Idle');
+      // Out of step, so the pack doesn't breathe in unison.
+      a.mixer.setTime(Math.random() * 2);
+    }
+    this.tweens = [];
+    for (const s of this.lockSprites) s.visible = true;
+    for (const s of this.alertSprites.values()) s.removeFromParent();
+    this.alertSprites.clear();
+    this.noiseGroup.clear();
+  }
+
+  setFacing(id: string, facing: [number, number]) {
+    const a = this.actors.get(id);
+    if (a) { a.yaw = yawOf(facing); a.root.rotation.y = a.yaw; }
+  }
+
+  // ---------- markers ----------
+
+  setDoorLocked(locked: boolean) { for (const s of this.lockSprites) s.visible = locked; }
+
+  /** A "!" over an officer who just spotted a dog. */
+  alert(guardId: string, on: boolean) {
+    const a = this.actors.get(guardId);
+    if (!a) return;
+    let s = this.alertSprites.get(guardId);
+    if (on && !s) {
+      s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.textures.get('alert'), depthTest: false, toneMapped: false }));
+      s.scale.setScalar(0.8);
+      s.renderOrder = 32;
+      this.alertSprites.set(guardId, s);
+      this.scene.add(s);
+    }
+    if (s) s.visible = on;
+  }
+
+  /** Eyes on the cells the officers remember. */
+  setMemories(cells: Cell[]) {
+    for (const s of this.memorySprites) s.removeFromParent();
+    this.memorySprites = cells.map((c) => {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.textures.get('eye'), depthTest: false, toneMapped: false, opacity: 0.9, transparent: true }));
+      s.position.copy(center(c, 0.55));
+      s.scale.setScalar(0.62);
+      s.renderOrder = 29;
+      this.scene.add(s);
+      return s;
+    });
+  }
+
+  /** Noise spreads by Manhattan distance, so it is drawn as a diamond. Pulses, then stays faint. */
+  noise(cell: Cell, radius: number, color: string) {
+    const r = radius + 0.5;
+    const pts = [[0, -r], [r, 0], [0, r], [-r, 0], [0, -r]].map(([x, z]) => new THREE.Vector3(x, 0, z));
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.9, depthTest: false, toneMapped: false }));
+    line.position.copy(center(cell, 0.06));
+    line.renderOrder = 25;
+    this.noiseGroup.add(line);
+    const mat = line.material as THREE.LineBasicMaterial;
+    void this.tween(0.7, (k) => { line.scale.setScalar(0.1 + 0.9 * ease(k)); mat.opacity = 0.95 - 0.55 * k; });
+  }
+
+  clearNoise() { this.noiseGroup.clear(); }
+
+  // ---------- overlays ----------
+
+  setCells(name: LayerName, cells: Cell[], color?: string) {
+    const mesh = this.layers.get(name);
+    if (!mesh) return;
+    const m = new THREE.Matrix4();
+    mesh.count = cells.length;
+    cells.forEach((c, i) => { m.makeTranslation(c[0] + 0.5, 0, c[1] + 0.5); mesh.setMatrixAt(i, m); });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (color) (mesh.material as THREE.MeshBasicMaterial).color.set(color);
+  }
+
+  selectRing(id: string | null, color = '#ffffff') {
+    const a = id ? this.actors.get(id) : null;
+    this.ring.visible = !!a && a.root.visible;
+    if (a) { (this.ring.material as THREE.MeshBasicMaterial).color.set(color); this.ringOwner = a; }
+  }
+  private ringOwner: ActorView | null = null;
+
+  // ---------- picking ----------
+
+  /** Ground cell under the pointer, and an actor if the pointer is near one (generous hit area). */
+  pick(clientX: number, clientY: number, actorIds: string[]): { cell: Cell | null; actor: string | null } {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const hit = new THREE.Vector3();
+    let cell: Cell | null = null;
+    if (this.raycaster.ray.intersectPlane(this.ground, hit)) {
+      const c: Cell = [Math.floor(hit.x), Math.floor(hit.z)];
+      if (c[0] >= 0 && c[1] >= 0 && c[0] < this.kit.level.columns && c[1] < this.kit.level.rows) cell = c;
+    }
+    // One cell in pixels at the current zoom, so the hit area grows when zoomed in.
+    const px = (r.height / (this.camera.top - this.camera.bottom)) * this.camera.zoom;
+    let actor: string | null = null;
+    let best = Math.max(24, px * 0.75);
+    for (const id of actorIds) {
+      const s = this.actorScreen(id);
+      if (!s) continue;
+      const d = Math.hypot(s.x - clientX, s.y - clientY);
+      if (d < best) { best = d; actor = id; }
+    }
+    return { cell, actor };
+  }
+
+  // ---------- frame ----------
+
+  private frame() {
+    const dt = Math.min(this.clock.getDelta(), 0.1);
+    for (const tw of [...this.tweens]) {
+      tw.t += dt;
+      const k = Math.min(1, tw.t / tw.dur);
+      tw.step(k);
+      if (k >= 1) { this.tweens.splice(this.tweens.indexOf(tw), 1); tw.done(); }
+    }
+    if (this.cameraTween) {
+      const c = this.cameraTween;
+      c.t += dt;
+      const k = ease(Math.min(1, c.t / c.dur));
+      const t = new THREE.Vector3().lerpVectors(c.from, c.to, k);
+      this.controls.target.copy(t);
+      this.camera.position.copy(t).add(OFFSET);
+      this.camera.zoom = c.z0 + (c.z1 - c.z0) * k;
+      this.camera.updateProjectionMatrix();
+      if (c.t >= c.dur) this.cameraTween = null;
+    }
+    this.stepLight(dt);
+    for (const a of this.actors.values()) a.mixer.update(dt);
+    for (const [id, s] of this.alertSprites) {
+      const a = this.actors.get(id);
+      if (a) s.position.set(a.root.position.x, a.height + 0.55 + Math.sin(this.clock.elapsedTime * 6) * 0.05, a.root.position.z);
+    }
+    if (this.ringOwner && this.ring.visible) {
+      this.ring.position.set(this.ringOwner.root.position.x, 0.03, this.ringOwner.root.position.z);
+      this.ring.visible = this.ringOwner.root.visible;
+    }
+    this.controls.update();
+    this.updateCrowns();
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Hide a tree's crown while it covers an actor or a cell the player is aiming at. */
+  private updateCrowns() {
+    if (!this.crowns.length) return;
+    const pts: THREE.Vector3[] = [];
+    for (const a of this.actors.values()) if (a.root.visible && !this.kit.rules.neutralActors.includes(a.id)) pts.push(a.root.position.clone().setY(a.height * 0.6));
+    for (const c of this.focusCells) pts.push(center(c, 0.1));
+    const dir = new THREE.Vector3();
+    this.camera.getWorldDirection(dir);
+    const corner = new THREE.Vector3();
+    for (const cr of this.crowns) {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, nearest = Infinity;
+      for (let i = 0; i < 8; i++) {
+        corner.set(i & 1 ? cr.box.max.x : cr.box.min.x, i & 2 ? cr.box.max.y : cr.box.min.y, i & 4 ? cr.box.max.z : cr.box.min.z);
+        nearest = Math.min(nearest, corner.dot(dir));
+        const v = corner.clone().project(this.camera);
+        minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x); minY = Math.min(minY, v.y); maxY = Math.max(maxY, v.y);
+      }
+      // The box is generous at its corners: shrink it a little.
+      const sx = (maxX - minX) * 0.12, sy = (maxY - minY) * 0.1;
+      const covered = pts.some((p) => {
+        if (p.dot(dir) < nearest) return false;
+        const v = p.clone().project(this.camera);
+        return v.x > minX + sx && v.x < maxX - sx && v.y > minY + sy && v.y < maxY - sy;
+      });
+      cr.node.visible = !covered;
+    }
+  }
+}

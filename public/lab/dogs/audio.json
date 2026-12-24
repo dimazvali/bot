@@ -1,0 +1,58 @@
+{
+  "bublik": {
+    "wav": "audio/bublik.wav",
+    "mp3": "audio/bublik.mp3",
+    "seconds": 0.5477,
+    "gain": 0.7,
+    "loop": false
+  },
+  "nana": {
+    "wav": "audio/nana.wav",
+    "mp3": "audio/nana.mp3",
+    "seconds": 0.9886,
+    "gain": 0.7,
+    "loop": false
+  },
+  "gela": {
+    "wav": "audio/gela.wav",
+    "mp3": "audio/gela.mp3",
+    "seconds": 1.4338,
+    "gain": 0.7,
+    "loop": false
+  },
+  "sniff": {
+    "wav": "audio/sniff.wav",
+    "mp3": "audio/sniff.mp3",
+    "seconds": 1.5717,
+    "gain": 0.4,
+    "loop": false
+  },
+  "paws": {
+    "wav": "audio/paws.wav",
+    "mp3": "audio/paws.mp3",
+    "seconds": 1.7351,
+    "gain": 0.28,
+    "loop": false
+  },
+  "alert": {
+    "wav": "audio/alert.wav",
+    "mp3": "audio/alert.mp3",
+    "seconds": 0.6572,
+    "gain": 0.41,
+    "loop": false
+  },
+  "end_turn": {
+    "wav": "audio/end_turn.wav",
+    "mp3": "audio/end_turn.mp3",
+    "seconds": 0.5195,
+    "gain": 0.49,
+    "loop": false
+  },
+  "yard": {
+    "wav": "audio/yard.wav",
+    "mp3": "audio/yard.mp3",
+    "seconds": 24.0,
+    "gain": 0.4,
+    "loop": true
+  }
+}

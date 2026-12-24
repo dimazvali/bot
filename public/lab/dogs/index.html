@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!--META-->
+<title>Bark &amp; Order — Сололаки: выведи стаю из двора</title>
+<meta name="description" content="Пошаговая тактика в тбилисском дворе: за десять ходов выведи трёх собак мимо двух патрульных.">
+<link rel="canonical" href="https://dimazvali.com/lab/dogs/">
+<!--/META-->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LDMN4XFB42"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  (function(){try{var m=/[?&]notrack=([01])/.exec(location.search);if(m)document.cookie='ga_optout='+(m[1]==='1'?'1; max-age=315360000':'; max-age=0')+'; path=/; domain=dimazvali.com';if(!/(^|\.)dimazvali\.com$/.test(location.hostname)||/(^|; )ga_optout=1/.test(document.cookie))window['ga-disable-G-LDMN4XFB42']=true;}catch(e){}})();
+  gtag('config', 'G-LDMN4XFB42');
+</script>
+<meta property="og:image" content="https://dimazvali.com/lab/thumbs/dogs.webp">
+<meta name="theme-color" content="#163a3f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23163a3f'/%3E%3Cpath d='M9 22q-1-3 4-7 4-4 8 0 4 5 1 8-2 1-6 0-6 2-7-1z' fill='%23ff8173'/%3E%3Ccircle cx='8' cy='12' r='2.2' fill='%23ffe16d'/%3E%3Ccircle cx='13' cy='8' r='2.2' fill='%23ffe16d'/%3E%3Ccircle cx='19' cy='8' r='2.2' fill='%23ffe16d'/%3E%3Ccircle cx='24' cy='12' r='2.2' fill='%23ffe16d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#163a3f;--deep:#0f2b2f;--teal:#396164;--cream:#fff5d9;--sand:#f3dcc0;--mist:#a8ccc2;
+  --brick:#e36a4c;--danger:#ff4d3d;--go:#8df0a0;
+  --display:"Unbounded",sans-serif;--body:"M PLUS Rounded 1c",system-ui,sans-serif;
+  --card:rgba(15,43,47,.86);--line:rgba(255,245,217,.16);
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--night);color:var(--cream);font:500 15px/1.4 var(--body);overflow:hidden;
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:disabled{cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+a{color:inherit}
+[hidden]{display:none!important}
+svg{width:22px;height:22px;flex:none}
+
+#stage{position:fixed;inset:0;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%;cursor:pointer}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  box-shadow:0 10px 30px rgba(0,0,0,.25)}
+
+/* top bar */
+#top{position:fixed;top:12px;left:12px;right:12px;display:flex;align-items:center;gap:10px;pointer-events:none}
+#top>*{pointer-events:auto}
+#title{padding:9px 14px;min-width:0;flex:1 1 auto;max-width:520px}
+#title h1{margin:0;font:800 15px/1.15 var(--display);letter-spacing:.01em}
+#title h1 small{font:500 12px var(--body);color:var(--mist);margin-left:6px}
+#title .back{position:absolute;top:9px;right:14px;font-size:12px;color:var(--mist);text-decoration:none}
+#title .back:hover{color:var(--cream)}
+#title{position:relative}
+#goal{margin:3px 0 0;font-size:13px;color:var(--sand)}
+.chip{display:flex;align-items:center;gap:7px;padding:9px 13px;white-space:nowrap}
+.chip b{font:800 17px var(--display)}
+.chip span{font-size:12px;color:var(--mist)}
+#round-box.late b{color:var(--danger)}
+.round-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:14px}
+.round-btn:hover{background:rgba(255,245,217,.12)}
+#time svg{display:none}
+#time[data-time=morning] .t-morning,#time[data-time=day] .t-day,#time[data-time=evening] .t-evening{display:block}
+#time[data-time=morning]{color:#ffc9a0}
+#time[data-time=evening]{color:#ff9550}
+#sound .off-i{display:none}
+#sound.off .on-i{display:none}
+#sound.off .off-i{display:block}
+.top-gap{flex:1 1 0}
+
+/* actions */
+#side{position:fixed;right:12px;top:50%;transform:translateY(-50%);width:236px;display:flex;flex-direction:column;gap:10px}
+#actions{padding:12px;border-top:4px solid var(--dog,#fff)}
+#actions header{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 8px}
+#sel-name{font:800 16px var(--display)}
+#sel-ap{font-weight:800;color:var(--dog)}
+#action-list{display:flex;flex-direction:column;gap:6px}
+.act{display:grid;grid-template-columns:24px 1fr auto;column-gap:9px;align-items:center;text-align:left;padding:9px 10px;border-radius:12px;
+  background:rgba(255,245,217,.06);border:1.5px solid transparent;min-height:48px}
+.act:hover:not(:disabled){background:rgba(255,245,217,.13)}
+.act.on{border-color:var(--dog);background:rgba(255,245,217,.12)}
+.act:disabled{opacity:.45}
+.act-label{font-weight:800}
+.act-cost{font-size:12px;color:var(--sand);white-space:nowrap}
+.act-note{grid-column:2/4;font-size:12px;color:var(--mist);margin-top:1px}
+#end-turn{display:flex;align-items:center;justify-content:center;gap:9px;padding:14px;border-radius:16px;background:var(--brick);color:#fff;
+  font:800 14px var(--display);box-shadow:0 6px 0 #9c3f2b,0 12px 24px rgba(0,0,0,.25);transition:transform .08s}
+#end-turn:active:not(:disabled){transform:translateY(3px);box-shadow:0 3px 0 #9c3f2b}
+#end-turn:disabled{filter:grayscale(.7);opacity:.6}
+
+/* hint, banner, tag */
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + var(--safe-b));max-width:min(560px,calc(100vw - 24px));
+  padding:8px 14px;font-size:13px;text-align:center;border-radius:12px}
+#hint.danger{border-color:rgba(255,77,61,.6)}
+#hint b{color:#73b6ff}
+.hint-lock{display:inline-flex;align-items:center;gap:6px;color:var(--sand)}
+.hint-lock svg{width:16px;height:16px}
+#banner{position:fixed;top:84px;left:50%;transform:translate(-50%,-10px);padding:10px 22px;border-radius:999px;background:var(--danger);color:#fff;
+  font:800 14px var(--display);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+#banner.show{opacity:1;transform:translate(-50%,0)}
+#tag{position:fixed;left:0;top:0;padding:5px 10px;border-radius:10px;background:var(--cream);color:var(--deep);font-size:13px;white-space:nowrap;
+  pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+#tag.danger{background:#ffd9d4}
+#tag b{font-weight:800}
+
+/* portraits */
+#pack{position:fixed;left:50%;bottom:calc(12px + var(--safe-b));transform:translateX(-50%);display:flex;gap:10px}
+.dog{position:relative;width:112px;padding:6px 6px 9px;border-radius:16px;background:var(--card);border:2px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.dog img{width:68px;height:68px;margin-top:-26px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35));transition:transform .15s}
+.dog.sel{border-color:var(--dog);background:rgba(22,58,63,.95)}
+.dog.sel img{transform:translateY(-4px) scale(1.06)}
+.meta{display:flex;flex-direction:column;align-items:center}
+.dog-name{font:800 13px var(--display);margin:2px 0 5px}
+.pips{display:flex;gap:4px}
+.pips i{width:12px;height:12px;border-radius:4px;border:1.5px solid var(--dog);opacity:.75}
+.pips i.on{background:var(--dog);opacity:1}
+.free{display:none;font-size:12px;color:var(--go);font-weight:800}
+.dog.rescued{opacity:.75}
+.dog.rescued img{filter:grayscale(.2) drop-shadow(0 4px 6px rgba(0,0,0,.35))}
+.dog.rescued .pips{display:none}
+.dog.rescued .free{display:block}
+
+/* dialogs */
+.veil{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,30,33,.6);padding:16px;z-index:10}
+.dialog{max-width:520px;width:100%;padding:22px 22px 18px;max-height:calc(100vh - 32px);overflow:auto}
+.dialog h2{margin:0 0 10px;font:800 22px var(--display)}
+.dialog p{margin:0 0 10px;color:var(--sand)}
+.dialog ul{margin:0 0 12px;padding-left:18px;color:var(--sand)}
+.dialog li{margin:4px 0}
+.dialog li b{color:var(--cream)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:14px;background:var(--cream);color:var(--deep);font:800 14px var(--display)}
+#end .dialog{text-align:center}
+#end[data-outcome=escape] h2{color:var(--go)}
+#end[data-outcome=capture] h2,#end[data-outcome=timeout] h2{color:var(--danger)}
+.legend{display:grid;grid-template-columns:22px 1fr;gap:6px 10px;align-items:center;margin:0 0 14px;font-size:13px;color:var(--sand)}
+.sw{width:22px;height:16px;border-radius:4px}
+.sw-view{background:repeating-linear-gradient(135deg,rgba(255,77,61,.85) 0 3px,rgba(255,77,61,.25) 3px 7px)}
+.sw-cap{background:rgba(255,42,26,.55)}
+.sw-exit{background:repeating-linear-gradient(135deg,#8df0a0 0 3px,rgba(141,240,160,.35) 3px 7px)}
+.sw-fc{background:repeating-linear-gradient(135deg,#73b6ff 0 3px,rgba(115,182,255,.3) 3px 7px)}
+
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--night);z-index:20}
+#loading div{width:220px;text-align:center}
+#loading p{font:800 18px var(--display);margin:0 0 12px}
+#loading .bar{height:6px;border-radius:3px;background:rgba(255,245,217,.15);overflow:hidden}
+#loading-bar{height:100%;width:0;background:var(--brick);transition:width .2s}
+
+@media (max-width:760px){
+  #top{top:8px;left:8px;right:8px;gap:6px;flex-wrap:wrap}
+  #title{flex:1 1 100%;max-width:none;padding:7px 11px}
+  #title h1{font-size:13px}
+  #goal{font-size:12px}
+  .chip{padding:6px 9px;gap:5px}
+  .chip b{font-size:15px}
+  .round-btn{width:36px;height:36px;border-radius:12px}
+  .round-btn svg{width:19px;height:19px}
+  .chip span{font-size:11px}
+  #side{top:auto;transform:none;right:8px;left:8px;width:auto;bottom:calc(138px + var(--safe-b));flex-direction:row;align-items:flex-end;gap:6px}
+  #actions{flex:1;padding:8px;border-top-width:3px}
+  #actions header{margin-bottom:5px}
+  #sel-name{font-size:13px}
+  #action-list{flex-direction:row;gap:5px}
+  .act{flex:1;grid-template-columns:1fr;justify-items:center;text-align:center;padding:6px 4px;min-height:0;row-gap:1px}
+  .act-label{font-size:12px;line-height:1.1}
+  .act-cost{font-size:11px}
+  .act-note{display:none}
+  #end-turn{flex-direction:column;gap:2px;width:76px;padding:10px 6px;font-size:11px;line-height:1.1}
+  #pack{gap:6px;bottom:calc(34px + var(--safe-b));left:8px;right:8px;transform:none;justify-content:center}
+  .dog{width:auto;flex:1;max-width:120px;flex-direction:row;padding:6px 8px;gap:6px}
+  .dog img{width:44px;height:44px;margin:-14px 0 0}
+  .dog-name{margin:0;font-size:12px}
+  .meta{align-items:flex-start}
+  .pips{gap:2px}
+  .pips i{width:8px;height:8px;border-radius:3px}
+  #hint{bottom:auto;top:116px;font-size:12px;padding:6px 10px}
+  #banner{top:auto;bottom:calc(226px + var(--safe-b))}
+  /* the lab's "more" pill gets the strip under the portraits */
+  body .lm-pill.bl{left:50%;bottom:calc(6px + var(--safe-b));transform:translateX(-50%)}
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="stage" aria-label="Двор в Сололаки"></div>
+
+<header id="top">
+  <div id="title" class="card">
+    <h1>Bark &amp; Order <small>Сололаки</small></h1>
+    <a class="back" href="/lab/">← Лаборатория</a>
+    <p id="goal"></p>
+  </div>
+  <div class="top-gap"></div>
+  <div class="chip card" title="Спасены"><span>спасены</span><b id="saved">0/3</b></div>
+  <div class="chip card" id="round-box" title="Ход"><span>ход</span><b id="round">1/10</b></div>
+  <button id="sound" class="round-btn card" aria-label="Выключить звук" aria-pressed="true">
+    <svg class="on-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+    <svg class="off-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+  </button>
+  <button id="time" class="round-btn card" data-time="day" aria-label="Время суток">
+    <svg class="t-morning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 6v3M5.6 9.6l1.8 1.8M18.4 9.6l-1.8 1.8M9 4.5l3-2.5 3 2.5"/></svg>
+    <svg class="t-day" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
+    <svg class="t-evening" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 6v3M5.6 9.6l1.8 1.8M18.4 9.6l-1.8 1.8M9 2l3 2.5L15 2"/></svg>
+  </button>
+  <button id="help" class="round-btn card" aria-label="Правила" title="Правила"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6V14"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></button>
+  <button id="restart" class="round-btn card" aria-label="Сначала" title="Сначала" data-icon="restart"><span id="restart-label" hidden></span></button>
+</header>
+
+<aside id="side">
+  <section id="actions" class="card" hidden>
+    <header><span id="sel-name"></span><span id="sel-ap"></span></header>
+    <div id="action-list"></div>
+  </section>
+  <button id="end-turn" data-icon="end_turn"><span id="end-turn-label"></span></button>
+</aside>
+
+<div id="hint" class="card" hidden></div>
+<div id="banner" role="status"></div>
+<div id="tag" hidden></div>
+<nav id="pack" aria-label="Стая"></nav>
+
+<div id="help-dialog" class="veil" hidden>
+  <div class="dialog card" role="dialog" aria-labelledby="help-title">
+    <h2 id="help-title">Выведи стаю</h2>
+    <p>Бублик, Нана и Гела должны уйти из двора за 10 ходов. Двое патрульных обходят двор по кругу.</p>
+    <ul>
+      <li>В начале хода у каждой собаки <b>6 ОД</b>. <b>Шаг</b> — 1 ОД, <b>рывок</b> на 3 клетки — 2 ОД, но шумит.</li>
+      <li>Первое нажатие прокладывает путь, второе — ведёт собаку. Esc отменяет.</li>
+      <li>Арка на севере и переулок на востоке открыты. Подъезд на западе заперт: <b>Нана</b> может попросить Нинико открыть его.</li>
+      <li><b>Бублик</b> берёт след и показывает, куда пойдут патрули. <b>Гела</b> лает, и патрульный идёт проверить место лая.</li>
+      <li>Если в ход патруля собака окажется рядом с сотрудником, её поймают.</li>
+    </ul>
+    <div class="legend">
+      <span class="sw sw-view"></span><span>видит патрульный — заметит собаку и пойдёт следом</span>
+      <span class="sw sw-cap"></span><span>рядом с патрульным — здесь ловят</span>
+      <span class="sw sw-exit"></span><span>выход со двора</span>
+      <span class="sw sw-fc"></span><span>прогноз Бублика</span>
+    </div>
+    <button id="help-close" class="btn">Понятно</button>
+  </div>
+</div>
+
+<div id="end" class="veil" hidden>
+  <div class="dialog card" role="dialog" aria-labelledby="end-title">
+    <h2 id="end-title"></h2>
+    <p id="end-text"></p>
+    <button id="again" class="btn" data-icon="restart">Сначала</button>
+  </div>
+</div>
+
+<div id="loading"><div><p id="loading-text">Собираем двор…</p><div class="bar"><div id="loading-bar"></div></div></div></div>
+
+<script type="module" src="game.js?v=2"></script>
+<script src="/lab/more.js?v=11" data-pos="bl" defer></script>
+</body>
+</html>

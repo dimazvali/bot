@@ -1,0 +1,135 @@
+{
+  "bublik": {
+    "file": "models/actors/bublik.glb",
+    "triangles": 2178,
+    "clips": {
+      "Idle": 2.4,
+      "Walk": 0.68,
+      "Run": 0.43,
+      "Bark": 0.7,
+      "Sniff": 1.45
+    }
+  },
+  "nana": {
+    "file": "models/actors/nana.glb",
+    "triangles": 2294,
+    "clips": {
+      "Idle": 2.4,
+      "Walk": 0.68,
+      "Run": 0.43,
+      "Bark": 0.7,
+      "Sniff": 1.45
+    }
+  },
+  "gela": {
+    "file": "models/actors/gela.glb",
+    "triangles": 2234,
+    "clips": {
+      "Idle": 2.4,
+      "Walk": 0.68,
+      "Run": 0.43,
+      "Bark": 0.7,
+      "Sniff": 1.45
+    }
+  },
+  "cat": {
+    "file": "models/actors/cat.glb",
+    "triangles": 1958,
+    "clips": {
+      "Idle": 2.4,
+      "Walk": 0.68,
+      "Run": 0.43
+    }
+  },
+  "officer": {
+    "file": "models/actors/officer.glb",
+    "triangles": 1340,
+    "clips": {
+      "Idle": 3,
+      "Walk": 0.91
+    }
+  },
+  "niniko": {
+    "file": "models/actors/niniko.glb",
+    "triangles": 1056,
+    "clips": {
+      "Idle": 3,
+      "Walk": 0.91
+    }
+  },
+  "sedan": {
+    "file": "models/props/sedan.glb",
+    "triangles": 1512,
+    "clips": {}
+  },
+  "van": {
+    "file": "models/props/van.glb",
+    "triangles": 1944,
+    "clips": {}
+  },
+  "bin": {
+    "file": "models/props/bin.glb",
+    "triangles": 340,
+    "clips": {}
+  },
+  "bench": {
+    "file": "models/props/bench.glb",
+    "triangles": 552,
+    "clips": {}
+  },
+  "bowl": {
+    "file": "models/props/bowl.glb",
+    "triangles": 72,
+    "clips": {}
+  },
+  "planter": {
+    "file": "models/props/planter.glb",
+    "triangles": 376,
+    "clips": {}
+  },
+  "tree": {
+    "file": "models/props/tree.glb",
+    "triangles": 2064,
+    "clips": {}
+  },
+  "laundry": {
+    "file": "models/props/laundry.glb",
+    "triangles": 548,
+    "clips": {}
+  },
+  "house_mint": {
+    "file": "models/architecture/house_mint.glb",
+    "triangles": 4160,
+    "clips": {}
+  },
+  "house_walnut": {
+    "file": "models/architecture/house_walnut.glb",
+    "triangles": 2760,
+    "clips": {}
+  },
+  "house_blue": {
+    "file": "models/architecture/house_blue.glb",
+    "triangles": 4160,
+    "clips": {}
+  },
+  "arch": {
+    "file": "models/architecture/arch.glb",
+    "triangles": 1236,
+    "clips": {}
+  },
+  "wall": {
+    "file": "models/architecture/wall.glb",
+    "triangles": 192,
+    "clips": {}
+  },
+  "vine": {
+    "file": "models/props/vine.glb",
+    "triangles": 1632,
+    "clips": {}
+  },
+  "paving": {
+    "file": "models/architecture/paving.glb",
+    "triangles": 15924,
+    "clips": {}
+  }
+}

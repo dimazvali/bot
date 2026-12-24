@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "title": "Bark & Order — Сололаки",
+  "rounds": 10,
+  "apPerDog": 6,
+  "neighbors": 4,
+  "exitRules": {"arch":"open", "alley":"open", "door":"requiresHelp"},
+  "dogs": {
+    "bublik":{"label":"Бублик","color":"#73B6FF","portrait":"ui/bublik.png","special":"sniff"},
+    "nana":{"label":"Нана","color":"#FF8173","portrait":"ui/nana.png","special":"help"},
+    "gela":{"label":"Гела","color":"#FFE16D","portrait":"ui/gela.png","special":"bark"}
+  },
+  "actions": {
+    "walk":{"label":"Шаг","cost":1,"cells":1,"noise":0,"clip":"Walk","audio":"paws"},
+    "run":{"label":"Рывок","cost":2,"cells":3,"noise":4,"clip":"Run","audio":"paws"},
+    "sniff":{"label":"Взять след","cost":1,"forecastRounds":1,"clip":"Sniff","audio":"sniff","usesPerRound":1},
+    "help":{"label":"Позвать Нинико","cost":2,"target":"niniko","range":1,"clip":"Bark","audio":"nana","usesPerMission":1},
+    "bark":{"label":"Отвлечь лаем","cost":1,"noise":9,"clip":"Bark","audio":"gela","usesPerRound":1}
+  },
+  "guards":{"patrolSteps":3,"investigateSteps":3,"chaseSteps":4,"viewRadius":7,"viewAngleDeg":90,"captureManhattan":1,"memoryRounds":1},
+  "neutralActors":["niniko","cat"],
+  "ui":{"select":"Выбрать собаку","end_turn":"Завершить ход","restart":"Сначала","escape":"Во дворе никого не осталось. Вся стая на свободе!","capture":"Собаку поймали. Попробуем другой путь?","timeout":"Приехала вторая машина. Двор перекрыт.","locked":"Нана может попросить Нинико открыть дверь.","goal":"Выведи троих из двора за 10 ходов."}
+}
