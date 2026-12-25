@@ -31,6 +31,12 @@ var cvEditor = require('../lib/it-cv-editor');
 // /cv/, away from the canonical address. /cv/ answers too and is not redirected back: browsers have cached
 // the old permanent /cv → /cv/ redirect, so that would loop.
 router.get('/cv', cvPage);
+// The lab index is rendered by routes/dimazvali.js (lib/lab-index-page.js); static would serve its bare
+// template here, with no cards, so send it to its canonical address.
+router.get(['/lab', '/lab/', '/lab/index.html'], function (req, res) {
+  var q = req.originalUrl.indexOf('?');
+  res.redirect(301, 'https://dimazvali.com/lab/' + (q === -1 ? '' : req.originalUrl.slice(q)));
+});
 router.use(express.static(path.join(__dirname, '../public')));
 var itAdmin = require('./it-admin');
 router.use('/admin', itAdmin);
