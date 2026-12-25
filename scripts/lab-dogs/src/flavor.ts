@@ -1,9 +1,9 @@
-// What the pack finds on Rustaveli: lines for food, kind passers-by and scent news on corners and
+// What the pack finds on Rustaveli: lines for food and scent news on corners and
 // fences, in each language. A pickup keeps a random number; the line is picked from it, so a save
 // shows the same text. The lists have the same length in every language.
 import { LANG, type Lang } from './i18n';
 
-export const LINES: Record<Lang, { food: string[]; friend: string[]; news: string[] }> = {
+export const LINES: Record<Lang, { food: string[]; news: string[] }> = {
   ru: {
     food: [
       'кусок хачапури, упавший с лавочки',
@@ -12,13 +12,6 @@ export const LINES: Record<Lang, { food: string[]; friend: string[]; news: strin
       'полпирожка с картошкой',
       'миску у входа в кафе: кто-то оставил для своих',
       'хинкали без хвостика: хвостик кто-то уже съел',
-    ],
-    friend: [
-      'Бабушка с пакетом почесала за ухом и встала так, чтобы прикрыть от патруля.',
-      'Студенты сели на ступеньки и спрятали собаку за рюкзаками.',
-      'Продавец чурчхелы громко торгуется с патрульным, пока собака проходит мимо.',
-      'Туристы фотографируют собаку и заслоняют её от всего проспекта.',
-      'Дворник ставит метлу так, будто собаки тут и не было.',
     ],
     news: [
       'Метка рыжего с Вардисубани: «У Оперы сегодня раздают сосиски. Не проспите».',
@@ -46,13 +39,6 @@ export const LINES: Record<Lang, { food: string[]; friend: string[]; news: strin
       'a bowl by a café door, left out for the locals',
       'a khinkali without its knob: someone already ate the knob',
     ],
-    friend: [
-      'A granny with a shopping bag scratched behind the ear and stood so the patrol can’t see.',
-      'Students sat down on the steps and hid the dog behind their backpacks.',
-      'The churchkhela seller is haggling loudly with an officer while the dog slips past.',
-      'Tourists are taking pictures of the dog and blocking it from the whole avenue.',
-      'The street sweeper leans his broom as if there never was a dog here.',
-    ],
     news: [
       'A mark from the ginger one from Vardisubani: “They are handing out sausages by the Opera today. Don’t miss it.”',
       'News on the fence: the pigeons at Kashveti are on strike, no bread for three days.',
@@ -79,13 +65,6 @@ export const LINES: Record<Lang, { food: string[]; friend: string[]; news: strin
       'კაფის შესასვლელთან ჯამი, ვიღაცამ თავისიანებისთვის დატოვა',
       'კუდის გარეშე ხინკალი: კუდი ვიღაცამ უკვე შეჭამა',
     ],
-    friend: [
-      'პარკიანმა ბებიამ ყურს უკან მოფხანა და ისე დადგა, რომ პატრულს არ დაენახა.',
-      'სტუდენტები კიბეზე ჩამოსხდნენ და ძაღლი ზურგჩანთებს უკან დამალეს.',
-      'ჩურჩხელის გამყიდველი პატრულს ხმამაღლა ევაჭრება, ძაღლი კი გვერდით ჩაუვლის.',
-      'ტურისტები ძაღლს სურათებს უღებენ და მთელ გამზირს ეფარებიან.',
-      'მეეზოვე ცოცხს ისე დგამს, თითქოს აქ ძაღლი არც ყოფილა.',
-    ],
     news: [
       'ვარდისუბნელი წითურას ნიშანი: «დღეს ოპერასთან სოსისებს არიგებენ. არ დაგეძინოთ».',
       'ამბები ღობიდან: ქაშვეთთან მტრედებმა გაფიცვა გამოაცხადეს, მესამე დღეა პური არ არის.',
@@ -106,7 +85,6 @@ export const LINES: Record<Lang, { food: string[]; friend: string[]; news: strin
 };
 
 export const FOOD = LINES[LANG].food;
-export const FRIEND = LINES[LANG].friend;
 export const NEWS = LINES[LANG].news;
 
 export const pick = <T>(list: T[], n: number) => list[n % list.length];

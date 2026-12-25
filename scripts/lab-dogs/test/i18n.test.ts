@@ -25,7 +25,7 @@ test('every language has every text, with the same placeholders', () => {
 
 test('the finds have as many lines in every language, so a save shows the same one', () => {
   for (const lang of ['en', 'ka'] as const)
-    for (const k of ['food', 'friend', 'news'] as const) assert.equal(LINES[lang][k].length, LINES.ru[k].length, `${lang}.${k}`);
+    for (const k of ['food', 'news'] as const) assert.equal(LINES[lang][k].length, LINES.ru[k].length, `${lang}.${k}`);
 });
 
 test('kit texts: every dog, action, ending and landmark', () => {

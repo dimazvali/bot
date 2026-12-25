@@ -9,7 +9,7 @@ import { Sound } from './audio';
 import { Stage, TIMES, type TimeOfDay } from './stage';
 import { Fog, type FogSave } from './fog';
 import { Minimap } from './minimap';
-import { FOOD, FRIEND, NEWS, pick } from './flavor';
+import { FOOD, NEWS, pick } from './flavor';
 import { PICKUP, cornerId } from './rules';
 import { Corners, markedBoards } from './corners';
 import { t, agent, localizeKit, localizeDom } from './i18n';
@@ -194,8 +194,8 @@ class Game {
   /** Cells the selected dog can walk to this turn (for the markers over passers-by). */
   private badgeReach: Cell[] = [];
 
-  /** City markers: over a passer-by a dog stands by (covered) or can reach this turn (available);
-   *  over a dog the patrols won't notice (unseen: covered by a friend, or standing by a passer-by). */
+  /** City markers: over a passer-by a dog stands by (friend) or can reach this turn (available);
+   *  over a dog the patrols won't notice (unseen: standing by a passer-by). */
   private drawBadges() {
     if (!this.city) return;
     const near = (a: Cell, b: Cell) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) <= 1;
@@ -204,7 +204,7 @@ class Game {
     for (const [id, w] of walkers) {
       const covering = pack.some((c) => near(c, w.cell));
       const open = !covering && this.badgeReach.some((c) => near(c, w.cell));
-      this.stage.setBadge(id, covering ? 'covered' : open ? 'available' : null);
+      this.stage.setBadge(id, covering ? 'friend' : open ? 'available' : null);
     }
     for (const d of this.state.dogs) {
       const c = this.shownDogs[d.id];
@@ -309,6 +309,13 @@ class Game {
     return tree && this.seen(tree) ? tree : null;
   }
 
+  /** A tap on a tree: its board if a dog stands right by it, else a nudge to come closer. */
+  private tapTree(tree: Cell) {
+    const near = (Object.values(this.shownDogs) as Cell[]).some((c) => Math.max(Math.abs(c[0] - tree[0]), Math.abs(c[1] - tree[1])) <= 1);
+    if (near) this.openTree(tree);
+    else this.toast(t('treeFar'), 3500);
+  }
+
   private openTree(tree: Cell) {
     void this.board().open(cornerId(tree, this.levelId), t('treeTitle', { place: this.placeNear(tree) }), null);
   }
@@ -331,6 +338,14 @@ class Game {
       if (!id.startsWith(mine)) continue; // boards of the other city mission
       const tree = this.trees.get(id.slice(2).replace('-', ','));
       if (tree && this.seen(tree)) list.push({ id: 100000 + tree[0] * 1000 + tree[1], kind: 'marked', cell: tree, label: String(this.marked[id]) });
+    }
+    // the mark sign on the trunk of every tree a dog stands by: tap it to read and leave marks
+    const signs = new Set<string>();
+    for (const c of Object.values(this.shownDogs) as Cell[]) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const tree = this.trees.get(c[0] + dx + ',' + (c[1] + dz));
+      if (!tree || signs.has(tree[0] + ',' + tree[1])) continue;
+      signs.add(tree[0] + ',' + tree[1]);
+      list.push({ id: -1 - (tree[0] * 1000 + tree[1]), kind: 'treeMark', cell: tree });
     }
     this.stage.setPickups(list);
   }
@@ -357,6 +372,8 @@ class Game {
     try {
       // a game saved before the finds were scattered gets this game's finds and corners
       if (this.city && !data.state.pickups) data.state.pickups = this.state.pickups;
+      // saves from before the kind-passer-by find was dropped
+      if (data.state.pickups) data.state.pickups = data.state.pickups.filter((p) => (p.kind as string) !== 'friend');
       if (this.city && !data.state.walkers) data.state.walkers = this.state.walkers;
       this.state = data.state;
       this.syncShown();
@@ -438,7 +455,7 @@ class Game {
     if (this.pending && cell && sameCell(cell, this.pending.target)) { void this.confirm(); return; }
     // a tap on a plane tree opens its board (the aimed path, if any, stays)
     const tree = this.treeAt(x, y);
-    if (tree) { this.openTree(tree); return; }
+    if (tree) { this.tapTree(tree); return; }
     if (!cell || !this.selected) { this.pending = null; this.refresh(); return; }
     const own = this.world.dog(this.state, this.selected);
     if (sameCell(cell, own.cell)) { this.pending = null; this.refresh(); return; }
@@ -651,7 +668,6 @@ class Game {
         case 'pickup': {
           const name = this.kit.rules.dogs[e.dog].label, she = e.dog === 'nana';
           if (e.kind === 'food') { void this.sound.play(e.dog); this.toast(t(she ? 'foodF' : 'food', { name: agent(e.dog, name), what: pick(FOOD, e.text), n: PICKUP.foodAp })); }
-          if (e.kind === 'friend') { void this.sound.play('sniff'); this.toast(t('friend', { line: pick(FRIEND, e.text), name }), 7000); }
           if (e.kind === 'news') {
             void this.sound.play('sniff');
             const line = pick(NEWS, e.text), cell = this.state.pickups?.find((p) => p.id === e.id)?.cell;

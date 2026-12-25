@@ -17,7 +17,7 @@ export interface Dog {
 /** Things lying about the city (city missions only): food (+2 AP), a kind passer-by (cover for the
  *  coming patrol phase), and scent news on corners and fences (+1 AP and a line of gossip). News is
  *  hidden until Bublik sniffs nearby or a dog steps on it by chance. */
-export type PickupKind = 'food' | 'friend' | 'news';
+export type PickupKind = 'food' | 'news';
 export interface Pickup { id: number; kind: PickupKind; cell: Cell; taken: boolean; found: boolean; text: number }
 
 export const PICKUP = { foodAp: 2, newsAp: 1, sniffRadius: 10 };
@@ -236,17 +236,16 @@ export class World {
     for (let b = 0; b < bands; b++) place('news', b, (c) => byWall(c) >= 1, fixed, b);
     for (let b = 0; b < bands; b++) {
       place('food', b, () => true, rng, Math.floor(rng() * 1000));
-      if (b % 2 === 1) place('friend', b, () => true, rng, Math.floor(rng() * 1000));
     }
     // and along the shortest way out, close to it, so a pack that keeps moving meets one every two rounds or so
     const route = this.routeOut();
-    for (let i = PERK_EVERY, n = 0; i < route.length - 4; i += PERK_EVERY, n++) {
+    for (let i = PERK_EVERY; i < route.length - 4; i += PERK_EVERY) {
       const p = route[i];
       for (let tries = 0; tries < 60; tries++) {
         const c: Cell = [p[0] + Math.floor(rng() * 11) - 5, p[1] + Math.floor(rng() * 11) - 5];
         if (!ok(c) || manhattan(c, p) < 2) continue;
         busy.add(key(c));
-        out.push({ id: out.length, kind: n % 3 === 2 ? 'friend' : 'food', cell: c, taken: false, found: false, text: Math.floor(rng() * 1000) });
+        out.push({ id: out.length, kind: 'food', cell: c, taken: false, found: false, text: Math.floor(rng() * 1000) });
         break;
       }
     }
@@ -356,7 +355,6 @@ export class World {
     p.found = true;
     if (p.kind === 'food') dog.ap += PICKUP.foodAp;
     if (p.kind === 'news') dog.ap += PICKUP.newsAp;
-    if (p.kind === 'friend') dog.cover = s.round;
     ev.push({ t: 'pickup', dog: dog.id, id: p.id, kind: p.kind, text: p.text });
   }
 

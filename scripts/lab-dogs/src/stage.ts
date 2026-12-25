@@ -79,7 +79,7 @@ export const yawOf = (f: [number, number]) => Math.atan2(f[0], f[1]);
 /** Food finds are drawn as one of these (ui/items), picked by the find's id. */
 const FOOD_ICONS = ['bone', 'sausages', 'food', 'water'];
 /** Markers over actors and finds (ui/items, pins anchored at their bottom tip). */
-const ITEM_ICONS = [...FOOD_ICONS, 'friend', 'covered', 'available', 'unseen'];
+const ITEM_ICONS = [...FOOD_ICONS, 'friend', 'available', 'unseen'];
 
 function loadImage(src: string) {
   const img = new Image();
@@ -485,6 +485,15 @@ export class Stage {
       t.colorSpace = THREE.SRGBColorSpace;
       this.textures.set(k, t);
     }));
+    if (this.isCity && !this.textures.has('treeMark')) {
+      const img = await loadImage(items + 'tree-mark.svg');
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      (c.getContext('2d') as CanvasRenderingContext2D).drawImage(img, 0, 0, 128, 128);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      this.textures.set('treeMark', t);
+    }
     if (this.isCity && !this.bubble) {
       const paw = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ic.walk.replace(/currentColor/g, '#102938'));
       [this.bubble, this.paw] = await Promise.all([loadImage(items + 'tree-news.svg'), loadImage(paw)]);
@@ -563,7 +572,13 @@ export class Stage {
       if (!sp) {
         const map = p.kind === 'food' ? this.textures.get(FOOD_ICONS[p.id % FOOD_ICONS.length]) : this.textures.get(p.kind);
         sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: map ?? null, depthTest: false, toneMapped: false }));
-        if (p.kind === 'marked') {
+        sp.userData.kind = p.kind;
+        sp.userData.cell = p.cell;
+        if (p.kind === 'treeMark') {
+          // on the trunk, under the crown (drawn over it)
+          sp.position.copy(center(p.cell, 1.0));
+          sp.scale.setScalar(1.0);
+        } else if (p.kind === 'marked') {
           // over the crown, its tail pointing down at the tree
           sp.center.set(0.5, 0);
           sp.position.copy(center(p.cell, 3.4));
@@ -956,9 +971,14 @@ export class Stage {
     return { cell, actor };
   }
 
-  /** City: the plane tree drawn under the pointer, if any. */
+  /** City: the plane tree under the pointer: its mark sign on the trunk (generous hit area), or the trunk itself. */
   pickTree(clientX: number, clientY: number): Cell | null {
     if (!this.city) return null;
+    for (const sp of this.pickupSprites.values()) {
+      if (!sp.visible || sp.userData.kind !== 'treeMark') continue;
+      const s = this.toScreen(sp.position);
+      if (Math.hypot(s.x - clientX, s.y - clientY) < 26) return sp.userData.cell as Cell;
+    }
     this.aim(clientX, clientY);
     return this.city.treeAt(this.raycaster);
   }

@@ -154,13 +154,14 @@ test('start: officers are scattered along their own patrols, away from the pack,
   assert.deepEqual(world.initialState().guards.map((g) => g.cell), level.patrols && Object.keys(level.patrols).sort().map((id) => level.actors.find((a) => a.id === id)!.cell), 'without rng: the level as drawn');
 });
 
-test('pickups: laid out along the avenue, and food, a passer-by and scent news do what they say', () => {
+test('pickups: laid out along the avenue, and food and scent news do what they say', () => {
   let seed = 11;
   const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const s = world.initialState(rng);
   const list = s.pickups ?? [];
   const count = (k: string) => list.filter((p) => p.kind === k).length;
-  assert.ok(count('food') >= 12 && count('friend') >= 6 && count('news') >= 12, `enough of each (${count('food')}/${count('friend')}/${count('news')})`);
+  assert.ok(count('food') >= 12 && count('news') >= 12, `enough of each (${count('food')}/${count('news')})`);
+  assert.equal(count('friend'), 0, 'no kind-passer-by finds any more');
   for (const p of list) {
     assert.equal(level.grid[p.cell[1]][p.cell[0]], 0, 'on open floor');
     assert.ok(s.dogs.every((d) => Math.abs(d.cell[0] - p.cell[0]) + Math.abs(d.cell[1] - p.cell[1]) > 8), 'not at the start');
@@ -170,16 +171,16 @@ test('pickups: laid out along the avenue, and food, a passer-by and scent news d
 
   // Put one of each right next to Bublik (open floor east of him) and walk over them.
   const b = world.dog(s, 'bublik');
-  const [f, fr] = [list.find((p) => p.kind === 'food')!, list.find((p) => p.kind === 'friend')!];
+  const [f, fr] = list.filter((p) => p.kind === 'food');
   const path = world.dogReach(s, 'bublik');
   const two = [...path.values()].find((p) => p.length === 2)!;
   f.cell = [...two[0]] as Cell;
   fr.cell = [...two[1]] as Cell;
   const ap = b.ap;
   const ev = world.walk(s, 'bublik', two[1])!;
-  assert.ok(ev.some((e) => e.t === 'pickup' && e.kind === 'food') && ev.some((e) => e.t === 'pickup' && e.kind === 'friend'));
-  assert.equal(b.ap, ap - 2 + 2, 'two steps paid, two AP of food back');
-  assert.equal(b.cover, s.round, 'covered for this round');
+  assert.ok(ev.some((e) => e.t === 'pickup' && e.kind === 'food') && ev.filter((e) => e.t === 'pickup' && e.kind === 'food').length === 2);
+  assert.equal(b.ap, ap - 2 + 4, 'two steps paid, two finds of food back');
+  assert.equal(b.cover, undefined, 'food gives no cover');
   assert.ok(f.taken && fr.taken);
 
   // Sniffing finds the news around Bublik.

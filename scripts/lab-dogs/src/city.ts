@@ -167,14 +167,15 @@ export class CityScenery {
     for (const s of this.sectors.values()) if (s.group.visible) this.refreshSector(s);
   }
 
-  /** The plane tree under this ray (crown or trunk, as drawn now), if any. */
+  /** The plane tree whose trunk is under this ray (as drawn now), if any: the crown is left out, so a tap
+   *  on the ground beneath it is a move. */
   treeAt(ray: THREE.Raycaster): Cell | null {
     let best: { d: number; cell: Cell } | null = null;
     const hits: THREE.Intersection[] = [];
     for (const s of this.sectors.values()) {
       if (!s.group.visible) continue;
       for (const b of s.props) {
-        if (!b.tree || !b.mesh.visible) continue;
+        if (!b.tree || b.crown || !b.mesh.visible) continue;
         hits.length = 0;
         b.mesh.raycast(ray, hits);
         for (const h of hits) {
