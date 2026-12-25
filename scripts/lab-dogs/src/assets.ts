@@ -4,12 +4,15 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { AudioManifest, Level, ModelManifest, Rules } from './data';
+import type { Person } from './people';
 
 export const ICONS = ['alert', 'ap', 'bark', 'end_turn', 'exit', 'eye', 'help', 'lock', 'restart', 'run', 'sniff', 'walk'] as const;
 export type IconName = (typeof ICONS)[number];
 
+export type MissionId = 'sololaki' | 'lisi' | 'rustaveli';
+
 export interface Mission {
-  id: 'sololaki' | 'rustaveli';
+  id: MissionId;
   /** Folder of the mission's own files, relative to the game root. */
   dir: string;
   level: string;
@@ -19,10 +22,13 @@ export interface Mission {
 
 export const MISSIONS: Mission[] = [
   { id: 'sololaki', dir: '', level: 'design/sololaki.json', rules: 'design/rules.json', kind: 'yard' },
+  { id: 'lisi', dir: 'lisi/', level: 'design/lisi.json', rules: 'design/rules-lisi.json', kind: 'city' },
   { id: 'rustaveli', dir: 'rustaveli/', level: 'design/rustaveli.json', rules: 'design/rules-rustaveli.json', kind: 'city' },
 ];
 
 export interface Kit {
+  /** The game's root URL (shared actors, portraits, icons). */
+  root: string;
   mission: Mission;
   level: Level;
   rules: Rules;
@@ -31,6 +37,14 @@ export interface Kit {
   gltf: Map<string, GLTF>;
   icons: Record<IconName, string>;
   loadModel(key: string): Promise<GLTF>;
+  /** City: the passers-by figures (models/people at the root), fetched on first use. */
+  people(): Promise<People>;
+}
+
+export interface People {
+  list: Person[];
+  bytes: Map<string, ArrayBuffer>;
+  parse(glb: ArrayBuffer): Promise<GLTF>;
 }
 
 async function json<T>(url: string): Promise<T> {
@@ -81,5 +95,16 @@ export async function loadKit(root: string, mission: Mission, onProgress: (done:
   const tick = () => onProgress(++done, total);
   const iconList = await Promise.all(ICONS.map(async (n) => { const t = await text(root + 'ui/' + n + '.svg'); tick(); return [n, t] as const; }));
   await Promise.all(upFront.map((k) => loadModel(k).then(tick)));
-  return { mission, level, rules, models, audio, gltf, icons: Object.fromEntries(iconList) as Record<IconName, string>, loadModel };
+  let people: Promise<People> | null = null;
+  const loadPeople = () => (people ??= (async () => {
+    const dir = root + 'models/people/';
+    const list = await json<Person[]>(dir + 'people.json');
+    const bytes = new Map(await Promise.all(list.map(async (p) => {
+      const r = await fetch(dir + p.file);
+      if (!r.ok) throw new Error(p.file + ': ' + r.status);
+      return [p.id, await r.arrayBuffer()] as const;
+    })));
+    return { list, bytes, parse: (glb: ArrayBuffer) => loader.parseAsync(glb, '') };
+  })());
+  return { root, mission, level, rules, models, audio, gltf, icons: Object.fromEntries(iconList) as Record<IconName, string>, loadModel, people: loadPeople };
 }

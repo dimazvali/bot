@@ -8,7 +8,7 @@ import type { Fog } from './fog';
 
 const PALETTE: Record<string, [number, number, number]> = {
   floor: [216, 190, 155], park: [133, 163, 103], street: [137, 150, 161], avenue: [54, 85, 104],
-  wall: [147, 92, 66], explored: [60, 83, 96], unknown: [13, 32, 43],
+  water: [62, 128, 158], wall: [147, 92, 66], explored: [60, 83, 96], unknown: [13, 32, 43],
 };
 
 export interface MiniActor { cell: Cell; color: string; size?: number }
@@ -42,15 +42,17 @@ export class Minimap {
     this.ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
     this.img = this.bctx.createImageData(this.w, this.h);
     this.px = new Uint32Array(this.img.data.buffer);
-    const n = this.w * this.h, types = new Uint8Array(n), names = ['floor', 'park', 'street', 'avenue'];
-    ['park', 'street', 'avenue'].forEach((name, k) => { for (const i of L.surface?.[name] ?? []) types[i] = k + 1; });
+    const n = this.w * this.h, types = new Uint8Array(n), names = ['floor', 'park', 'street', 'avenue', 'water'];
+    // water (Lisi) is drawn as water, not as a wall, although the dogs cannot cross it
+    ['park', 'street', 'avenue', 'water'].forEach((name, k) => { for (const i of L.surface?.[name] ?? []) types[i] = k + 1; });
     const rgba = (c: number[], k = 1) => ((255 << 24) | (Math.round(c[2] * k) << 16) | (Math.round(c[1] * k) << 8) | Math.round(c[0] * k)) >>> 0;
     this.lit = new Uint32Array(n);
     this.dim = new Uint32Array(n);
     for (let i = 0; i < n; i++) {
       const wall = L.grid[Math.floor(i / this.w)][i % this.w];
-      this.lit[i] = rgba(wall ? PALETTE.wall : PALETTE[names[types[i]]]);
-      this.dim[i] = rgba(wall ? PALETTE.explored : PALETTE[names[types[i]]], 0.55);
+      const solid = wall && names[types[i]] !== 'water';
+      this.lit[i] = rgba(solid ? PALETTE.wall : PALETTE[names[types[i]]]);
+      this.dim[i] = rgba(solid ? PALETTE.explored : PALETTE[names[types[i]]], 0.55);
     }
     let drag = false;
     const pick = (e: PointerEvent) => {

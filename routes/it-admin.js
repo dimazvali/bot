@@ -332,6 +332,21 @@ router.post('/blackout/scores/:id/delete', requireAuth, form, async function(req
   } catch (e) { next(e); }
 });
 
+// ── BARK & ORDER CORNERS (dimazvali.com/lab/dogs/?m=rustaveli) ──
+// players' marks on the scent corners (lib/lab-dogs-corners.js, one store shared with the game's API)
+var dogsCorners = require('../lib/lab-dogs-corners').store(fb);
+router.get('/dogs', requireAuth, async function(req, res, next) {
+  try {
+    res.render('it/admin/dogs', { marks: await dogsCorners.recent(), flash: { ok: req.query.ok || null } });
+  } catch (e) { next(e); }
+});
+router.post('/dogs/:corner/:id/delete', requireAuth, form, async function(req, res, next) {
+  try {
+    await dogsCorners.remove(req.params.corner, req.params.id);
+    res.redirect('/admin/dogs?ok=' + encodeURIComponent('Метка удалена'));
+  } catch (e) { next(e); }
+});
+
 // ── LAB INDEX (dimazvali.com/lab/) ───────────────────────
 // which cards are shown, my ratings, launch dates, my order and the default sort; kept here in lab_index/state,
 // rendered by routes/dimazvali.js from labAdmin.current() (one process, see lib/lab-index-admin.js)

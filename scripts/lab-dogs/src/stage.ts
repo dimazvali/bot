@@ -7,11 +7,15 @@ import type { Cell } from './data';
 import { CityScenery } from './city';
 import type { Fog } from './fog';
 import { FogShader } from './fogShader';
+import { bake, stride, variant } from './people';
+import { Terrain } from './terrain';
 
 /** Height of the cell overlays: just above the yard floor; in the city above the road tiles, whose
  *  asphalt and markings reach 0.042. */
 const GROUND_Y = 0.025;
 const CITY_GROUND_Y = 0.05;
+/** Over relief the overlays lie on each cell's own slope, a little higher (the tiles are triangles). */
+const RELIEF_GROUND_Y = 0.09;
 const TARGET = new THREE.Vector3(11, 2.1, 11);
 const OFFSET = new THREE.Vector3(16, 21, 22);
 const VIEW_H = 34;
@@ -55,13 +59,33 @@ interface ActorView {
   gone: boolean;
   /** Out of the pack's sight (fog of war). */
   fogHidden: boolean;
+  /** Passers-by: the clip played when standing (Idle, or LookDown at a dog), and cells per walk cycle. */
+  rest?: string;
+  stride?: number;
 }
 
 interface Tween { t: number; dur: number; step: (k: number) => void; done: () => void }
 
 const ease = (k: number) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
-const center = (c: Cell, y = 0) => new THREE.Vector3(c[0] + 0.5, y, c[1] + 0.5);
+/** Layers of a move (where it can go, the path, its end) that also show faintly through houses in the city. */
+const GHOSTED = new Set<string>(['reach', 'path', 'pathDanger', 'runDest', 'target', 'hover']);
+
+/** Ground height at a world point: 0 on flat levels, the relief on Lisi (set by the Stage). */
+let groundAt = (_x: number, _z: number) => 0;
+const center = (c: Cell, y = 0) => new THREE.Vector3(c[0] + 0.5, y + groundAt(c[0] + 0.5, c[1] + 0.5), c[1] + 0.5);
 export const yawOf = (f: [number, number]) => Math.atan2(f[0], f[1]);
+
+/** A bone, for the food marker (the kit has no such icon). */
+/** Food finds are drawn as one of these (ui/items), picked by the find's id. */
+const FOOD_ICONS = ['bone', 'sausages', 'food', 'water'];
+/** Markers over actors and finds (ui/items, pins anchored at their bottom tip). */
+const ITEM_ICONS = [...FOOD_ICONS, 'friend', 'covered', 'available', 'unseen'];
+
+function loadImage(src: string) {
+  const img = new Image();
+  img.src = src;
+  return img.decode().then(() => img);
+}
 
 function svgTexture(svg: string, fg: string, bg: string | null, size = 128): Promise<THREE.Texture> {
   const coloured = svg.replace(/currentColor/g, fg);
@@ -135,10 +159,13 @@ export class Stage {
   private ring: THREE.Mesh;
   private textures = new Map<string, THREE.Texture>();
   private raycaster = new THREE.Raycaster();
-  private ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private cameraTween: { from: THREE.Vector3; to: THREE.Vector3; z0: number; z1: number; t: number; dur: number } | null = null;
   /** Extra cells whose view must stay clear of tree crowns (path target, hover). */
   focusCells: Cell[] = [];
+  private hoverCell: Cell | null = null;
+  private ghosts = new Map<LayerName, THREE.InstancedMesh>();
+  private holePts = Array.from({ length: 6 }, () => new THREE.Vector4());
+  private forward = new THREE.Vector3();
   readonly city: CityScenery | null = null;
   private fogShader: FogShader | null = null;
   /** Camera offset from its target; a city view looks down steeper and can turn. */
@@ -146,10 +173,25 @@ export class Stage {
   private heading = 158;
   private headingTween: { from: number; to: number; t: number; dur: number } | null = null;
   private isCity: boolean;
-  private get groundY() { return this.isCity ? CITY_GROUND_Y : GROUND_Y; }
+  private get groundY() { return this.terrain.data ? RELIEF_GROUND_Y : this.isCity ? CITY_GROUND_Y : GROUND_Y; }
+  readonly terrain: Terrain;
+
+  /** Where a ray meets the ground: the plane y = 0 on flat levels, the relief found in a few steps otherwise. */
+  private hitGround(ray: THREE.Ray, out: THREE.Vector3) {
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    if (!ray.intersectPlane(plane, out)) return null;
+    if (!this.terrain.data) return out;
+    for (let i = 0; i < 6; i++) {
+      plane.constant = -this.terrain.at(out.x, out.z);
+      if (!ray.intersectPlane(plane, out)) return null;
+    }
+    return out;
+  }
 
   constructor(private host: HTMLElement, private kit: Kit, fog: Fog | null = null) {
     this.isCity = kit.mission.kind === 'city';
+    this.terrain = new Terrain(kit.level);
+    groundAt = (x, z) => this.terrain.at(x, z);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
@@ -179,7 +221,7 @@ export class Stage {
     this.controls.addEventListener('change', () => this.clampTarget());
 
     this.lights();
-    if (fog) this.fogShader = new FogShader(kit.level.columns, kit.level.rows, fog);
+    if (fog) this.fogShader = new FogShader(kit.level.columns, kit.level.rows, fog, this.terrain);
     if (this.isCity) this.city = new CityScenery(this.scene, kit, fog, this.fogShader);
     this.buildYard();
     this.buildLayers();
@@ -317,6 +359,55 @@ export class Stage {
     this.resetActors();
   }
 
+  /** A passer-by. Until their own models arrive they are copies of Niniko, each dressed in a shade of its own.
+   *  Placed at `cell`, which also becomes its home for resetActors(). */
+  addWalker(id: string, cell: Cell, n: number) {
+    const known = this.actors.get(id);
+    if (known) { known.home.cell = [...cell] as Cell; return; }
+    // The figure arrives a moment later: one of the ten base people, in a look of its own for this n.
+    const model = new THREE.Group();
+    const root = new THREE.Group();
+    root.name = 'walker:' + id;
+    root.add(model);
+    this.scene.add(root);
+    const view: ActorView = {
+      id, root, model, mixer: new THREE.AnimationMixer(model), actions: new Map(), current: null, yaw: 0,
+      home: { cell: [...cell] as Cell, yaw: 0 }, height: 2, gone: false, fogHidden: false,
+    };
+    this.actors.set(id, view);
+    root.position.copy(center(cell));
+    void this.kit.people().then(async (people) => {
+      const person = people.list[n % people.list.length];
+      const look = variant(person, 'rustaveli.' + n);
+      const g = await people.parse(bake(people.bytes.get(person.id) as ArrayBuffer, look));
+      g.scene.updateMatrixWorld(true);
+      g.scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        m.castShadow = true;
+        m.receiveShadow = true;
+        // details switched off in this look are scaled to nothing: skip drawing them
+        if (m.getWorldScale(new THREE.Vector3()).x < 0.001) m.visible = false;
+      });
+      // a pale shape where houses or crowns hide them, so a dog can find one to stand by
+      this.addSilhouette(g.scene, '#f1e4c6');
+      model.add(g.scene);
+      for (const clip of g.animations) view.actions.set(clip.name, view.mixer.clipAction(clip, g.scene));
+      view.stride = stride(look);
+      view.height = new THREE.Box3().setFromObject(g.scene).max.y;
+      this.play(view, 'Idle');
+      view.mixer.setTime(Math.random() * 3);
+    }).catch((err) => console.warn('passer-by', id, err));
+  }
+
+  /** A passer-by's standing clip: looks down at a dog right next to it, else idles. Walking goes on. */
+  setRest(id: string, clip: 'Idle' | 'LookDown') {
+    const a = this.actors.get(id);
+    if (!a || a.rest === clip) return;
+    a.rest = clip;
+    if (a.current !== a.actions.get('Walk')) this.play(a, 'Idle');
+  }
+
   /** A flat copy drawn only where scenery hides the actor (walls, crowns, cars). */
   private addSilhouette(model: THREE.Object3D, color: string) {
     const mat = new THREE.MeshBasicMaterial({ color, depthFunc: THREE.GreaterDepth, depthWrite: false });
@@ -361,6 +452,18 @@ export class Stage {
       mesh.frustumCulled = false;
       this.scene.add(mesh);
       this.layers.set(name, mesh);
+      // City: the cells a move can go to also show faintly through the houses, so a corner never hides them
+      if (this.isCity && GHOSTED.has(name)) {
+        const ghost = new THREE.InstancedMesh(geo, mat.clone(), n);
+        (ghost.material as THREE.MeshBasicMaterial).opacity = 0.32;
+        (ghost.material as THREE.MeshBasicMaterial).depthTest = false;
+        ghost.count = 0;
+        ghost.renderOrder = 30 + order;
+        ghost.position.copy(mesh.position);
+        ghost.frustumCulled = false;
+        this.scene.add(ghost);
+        this.ghosts.set(name, ghost);
+      }
     }
   }
 
@@ -374,6 +477,18 @@ export class Stage {
     const lockTex = await tex('lock', 'lock', '#fff5d9', '#3b4a50');
     await tex('alert', 'alert', '#fff5d9', '#e8453a');
     await tex('eye', 'eye', '#fff5d9', '#e8453a');
+    await tex('news', 'sniff', '#fff5d9', '#3f7f86');
+    const items = this.kit.root + 'ui/items/';
+    const loader = new THREE.TextureLoader();
+    await Promise.all(ITEM_ICONS.filter((k) => !this.textures.has(k)).map(async (k) => {
+      const t = await loader.loadAsync(items + k + '.png');
+      t.colorSpace = THREE.SRGBColorSpace;
+      this.textures.set(k, t);
+    }));
+    if (this.isCity && !this.bubble) {
+      const paw = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ic.walk.replace(/currentColor/g, '#102938'));
+      [this.bubble, this.paw] = await Promise.all([loadImage(items + 'tree-news.svg'), loadImage(paw)]);
+    }
     for (const e of this.kit.level.exits) {
       const cx = e.cells.reduce((s, c) => s + c[0] + 0.5, 0) / e.cells.length;
       const cz = e.cells.reduce((s, c) => s + c[1] + 0.5, 0) / e.cells.length;
@@ -391,6 +506,87 @@ export class Stage {
         this.lockSprites.push(lock);
       }
     }
+  }
+
+  // ---------- pickups ----------
+
+  private pickupSprites = new Map<number, THREE.Sprite>();
+  private bubble: HTMLImageElement | null = null;
+  private paw: HTMLImageElement | null = null;
+  private badges = new Map<string, THREE.Sprite>();
+
+  /** The tree bubble (360 × 144, text box 22,18 316 × 84) with a paw and the label. */
+  private bubbleTexture(label: string) {
+    const c = document.createElement('canvas');
+    c.width = 360; c.height = 144;
+    const g = c.getContext('2d') as CanvasRenderingContext2D;
+    if (this.bubble) g.drawImage(this.bubble, 0, 0, 360, 144);
+    g.font = '800 62px Unbounded, system-ui, sans-serif';
+    const w = g.measureText(label).width, icon = 64, gap = 14;
+    const x = 180 - (icon + gap + w) / 2;
+    if (this.paw) g.drawImage(this.paw, x, 28, icon, icon);
+    g.fillStyle = '#102938';
+    g.textBaseline = 'middle';
+    g.fillText(label, x + icon + gap, 62);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  /** A marker over an actor's head (covered, available, unseen…), or none. It moves with the actor. */
+  setBadge(id: string, key: string | null) {
+    const a = this.actors.get(id);
+    let sp = this.badges.get(id);
+    if (!a || !key) { if (sp) sp.visible = false; return; }
+    if (!sp) {
+      sp = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, toneMapped: false }));
+      sp.center.set(0.5, 0);
+      sp.renderOrder = 28;
+      a.root.add(sp);
+      this.badges.set(id, sp);
+    }
+    const map = this.textures.get(key) ?? null;
+    if (sp.material.map !== map) { sp.material.map = map; sp.material.needsUpdate = true; }
+    const s = this.isCity ? 1.1 : 0.55;
+    sp.scale.set(s, s, 1);
+    sp.position.set(0, a.height + (this.isCity ? 0.3 : 0.15), 0);
+    sp.visible = true;
+  }
+
+  /** Show these pickups (the ones the pack can see), hide every other. */
+  /** Finds on the ground, and a speech bubble with the count over each plane tree with marks (kind 'marked'). */
+  setPickups(list: { id: number; kind: string; cell: Cell; label?: string }[]) {
+    const keep = new Set<number>();
+    for (const p of list) {
+      keep.add(p.id);
+      let sp = this.pickupSprites.get(p.id);
+      if (!sp) {
+        const map = p.kind === 'food' ? this.textures.get(FOOD_ICONS[p.id % FOOD_ICONS.length]) : this.textures.get(p.kind);
+        sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: map ?? null, depthTest: false, toneMapped: false }));
+        if (p.kind === 'marked') {
+          // over the crown, its tail pointing down at the tree
+          sp.center.set(0.5, 0);
+          sp.position.copy(center(p.cell, 3.4));
+          sp.scale.set(2.6, 1.04, 1);
+        } else {
+          sp.position.copy(center(p.cell, this.isCity ? 1.3 : 0.8));
+          sp.scale.setScalar(this.isCity ? 1.3 : 0.65);
+        }
+        sp.renderOrder = 29;
+        sp.userData.y = sp.position.y;
+        this.scene.add(sp);
+        this.pickupSprites.set(p.id, sp);
+      }
+      if (p.kind === 'marked' && sp.userData.label !== p.label) {
+        const m = sp.material;
+        m.map?.dispose();
+        m.map = this.bubbleTexture(p.label ?? '');
+        m.needsUpdate = true;
+        sp.userData.label = p.label;
+      }
+      sp.visible = true;
+    }
+    for (const [id, sp] of this.pickupSprites) if (!keep.has(id)) sp.visible = false;
   }
 
   // ---------- camera ----------
@@ -452,7 +648,7 @@ export class Stage {
     const hit = new THREE.Vector3();
     for (const [x, y] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) {
       this.raycaster.setFromCamera(new THREE.Vector2(x, y), this.camera);
-      if (this.raycaster.ray.intersectPlane(this.ground, hit)) out.push([hit.x, hit.z]);
+      if (this.hitGround(this.raycaster.ray, hit)) out.push([hit.x, hit.z]);
     }
     return out;
   }
@@ -479,7 +675,7 @@ export class Stage {
     if (cells.length) {
       const x = cells.reduce((s, c) => s + c[0] + 0.5, 0) / cells.length;
       const z = cells.reduce((s, c) => s + c[1] + 0.5, 0) / cells.length;
-      to = new THREE.Vector3(x, 0.3, z);
+      to = new THREE.Vector3(x, 0.3 + groundAt(x, z), z);
     } else to = TARGET.clone();
     this.cameraTween = { from: this.controls.target.clone(), to, z0: this.camera.zoom, z1: zoom, t: 0, dur };
   }
@@ -487,6 +683,7 @@ export class Stage {
   // ---------- actors ----------
 
   private play(a: ActorView, name: string, timeScale = 1) {
+    if (name === 'Idle' && a.rest) name = a.rest;
     const next = a.actions.get(name) ?? a.actions.get('Idle');
     if (!next) return;
     next.timeScale = timeScale;
@@ -546,7 +743,10 @@ export class Stage {
     const to = center(cell);
     const f: [number, number] = [Math.sign(to.x - from.x), Math.sign(to.z - from.z)];
     if (f[0] || f[1]) void this.face(id, f, Math.min(0.12, dur * 0.5));
-    this.play(a, clip ?? (run && a.actions.has('Run') ? 'Run' : 'Walk'), run && !a.actions.has('Run') ? 1.5 : 1);
+    // a passer-by's feet keep pace with the ground: one walk cycle per stride
+    const walk = a.stride && a.actions.get('Walk');
+    if (walk) this.play(a, 'Walk', walk.getClip().duration / (a.stride as number) / dur);
+    else this.play(a, clip ?? (run && a.actions.has('Run') ? 'Run' : 'Walk'), run && !a.actions.has('Run') ? 1.5 : 1);
     await this.tween(dur, (k) => { a.root.position.lerpVectors(from, to, k); });
   }
 
@@ -600,7 +800,7 @@ export class Stage {
   actorScreen(id: string): { x: number; y: number } | null {
     const a = this.actors.get(id);
     if (!a || !a.root.visible) return null;
-    return this.toScreen(a.root.position.clone().setY(a.height * 0.5));
+    return this.toScreen(a.root.position.clone().setY(a.root.position.y + a.height * 0.5));
   }
 
   toScreen(p: THREE.Vector3) {
@@ -696,25 +896,33 @@ export class Stage {
   private layerGeo!: THREE.BufferGeometry;
 
   setCells(name: LayerName, cells: Cell[], color?: string) {
-    let mesh = this.layers.get(name);
-    if (!mesh) return;
-    if (cells.length > mesh.instanceMatrix.count) {
-      // Grow the layer: a city can show more cells than a yard has.
-      const bigger = new THREE.InstancedMesh(this.layerGeo, mesh.material, Math.max(cells.length, mesh.instanceMatrix.count * 2));
-      bigger.renderOrder = mesh.renderOrder;
-      bigger.position.copy(mesh.position);
-      bigger.frustumCulled = false;
-      mesh.removeFromParent();
-      mesh.dispose();
-      this.scene.add(bigger);
-      this.layers.set(name, bigger);
-      mesh = bigger;
+    if (name === 'hover') this.hoverCell = cells[0] ?? null;
+    for (const store of [this.layers, this.ghosts]) {
+      let mesh = store.get(name);
+      if (!mesh) continue;
+      if (cells.length > mesh.instanceMatrix.count) {
+        // Grow the layer: a city can show more cells than a yard has.
+        const bigger = new THREE.InstancedMesh(this.layerGeo, mesh.material, Math.max(cells.length, mesh.instanceMatrix.count * 2));
+        bigger.renderOrder = mesh.renderOrder;
+        bigger.position.copy(mesh.position);
+        bigger.frustumCulled = false;
+        mesh.removeFromParent();
+        mesh.dispose();
+        this.scene.add(bigger);
+        store.set(name, bigger);
+        mesh = bigger;
+      }
+      const m = new THREE.Matrix4(), target = mesh;
+      target.count = cells.length;
+      cells.forEach((c, i) => {
+        // on relief the square lies on the cell's slope: y = centre + sx·x + sz·z
+        const p = this.terrain.plane(c);
+        m.set(1, 0, 0, c[0] + 0.5, p.sx, 1, p.sz, p.y, 0, 0, 1, c[1] + 0.5, 0, 0, 0, 1);
+        target.setMatrixAt(i, m);
+      });
+      target.instanceMatrix.needsUpdate = true;
+      if (color) (target.material as THREE.MeshBasicMaterial).color.set(color);
     }
-    const m = new THREE.Matrix4();
-    mesh.count = cells.length;
-    cells.forEach((c, i) => { m.makeTranslation(c[0] + 0.5, 0, c[1] + 0.5); mesh.setMatrixAt(i, m); });
-    mesh.instanceMatrix.needsUpdate = true;
-    if (color) (mesh.material as THREE.MeshBasicMaterial).color.set(color);
   }
 
   selectRing(id: string | null, color = '#ffffff') {
@@ -728,12 +936,10 @@ export class Stage {
 
   /** Ground cell under the pointer, and an actor if the pointer is near one (generous hit area). */
   pick(clientX: number, clientY: number, actorIds: string[]): { cell: Cell | null; actor: string | null } {
-    const r = this.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
-    this.raycaster.setFromCamera(ndc, this.camera);
+    const r = this.aim(clientX, clientY);
     const hit = new THREE.Vector3();
     let cell: Cell | null = null;
-    if (this.raycaster.ray.intersectPlane(this.ground, hit)) {
+    if (this.hitGround(this.raycaster.ray, hit)) {
       const c: Cell = [Math.floor(hit.x), Math.floor(hit.z)];
       if (c[0] >= 0 && c[1] >= 0 && c[0] < this.kit.level.columns && c[1] < this.kit.level.rows) cell = c;
     }
@@ -748,6 +954,20 @@ export class Stage {
       if (d < best) { best = d; actor = id; }
     }
     return { cell, actor };
+  }
+
+  /** City: the plane tree drawn under the pointer, if any. */
+  pickTree(clientX: number, clientY: number): Cell | null {
+    if (!this.city) return null;
+    this.aim(clientX, clientY);
+    return this.city.treeAt(this.raycaster);
+  }
+
+  /** Points the raycaster through this screen point; returns the canvas rect. */
+  private aim(clientX: number, clientY: number) {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    this.raycaster.setFromCamera(new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1), this.camera);
+    return r;
   }
 
   // ---------- frame ----------
@@ -783,13 +1003,15 @@ export class Stage {
     }
     this.stepLight(dt);
     this.followSun();
+    for (const [id, sp] of this.pickupSprites) if (sp.visible) sp.position.y = sp.userData.y + Math.sin(this.clock.elapsedTime * 2.4 + id) * 0.12;
     for (const a of this.actors.values()) if (a.root.visible) a.mixer.update(dt);
     for (const [id, s] of this.alertSprites) {
       const a = this.actors.get(id);
       if (a) s.position.set(a.root.position.x, a.height + 0.55 + Math.sin(this.clock.elapsedTime * 6) * 0.05, a.root.position.z);
     }
     if (this.ringOwner && this.ring.visible) {
-      this.ring.position.set(this.ringOwner.root.position.x, this.groundY + 0.005, this.ringOwner.root.position.z);
+      const rp = this.ringOwner.root.position;
+      this.ring.position.set(rp.x, this.groundY + 0.005 + groundAt(rp.x, rp.z), rp.z);
       this.ring.visible = this.ringOwner.root.visible;
     }
     this.controls.update();
@@ -797,17 +1019,32 @@ export class Stage {
       this.camera.updateMatrixWorld();
       this.corners = this.viewCorners();
       this.city.update(this.footprint(this.corners));
+      this.updateHoles();
       const sig = this.corners.map((c) => Math.round(c[0]) + ',' + Math.round(c[1])).join(';');
       if (sig !== this.cornerSig) { this.cornerSig = sig; this.onView?.(); }
     } else this.updateCrowns();
     this.renderer.render(this.scene, this.camera);
   }
 
+  /** City: see-through holes in the houses around the dogs, the aimed cell and the hovered one. */
+  private updateHoles() {
+    if (!this.fogShader) return;
+    const pts: THREE.Vector4[] = [];
+    const add = (x: number, y: number, z: number, r: number) => { if (pts.length < this.holePts.length) pts.push(this.holePts[pts.length].set(x, y, z, r)); };
+    for (const id of ['bublik', 'nana', 'gela']) {
+      const a = this.actors.get(id);
+      if (a && a.root.visible) add(a.root.position.x, a.root.position.y + 0.4, a.root.position.z, 0.95);
+    }
+    for (const c of this.focusCells) add(c[0] + 0.5, 0.3, c[1] + 0.5, 0.8);
+    if (this.hoverCell) add(this.hoverCell[0] + 0.5, 0.3, this.hoverCell[1] + 0.5, 0.7);
+    this.fogShader.setHoles(pts, this.camera.getWorldDirection(this.forward));
+  }
+
   /** Hide a tree's crown while it covers an actor or a cell the player is aiming at. */
   private updateCrowns() {
     if (!this.crowns.length) return;
     const pts: THREE.Vector3[] = [];
-    for (const a of this.actors.values()) if (a.root.visible && !this.kit.rules.neutralActors.includes(a.id)) pts.push(a.root.position.clone().setY(a.height * 0.6));
+    for (const a of this.actors.values()) if (a.root.visible && !this.kit.rules.neutralActors.includes(a.id)) pts.push(a.root.position.clone().setY(a.root.position.y + a.height * 0.6));
     for (const c of this.focusCells) pts.push(center(c, 0.1));
     const dir = new THREE.Vector3();
     this.camera.getWorldDirection(dir);

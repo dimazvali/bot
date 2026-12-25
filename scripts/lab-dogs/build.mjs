@@ -11,7 +11,7 @@ if (args.includes('--test')) {
 } else {
   const opts = { entryPoints: ['src/main.ts'], bundle: true, format: 'esm', target: 'es2020',
     outfile: '../../public/lab/dogs/game.js', external: ['three', 'three/addons/*'],
-    minify: !args.includes('--watch'), sourcemap: false, legalComments: 'none', logLevel: 'info' };
+    minify: !args.includes('--watch'), charset: 'utf8', sourcemap: false, legalComments: 'none', logLevel: 'info' };
   if (args.includes('--watch')) { const ctx = await esbuild.context(opts); await ctx.watch(); }
   else await esbuild.build(opts);
 }

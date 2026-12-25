@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import levelJson from '../../../public/lab/dogs/rustaveli/design/rustaveli.json';
 import rulesJson from '../../../public/lab/dogs/rustaveli/design/rules-rustaveli.json';
 import type { Cell, FogRules, Level, Rules } from '../src/data';
-import { World, DIRS } from '../src/rules';
+import { World, DIRS, cornerId, PERK_EVERY, WALKER } from '../src/rules';
 import { Fog, clearRay } from '../src/fog';
 
 const level = levelJson as unknown as Level;
@@ -110,7 +110,7 @@ test('every exit and Niniko can be reached from the metro, well inside 132 round
     const d = Math.min(...e.cells.map((c) => dist.get(world.idx(c)) ?? Infinity));
     assert.ok(d < rules.rounds * rules.apPerDog, e.id + ' at ' + d);
   }
-  const nin = Math.min(...DIRS.map((d) => dist.get(world.idx([world.niniko[0] + d[0], world.niniko[1] + d[1]])) ?? Infinity));
+  const nin = Math.min(...DIRS.map((d) => dist.get(world.idx([world.niniko![0] + d[0], world.niniko![1] + d[1]])) ?? Infinity));
   assert.ok(nin < Infinity, 'a cell next to Niniko');
 });
 
@@ -127,4 +127,153 @@ test('a patrol phase of 23 officers is quick, and they keep to their routes', ()
   world.forecast(s);
   world.dogReach(s, 'bublik');
   assert.ok(performance.now() - t1 < 80, 'forecast and reach are fast enough for every tap');
+});
+
+test('start: officers are scattered along their own patrols, away from the pack, facing both ways', () => {
+  let seed = 7;
+  const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let westward = 0, eastward = 0;
+  for (let run = 0; run < 5; run++) {
+    const s = world.initialState(rng);
+    const cells = new Set<string>();
+    for (const g of s.guards) {
+      const route = level.patrols[g.id];
+      assert.ok(route.some((c) => c[0] === g.cell[0] && c[1] === g.cell[1]), g.id + ' starts on its patrol');
+      assert.deepEqual(route[(g.wp + route.length - 1) % route.length], g.cell, g.id + ' walks to the next waypoint');
+      for (const d of s.dogs) {
+        assert.ok(Math.abs(d.cell[0] - g.cell[0]) + Math.abs(d.cell[1] - g.cell[1]) >= 14, g.id + ' starts away from the pack');
+        assert.ok(!world.sees(g.cell, g.facing, d.cell), g.id + ' does not see a dog at the start');
+      }
+      cells.add(g.cell.join(','));
+      if (g.facing[0] < 0) westward++;
+      if (g.facing[0] > 0) eastward++;
+    }
+    assert.equal(cells.size, s.guards.length, 'no two officers on one cell');
+  }
+  assert.ok(westward > 10 && eastward > 10, `both directions (west ${westward}, east ${eastward})`);
+  assert.deepEqual(world.initialState().guards.map((g) => g.cell), level.patrols && Object.keys(level.patrols).sort().map((id) => level.actors.find((a) => a.id === id)!.cell), 'without rng: the level as drawn');
+});
+
+test('pickups: laid out along the avenue, and food, a passer-by and scent news do what they say', () => {
+  let seed = 11;
+  const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const s = world.initialState(rng);
+  const list = s.pickups ?? [];
+  const count = (k: string) => list.filter((p) => p.kind === k).length;
+  assert.ok(count('food') >= 12 && count('friend') >= 6 && count('news') >= 12, `enough of each (${count('food')}/${count('friend')}/${count('news')})`);
+  for (const p of list) {
+    assert.equal(level.grid[p.cell[1]][p.cell[0]], 0, 'on open floor');
+    assert.ok(s.dogs.every((d) => Math.abs(d.cell[0] - p.cell[0]) + Math.abs(d.cell[1] - p.cell[1]) > 8), 'not at the start');
+  }
+  assert.ok(list.filter((p) => p.kind === 'news').every((p) => !p.found), 'news starts hidden');
+  assert.equal(world.initialState().pickups, undefined, 'the yard has none');
+
+  // Put one of each right next to Bublik (open floor east of him) and walk over them.
+  const b = world.dog(s, 'bublik');
+  const [f, fr] = [list.find((p) => p.kind === 'food')!, list.find((p) => p.kind === 'friend')!];
+  const path = world.dogReach(s, 'bublik');
+  const two = [...path.values()].find((p) => p.length === 2)!;
+  f.cell = [...two[0]] as Cell;
+  fr.cell = [...two[1]] as Cell;
+  const ap = b.ap;
+  const ev = world.walk(s, 'bublik', two[1])!;
+  assert.ok(ev.some((e) => e.t === 'pickup' && e.kind === 'food') && ev.some((e) => e.t === 'pickup' && e.kind === 'friend'));
+  assert.equal(b.ap, ap - 2 + 2, 'two steps paid, two AP of food back');
+  assert.equal(b.cover, s.round, 'covered for this round');
+  assert.ok(f.taken && fr.taken);
+
+  // Sniffing finds the news around Bublik.
+  const n = list.find((p) => p.kind === 'news')!;
+  n.cell = [b.cell[0] + 3, b.cell[1]] as Cell;
+  world.special(s, 'bublik');
+  assert.ok(n.found, 'the nose finds the news');
+});
+
+test('scent corners are message boards: the same cells and first marks in every game, food moves', () => {
+  const world = new World(level, rules);
+  const game = (s0: number) => {
+    let seed = s0;
+    return world.initialState(() => ((seed = (seed * 16807) % 2147483647) / 2147483647)).pickups!;
+  };
+  const a = game(7), b = game(424242);
+  const corners = (p: typeof a) => p.filter((x) => x.kind === 'news').map((x) => cornerId(x.cell) + ':' + x.text);
+  assert.equal(corners(a).length, 14);
+  assert.equal(new Set(corners(a)).size, 14, 'distinct corners');
+  assert.deepEqual(corners(a), corners(b));
+  assert.ok(corners(a).every((c) => /^r-\d{1,3}-\d{1,3}:\d+$/.test(c)));
+  const food = (p: typeof a) => p.filter((x) => x.kind === 'food').map((x) => cornerId(x.cell)).join();
+  assert.notEqual(food(a), food(b));
+});
+
+test('fog: the debug reveal shows everything but saves and restores the real fog', () => {
+  const toy = { id: 'test', columns: 12, rows: 12, grid: Array.from({ length: 12 }, () => Array(12).fill(0)) };
+  const f = new Fog(toy, { radii: { bublik: 2 }, boost: 0 });
+  const b = { id: 'bublik', cell: [2, 2] as Cell };
+  f.update([b]);
+  const before = f.save();
+  f.revealAll(true);
+  assert.ok(f.visible([11, 11]) && f.revealed);
+  f.update([{ ...b, cell: [9, 9] as Cell }]);
+  assert.ok(f.visible([0, 11]), 'stays open while the dogs move');
+  assert.deepEqual(f.save(), before, 'the save keeps the real fog');
+  f.revealAll(false);
+  f.update([b]);
+  assert.ok(!f.explored([11, 11]) && f.visible([2, 2]));
+});
+
+const seededRng = (s0: number) => { let seed = s0; return () => ((seed = (seed * 16807) % 2147483647) / 2147483647); };
+
+test('finds along the way out: about one every two rounds of walking, close to the shortest route', () => {
+  const world = new World(level, rules);
+  const route = world.routeOut();
+  assert.ok(route.length > 500, `a long way (${route.length})`);
+  const s = world.initialState(seededRng(5));
+  const perks = (s.pickups ?? []).filter((p) => p.kind !== 'news');
+  const near = perks.filter((p) => route.some((c) => Math.abs(c[0] - p.cell[0]) <= 5 && Math.abs(c[1] - p.cell[1]) <= 5));
+  assert.ok(near.length >= Math.floor(route.length / PERK_EVERY) * 0.9, `${near.length} near the route of ${route.length}`);
+});
+
+test('passers-by stroll their stretches, and a dog stopped beside one is not noticed', () => {
+  const world = new World(level, rules);
+  const s = world.initialState(seededRng(9));
+  const walkers = s.walkers ?? [];
+  assert.ok(walkers.length >= Math.floor(world.routeOut().length / WALKER.every) * 0.8, `enough passers-by (${walkers.length})`);
+  const road = new Set([...(level.surface?.avenue ?? []), ...(level.surface?.street ?? [])]);
+  for (const w of walkers) {
+    assert.ok(w.route.length >= WALKER.minRoute && w.route.every((c) => level.grid[c[1]][c[0]] === 0));
+    assert.ok(w.route.every((c) => !road.has(c[1] * level.columns + c[0])), 'passers-by keep off the carriageway');
+    assert.deepEqual(w.cell, w.route[w.i]);
+  }
+  // put a dog next to a passer-by, right in front of an officer who would otherwise see it
+  const w = walkers[0], g = s.guards[0];
+  const dog = s.dogs[0];
+  dog.cell = [w.cell[0] + 1, w.cell[1]] as Cell;
+  g.cell = [dog.cell[0] + 3, dog.cell[1]] as Cell;
+  g.facing = [-1, 0];
+  g.memory = null;
+  s.guards = [g];
+  const before = w.route.map((c) => c.join()).indexOf(w.cell.join());
+  const ev = world.patrolPhase(s);
+  assert.ok(ev.some((e) => e.t === 'cover' && e.dog === dog.id), 'covered');
+  assert.ok(!ev.some((e) => e.t === 'spot'), 'not spotted');
+  assert.notEqual(w.route.map((c) => c.join()).indexOf(w.cell.join()), before, 'the passer-by walked on');
+});
+
+test('an officer who spots a dog radios the others nearby, who go and look', () => {
+  const world = new World(level, rules);
+  const s = world.initialState();
+  const [a, b, far] = s.guards;
+  const dog = s.dogs[0];
+  for (const d of s.dogs.slice(1)) d.rescued = true; // one dog, so nobody is caught before the others move
+  s.walkers = [];
+  a.cell = [dog.cell[0] + 7, dog.cell[1]] as Cell; a.facing = [-1, 0];
+  b.cell = [dog.cell[0] + 4, dog.cell[1] + 10] as Cell; b.facing = [1, 0];
+  far.cell = [dog.cell[0] + 60, dog.cell[1]] as Cell;
+  for (const g of s.guards) g.memory = null;
+  s.guards = [a, b, far];
+  const ev = world.patrolPhase(s);
+  const radio = ev.find((e) => e.t === 'radio') as Extract<(typeof ev)[number], { t: 'radio' }> | undefined;
+  assert.ok(radio && radio.guard === a.id, 'radioed');
+  assert.ok(radio!.to.includes(b.id) && !radio!.to.includes(far.id), 'only those in range');
+  assert.ok(ev.some((e) => e.t === 'guardTurn' && e.guard === b.id && e.mode === 'search'), 'the other goes and looks');
 });

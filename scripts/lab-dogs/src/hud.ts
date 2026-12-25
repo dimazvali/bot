@@ -2,8 +2,9 @@
 import type { Kit, IconName } from './assets';
 import type { DogId, State } from './rules';
 import { DOG_IDS } from './rules';
+import { t } from './i18n';
 
-export type ActionId = 'walk' | 'run' | 'special';
+export type ActionId = 'walk' | 'run' | 'special' | 'tree';
 
 export interface ActionView {
   id: ActionId;
@@ -46,7 +47,7 @@ export class Hud {
       b.style.setProperty('--dog', d.color);
       b.setAttribute('aria-label', d.label);
       b.innerHTML = `<img src="${d.portrait}" alt="" width="384" height="384"><span class="meta"><span class="dog-name">${d.label}</span>` +
-        `<span class="pips">${'<i></i>'.repeat(kit.rules.apPerDog)}</span><span class="free">на свободе</span></span>`;
+        `<span class="pips">${'<i></i>'.repeat(kit.rules.apPerDog)}</span><span class="free">${t('free')}</span></span>`;
       b.addEventListener('click', () => h.selectDog(id));
       bar.appendChild(b);
       this.portraits.set(id, b);
@@ -59,6 +60,31 @@ export class Hud {
     $('#help').addEventListener('click', () => this.showHelp(true));
     $('#help-close').addEventListener('click', () => this.showHelp(false));
     $('#help-dialog').addEventListener('click', (e) => { if (e.target === e.currentTarget) this.showHelp(false); });
+    this.bindPopups();
+  }
+
+  /** Phone pop-ups: the mission list and the settings menu. Menu items press the desktop buttons. */
+  private bindPopups() {
+    const close = () => document.querySelectorAll<HTMLElement>('[data-pop]').forEach((b) => {
+      b.setAttribute('aria-expanded', 'false');
+      $('#' + b.dataset.pop).hidden = true;
+    });
+    document.querySelectorAll<HTMLElement>('[data-pop]').forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const pop = $('#' + b.dataset.pop), open = pop.hidden;
+      close();
+      pop.hidden = !open;
+      b.setAttribute('aria-expanded', String(open));
+    }));
+    document.querySelectorAll<HTMLElement>('[data-proxy]').forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (b.dataset.close !== undefined) close();
+      $(b.dataset.proxy as string).click();
+    }));
+    document.addEventListener('pointerdown', (e) => {
+      if (!(e.target as HTMLElement).closest('.pop,[data-pop]')) close();
+    });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   }
 
   showHelp(on: boolean) {
@@ -78,8 +104,12 @@ export class Hud {
       b.classList.toggle('sel', d.id === selected);
       b.classList.toggle('rescued', d.rescued);
       b.disabled = d.rescued;
-      b.querySelectorAll('.pips i').forEach((p, i) => p.classList.toggle('on', i < d.ap));
-      b.title = d.rescued ? 'на свободе' : `${d.ap} ОД`;
+      // Food can lift AP above the usual count: add pips for the extra.
+      const pips = b.querySelector('.pips') as HTMLElement, want = Math.max(this.kit.rules.apPerDog, d.ap);
+      if (pips.children.length !== want) pips.innerHTML = '<i></i>'.repeat(want);
+      pips.querySelectorAll('i').forEach((p, i) => p.classList.toggle('on', i < d.ap));
+      b.classList.toggle('covered', !!d.cover && d.cover >= s.round);
+      b.title = d.rescued ? t('free') : `${d.ap} ${t('ap')}`;
     }
     const panel = $('#actions');
     const dog = selected ? s.dogs.find((d) => d.id === selected) : null;
@@ -87,7 +117,7 @@ export class Hud {
     if (dog && !dog.rescued) {
       const r = this.kit.rules.dogs[dog.id];
       $('#sel-name').textContent = r.label;
-      $('#sel-ap').textContent = `${dog.ap} ОД`;
+      $('#sel-ap').textContent = `${dog.ap} ${t('ap')}`;
       panel.style.setProperty('--dog', r.color);
       const list = $('#action-list');
       list.innerHTML = '';
@@ -111,16 +141,18 @@ export class Hud {
   setSound(muted: boolean) {
     const b = $('#sound');
     b.classList.toggle('off', muted);
-    b.setAttribute('aria-label', muted ? 'Включить звук' : 'Выключить звук');
+    b.setAttribute('aria-label', t(muted ? 'soundOn' : 'soundOff'));
     b.setAttribute('aria-pressed', String(!muted));
+    $('#m-sound').textContent = t(muted ? 'off' : 'on');
   }
 
-  setTime(t: 'morning' | 'day' | 'evening') {
+  setTime(time: 'morning' | 'day' | 'evening') {
     const b = $('#time');
-    b.dataset.time = t;
-    const label = { morning: 'Утро', day: 'День', evening: 'Вечер' }[t];
-    b.title = `${label} — нажми, чтобы сменить время суток (L)`;
-    b.setAttribute('aria-label', `Время суток: ${label}`);
+    b.dataset.time = time;
+    const label = t(time);
+    b.title = t('timeTitle', { label });
+    b.setAttribute('aria-label', t('timeAria', { label }));
+    $('#m-time').textContent = label.toLowerCase();
   }
 
   banner(text: string | null) {
@@ -144,7 +176,7 @@ export class Hud {
     el.hidden = !outcome;
     if (!outcome) return;
     el.dataset.outcome = outcome;
-    $('#end-title').textContent = outcome === 'escape' ? 'Свобода!' : outcome === 'capture' ? 'Поймали' : 'Не успели';
+    $('#end-title').textContent = t(outcome === 'escape' ? 'endEscape' : outcome === 'capture' ? 'endCapture' : 'endTimeout');
     $('#end-text').textContent = this.kit.rules.ui[outcome];
   }
 

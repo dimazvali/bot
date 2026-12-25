@@ -33,6 +33,8 @@ export interface Level {
   instances: Instance[];
   actors: ActorSpec[];
   exits: { id: string; cells: Cell[] }[];
+  /** Relief (Lisi): ground height at each cell corner, (rows + 1) × (columns + 1), in world units. */
+  heights?: number[][];
   patrols: Record<string, Cell[]>;
   id?: string;
   links?: Link[];
@@ -81,6 +83,8 @@ export interface Rules {
     viewAngleDeg: number;
     captureManhattan: number;
     memoryRounds: number;
+    /** An officer who spots a dog radios the others within this many cells (Manhattan). */
+    radio?: number;
   };
   neutralActors: string[];
   fog?: FogRules;

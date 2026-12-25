@@ -8,7 +8,43 @@ export type DogId = (typeof DOG_IDS)[number];
 /** Neighbour order fixed by the rules: north, east, south, west. */
 export const DIRS: Cell[] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
-export interface Dog { id: DogId; cell: Cell; ap: number; rescued: boolean; exit: string | null }
+export interface Dog {
+  id: DogId; cell: Cell; ap: number; rescued: boolean; exit: string | null;
+  /** A kind passer-by covers the dog: officers do not notice it while round <= cover. */
+  cover?: number;
+}
+
+/** Things lying about the city (city missions only): food (+2 AP), a kind passer-by (cover for the
+ *  coming patrol phase), and scent news on corners and fences (+1 AP and a line of gossip). News is
+ *  hidden until Bublik sniffs nearby or a dog steps on it by chance. */
+export type PickupKind = 'food' | 'friend' | 'news';
+export interface Pickup { id: number; kind: PickupKind; cell: Cell; taken: boolean; found: boolean; text: number }
+
+export const PICKUP = { foodAp: 2, newsAp: 1, sniffRadius: 10 };
+
+/** Finds along the shortest way from the start to an exit: one every this many cells of it (about every
+ *  two rounds of a dog's walk), food twice as often as a kind passer-by. */
+export const PERK_EVERY = 12;
+
+/** Passers-by (city missions): they stroll back and forth along a stretch of pavement, `steps` cells a round.
+ *  A dog that ends its turn right next to one (sides or corners) goes unnoticed by the officers that round. */
+export const WALKER = { steps: 2, every: 22, minRoute: 6, maxRoute: 14 };
+
+export interface Walker { id: string; cell: Cell; route: Cell[]; i: number; dir: 1 | -1 }
+
+/** A scent corner's id on the server, where players leave their own marks: the same cell in every game. */
+/** A message board's id on the server: r- on Rustaveli, l- on Lisi, then the cell. */
+export const cornerId = (c: Cell, level?: string) => `${level === 'lisi' ? 'l' : 'r'}-${c[0]}-${c[1]}`;
+
+/** A small seeded generator: the corners stand in the same places for everyone. */
+function seeded(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 export interface Memory { cell: Cell; dog: DogId; validFor: number }
 
@@ -42,21 +78,29 @@ export interface State {
   forecast: boolean;
   noises: Noise[];
   seq: number;
+  pickups?: Pickup[];
+  walkers?: Walker[];
 }
 
 export type GameEvent =
   | { t: 'move'; actor: string; cell: Cell; run: boolean; hop?: boolean }
   | { t: 'spot'; guard: string; dog: DogId; cell: Cell; first: boolean }
+  | { t: 'radio'; guard: string; to: string[]; cell: Cell }
+  | { t: 'cover'; dog: DogId; by: string }
   | { t: 'rescue'; dog: DogId; exit: string }
   | { t: 'noise'; cell: Cell; radius: number; by: string }
   | { t: 'ability'; dog: DogId; kind: 'sniff' | 'help' | 'bark' }
   | { t: 'door' }
+  | { t: 'pickup'; dog: DogId; id: number; kind: PickupKind; text: number }
   | { t: 'guardTurn'; guard: string; mode: GuardMode }
   | { t: 'capture'; guard: string; dog: DogId }
   | { t: 'round'; round: number }
   | { t: 'over'; outcome: Outcome };
 
 export type GuardMode = 'chase' | 'search' | 'noise' | 'patrol';
+/** Why a special cannot be used: the dog is out, the door is already open, too far from Niniko,
+ *  already used this round, not enough AP. */
+export type BlockReason = 'gone' | 'open' | 'far' | 'used' | 'ap' | 'none';
 
 const key = (c: Cell) => c[0] + ',' + c[1];
 export const sameCell = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
@@ -79,7 +123,8 @@ export class World {
   private exitByCell = new Map<string, string>();
   readonly doorCells: Cell[];
   readonly patrols: Record<string, Cell[]>;
-  readonly niniko: Cell;
+  /** Niniko, whom Nana calls to open a door; Lisi has none. */
+  readonly niniko: Cell | null;
   /** Underground passages by linear index of either end: the other end. */
   private links = new Map<number, Cell>();
   readonly linkCost: number;
@@ -92,9 +137,7 @@ export class World {
     this.patrols = level.patrols;
     for (const e of level.exits) for (const c of e.cells) this.exitByCell.set(key(c), e.id);
     this.doorCells = level.exits.filter((e) => rules.exitRules[e.id] === 'requiresHelp').flatMap((e) => e.cells);
-    const nin = level.actors.find((a) => a.id === 'niniko');
-    if (!nin) throw new Error('level has no niniko');
-    this.niniko = nin.cell;
+    this.niniko = level.actors.find((a) => a.id === 'niniko')?.cell ?? null;
     this.linkCost = rules.linkCost ?? 2;
     for (const l of level.links ?? []) {
       this.links.set(this.idx(l.cells[0]), l.cells[1]);
@@ -133,7 +176,9 @@ export class World {
     return this.rules.exitRules[id] === 'open' || s.doorOpen ? id : null;
   }
 
-  initialState(): State {
+  /** The starting state. With rng, every officer starts at a random point of its own patrol, walking
+   *  either way along it (patrols are round trips), but never within 14 cells of a dog nor seeing one. */
+  initialState(rng?: () => number): State {
     const lv = this.level;
     const spec = (id: string) => {
       const a = lv.actors.find((x) => x.id === id);
@@ -146,7 +191,9 @@ export class World {
       phase: 'dogs',
       outcome: null,
       dogs: DOG_IDS.map((id) => ({ id, cell: [...spec(id).cell] as Cell, ap: this.rules.apPerDog, rescued: false, exit: null })),
-      guards: guardIds.map((id) => {
+      ...(rng ? { pickups: this.scatterPickups(rng) } : {}),
+      ...(rng ? { walkers: this.scatterWalkers(rng) } : {}),
+      guards: rng ? this.scatterGuards(guardIds, rng) : guardIds.map((id) => {
         const a = spec(id);
         return { id, cell: [...a.cell] as Cell, facing: facingFromYaw(a.yawDeg), wp: 1 % lv.patrols[id].length, memory: null };
       }),
@@ -158,6 +205,184 @@ export class World {
       noises: [],
       seq: 0,
     };
+  }
+
+  /** Lay out the pickups: the map is cut into bands across the avenue; each band gets a bowl of food,
+   *  every other one a passer-by, and one scent corner on a floor cell beside a wall (a corner or fence).
+   *  The corners are the players' message boards, so they come from a fixed seed and stand in the same
+   *  places in every game, each with its own first mark (text = band); food and passers-by are random.
+   *  Nothing within 8 cells of the pack's start, on an exit or on a link. */
+  private scatterPickups(rng: () => number): Pickup[] {
+    const dogs = DOG_IDS.map((id) => (this.level.actors.find((a) => a.id === id) as { cell: Cell }).cell);
+    const busy = new Set<string>(this.level.actors.map((a) => key(a.cell)));
+    const ok = (c: Cell) => this.tile(c) === 0 && !this.exitAt(c) && !this.linkAt(c) && !busy.has(key(c))
+      && dogs.every((d) => manhattan(d, c) > 8);
+    const byWall = (c: Cell) => DIRS.filter((d) => {
+      const n: Cell = [c[0] + d[0], c[1] + d[1]];
+      return this.inside(n) && this.tile(n) === 2;
+    }).length;
+    const out: Pickup[] = [];
+    const bands = 14, width = this.cols / bands;
+    const place = (kind: PickupKind, band: number, want: (c: Cell) => boolean, r: () => number, text: number) => {
+      for (let tries = 0; tries < 400; tries++) {
+        const c: Cell = [Math.floor((band + r()) * width), Math.floor(r() * this.rows)];
+        if (!ok(c) || !want(c)) continue;
+        busy.add(key(c));
+        out.push({ id: out.length, kind, cell: c, taken: false, found: false, text });
+        return;
+      }
+    };
+    const fixed = seeded(1913);
+    for (let b = 0; b < bands; b++) place('news', b, (c) => byWall(c) >= 1, fixed, b);
+    for (let b = 0; b < bands; b++) {
+      place('food', b, () => true, rng, Math.floor(rng() * 1000));
+      if (b % 2 === 1) place('friend', b, () => true, rng, Math.floor(rng() * 1000));
+    }
+    // and along the shortest way out, close to it, so a pack that keeps moving meets one every two rounds or so
+    const route = this.routeOut();
+    for (let i = PERK_EVERY, n = 0; i < route.length - 4; i += PERK_EVERY, n++) {
+      const p = route[i];
+      for (let tries = 0; tries < 60; tries++) {
+        const c: Cell = [p[0] + Math.floor(rng() * 11) - 5, p[1] + Math.floor(rng() * 11) - 5];
+        if (!ok(c) || manhattan(c, p) < 2) continue;
+        busy.add(key(c));
+        out.push({ id: out.length, kind: n % 3 === 2 ? 'friend' : 'food', cell: c, taken: false, found: false, text: Math.floor(rng() * 1000) });
+        break;
+      }
+    }
+    return out;
+  }
+
+  private route: Cell[] | null = null;
+
+  /** The shortest way on foot from the pack's start to the nearest exit (links left out). */
+  routeOut(): Cell[] {
+    if (this.route) return this.route;
+    const start = (this.level.actors.find((a) => a.id === 'bublik') as { cell: Cell }).cell;
+    const prev = new Int32Array(this.cols * this.rows).fill(-1);
+    const s0 = this.idx(start);
+    prev[s0] = s0;
+    const queue = [s0];
+    let end = -1;
+    for (let q = 0; q < queue.length && end < 0; q++) {
+      const k = queue[q], c: Cell = [k % this.cols, Math.floor(k / this.cols)];
+      if (this.exitAt(c)) { end = k; break; }
+      for (const d of DIRS) {
+        const n: Cell = [c[0] + d[0], c[1] + d[1]];
+        if (this.tile(n) !== 0) continue;
+        const m = this.idx(n);
+        if (prev[m] >= 0) continue;
+        prev[m] = k;
+        queue.push(m);
+      }
+    }
+    const path: Cell[] = [];
+    for (let k = end; k >= 0 && k !== s0; k = prev[k]) path.push([k % this.cols, Math.floor(k / this.cols)]);
+    return (this.route = path.reverse());
+  }
+
+  /** Passers-by along the way out: each strolls a stretch of floor of its own, starting somewhere on it. */
+  private scatterWalkers(rng: () => number): Walker[] {
+    const route = this.routeOut();
+    const dogs = DOG_IDS.map((id) => (this.level.actors.find((a) => a.id === id) as { cell: Cell }).cell);
+    const busy = new Set<string>(this.level.actors.map((a) => key(a.cell)));
+    const out: Walker[] = [];
+    for (let i = WALKER.every; i < route.length - 4; i += WALKER.every) {
+      const p = route[i];
+      for (let tries = 0; tries < 40; tries++) {
+        const a: Cell = [p[0] + Math.floor(rng() * 9) - 4, p[1] + Math.floor(rng() * 9) - 4];
+        if (!this.pavement(a) || this.exitAt(a) || busy.has(key(a)) || dogs.some((d) => manhattan(d, a) < 10)) continue;
+        const stretch = this.stroll(a, WALKER.minRoute + Math.floor(rng() * (WALKER.maxRoute - WALKER.minRoute + 1)), rng);
+        if (stretch.length < WALKER.minRoute) continue;
+        const at = Math.floor(rng() * stretch.length);
+        busy.add(key(a));
+        out.push({ id: 'w' + out.length, cell: [...stretch[at]] as Cell, route: stretch, i: at, dir: rng() < 0.5 ? 1 : -1 });
+        break;
+      }
+    }
+    return out;
+  }
+
+  /** Open floor off the carriageway (the level's avenue and street surfaces): where people walk. */
+  private pavement(c: Cell) {
+    if (this.tile(c) !== 0) return false;
+    this.roadway ??= new Set([...(this.level.surface?.avenue ?? []), ...(this.level.surface?.street ?? [])]);
+    return !this.roadway.has(this.idx(c));
+  }
+  private roadway: Set<number> | null = null;
+
+  /** A walk of about `len` cells from a over pavement (no exits, no links), heading one way. */
+  private stroll(a: Cell, len: number, rng: () => number): Cell[] {
+    const path: Cell[] = [a];
+    const seen = new Set([key(a)]);
+    let d = DIRS[Math.floor(rng() * 4)];
+    while (path.length < len) {
+      const c = path[path.length - 1];
+      const options = [d, ...DIRS.filter((x) => x !== d)].filter((x) => {
+        const n: Cell = [c[0] + x[0], c[1] + x[1]];
+        return this.pavement(n) && !this.exitAt(n) && !this.linkAt(n) && !seen.has(key(n));
+      });
+      if (!options.length) break;
+      d = rng() < 0.8 ? options[0] : options[Math.floor(rng() * options.length)];
+      const n: Cell = [c[0] + d[0], c[1] + d[1]];
+      seen.add(key(n));
+      path.push(n);
+    }
+    return path;
+  }
+
+  /** The passer-by right next to this cell, if any. */
+  walkerNear(s: State, c: Cell) {
+    return s.walkers?.find((w) => Math.abs(w.cell[0] - c[0]) <= 1 && Math.abs(w.cell[1] - c[1]) <= 1) ?? null;
+  }
+
+  /** An officer who spots a dog radios its cell to the others in range; they go and look. */
+  private radio(s: State, from: Guard, dog: DogId, cell: Cell, ev: GameEvent[]) {
+    const r = this.rules.guards.radio;
+    if (!r) return;
+    const to: string[] = [];
+    for (const g of s.guards) {
+      if (g === from || manhattan(g.cell, cell) > r || (g.memory && g.memory.validFor >= s.round + 1)) continue;
+      g.memory = { cell: [...cell] as Cell, dog, validFor: s.round + this.rules.guards.memoryRounds };
+      to.push(g.id);
+    }
+    if (to.length) ev.push({ t: 'radio', guard: from.id, to, cell: [...cell] as Cell });
+  }
+
+  private pickupAt(s: State, c: Cell) { return s.pickups?.find((p) => !p.taken && sameCell(p.cell, c)) ?? null; }
+
+  private take(s: State, dog: Dog, p: Pickup, ev: GameEvent[]) {
+    p.taken = true;
+    p.found = true;
+    if (p.kind === 'food') dog.ap += PICKUP.foodAp;
+    if (p.kind === 'news') dog.ap += PICKUP.newsAp;
+    if (p.kind === 'friend') dog.cover = s.round;
+    ev.push({ t: 'pickup', dog: dog.id, id: p.id, kind: p.kind, text: p.text });
+  }
+
+  /** Is this dog in plain view of officers (not covered by a passer-by)? */
+  private exposed(s: State, d: Dog) { return !(d.cover !== undefined && d.cover >= s.round); }
+
+  private scatterGuards(ids: string[], rng: () => number): Guard[] {
+    const dogs = DOG_IDS.map((id) => (this.level.actors.find((a) => a.id === id) as { cell: Cell }).cell);
+    const taken = new Set<string>();
+    const at = (route: Cell[], i: number) => {
+      const cell = route[i], next = route[(i + 1) % route.length];
+      return { cell, facing: [Math.sign(next[0] - cell[0]), Math.sign(next[1] - cell[1])] as [number, number] };
+    };
+    return ids.map((id) => {
+      const route = this.patrols[id];
+      let pick = 0;
+      for (let tries = 0; tries < 40; tries++) {
+        const i = Math.floor(rng() * route.length), { cell, facing } = at(route, i);
+        if (taken.has(key(cell)) || dogs.some((d) => manhattan(d, cell) < 14 || this.sees(cell, facing, d))) continue;
+        pick = i;
+        break;
+      }
+      const { cell, facing } = at(route, pick);
+      taken.add(key(cell));
+      return { id, cell: [...cell] as Cell, facing, wp: (pick + 1) % route.length, memory: null };
+    });
   }
 
   // ---------- sight ----------
@@ -303,6 +528,7 @@ export class World {
 
   /** Spot checks for a dog standing on cell c during the dog phase. */
   private spotCheck(s: State, dog: Dog, ev: GameEvent[]) {
+    if (!this.exposed(s, dog)) return;
     for (const g of s.guards) {
       if (!this.sees(g.cell, g.facing, dog.cell)) continue;
       const first = !g.memory;
@@ -330,6 +556,8 @@ export class World {
       const hop = manhattan(dog.cell, c) > 1;
       dog.cell = [...c] as Cell;
       ev.push({ t: 'move', actor: dog.id, cell: [...c] as Cell, run, ...(hop ? { hop } : {}) });
+      const p = this.pickupAt(s, c);
+      if (p) this.take(s, dog, p, ev);
       const exit = this.openExitAt(s, c);
       if (exit) { this.rescue(s, dog, exit, ev); return; }
       this.spotCheck(s, dog, ev);
@@ -370,17 +598,18 @@ export class World {
     ev.push({ t: 'noise', cell: [...cell] as Cell, radius, by });
   }
 
-  /** Why a dog's special is unavailable, or null if it can be used now. */
-  specialBlock(s: State, dogId: DogId): string | null {
-    if (!this.canAct(s, dogId)) return 'Собака уже не во дворе';
+  /** Why a dog's special is unavailable (a code the interface puts into words), or null if it can be used now. */
+  specialBlock(s: State, dogId: DogId): BlockReason | null {
+    if (!this.canAct(s, dogId)) return 'gone';
     const kind = this.rules.dogs[dogId].special;
     const a = this.rules.actions[kind];
     const dog = this.dog(s, dogId);
     if (kind === 'help') {
-      if (s.doorOpen || s.helpUsed) return 'Подъезд уже открыт';
-      if (manhattan(dog.cell, this.niniko) > (a.range ?? 1)) return 'Подойди вплотную к Нинико';
-    } else if (s.usedThisRound.includes(dogId)) return 'Уже в этом раунде';
-    if (dog.ap < a.cost) return 'Не хватает ОД';
+      if (!this.niniko) return 'none';
+      if (s.doorOpen || s.helpUsed) return 'open';
+      if (manhattan(dog.cell, this.niniko) > (a.range ?? 1)) return 'far';
+    } else if (s.usedThisRound.includes(dogId)) return 'used';
+    if (dog.ap < a.cost) return 'ap';
     return null;
   }
 
@@ -391,7 +620,12 @@ export class World {
     const dog = this.dog(s, dogId);
     dog.ap -= a.cost;
     const ev: GameEvent[] = [{ t: 'ability', dog: dogId, kind }];
-    if (kind === 'sniff') { s.usedThisRound.push(dogId); s.forecast = true; }
+    if (kind === 'sniff') {
+      s.usedThisRound.push(dogId);
+      s.forecast = true;
+      // Bublik's nose also finds the scent news around him.
+      for (const p of s.pickups ?? []) if (p.kind === 'news' && dist2(p.cell, dog.cell) <= PICKUP.sniffRadius ** 2) p.found = true;
+    }
     if (kind === 'bark') { s.usedThisRound.push(dogId); this.addNoise(s, dog.cell, a.noise ?? 9, dogId, ev); }
     if (kind === 'help') {
       s.helpUsed = true;
@@ -458,7 +692,7 @@ export class World {
   }
 
   private visibleDog(s: State, g: Guard): Dog | null {
-    const seen = this.activeDogs(s).filter((d) => this.sees(g.cell, g.facing, d.cell));
+    const seen = this.activeDogs(s).filter((d) => this.exposed(s, d) && this.sees(g.cell, g.facing, d.cell));
     seen.sort((a, b) => dist2(a.cell, g.cell) - dist2(b.cell, g.cell) || (a.id < b.id ? -1 : 1));
     return seen[0] ?? null;
   }
@@ -482,6 +716,11 @@ export class World {
     const ev: GameEvent[] = [];
     if (s.phase !== 'dogs') return ev;
     const G = this.rules.guards;
+    // a dog that stopped right next to a passer-by is not noticed this round
+    for (const d of this.activeDogs(s)) {
+      const w = this.walkerNear(s, d.cell);
+      if (w && this.exposed(s, d)) { d.cover = s.round; ev.push({ t: 'cover', dog: d.id, by: w.id }); }
+    }
     for (const g of s.guards) {
       const caught = this.adjacentDog(s, g);
       if (caught) { ev.push({ t: 'capture', guard: g.id, dog: caught.id }); this.finish(s, 'capture', ev); return ev; }
@@ -494,8 +733,9 @@ export class World {
       if (vis) {
         mode = 'chase'; target = vis.cell; budget = G.chaseSteps;
         const first = !g.memory;
-        g.memory = { cell: [...vis.cell] as Cell, dog: vis.id, validFor: s.round + 1 };
+        g.memory = { cell: [...vis.cell] as Cell, dog: vis.id, validFor: s.round + G.memoryRounds };
         ev.push({ t: 'spot', guard: g.id, dog: vis.id, cell: [...vis.cell] as Cell, first });
+        if (first) this.radio(s, g, vis.id, vis.cell, ev);
       } else if (g.memory && g.memory.validFor >= s.round) {
         mode = 'search'; target = g.memory.cell; budget = G.chaseSteps;
       } else if ((heard = this.heardNoise(s, g))) {
@@ -530,9 +770,20 @@ export class World {
         if (seen) {
           const first = !g.memory;
           if (mode !== 'chase' || !sameCell(target, seen.cell)) ev.push({ t: 'spot', guard: g.id, dog: seen.id, cell: [...seen.cell] as Cell, first });
-          g.memory = { cell: [...seen.cell] as Cell, dog: seen.id, validFor: s.round + 1 };
+          g.memory = { cell: [...seen.cell] as Cell, dog: seen.id, validFor: s.round + G.memoryRounds };
+          if (first) this.radio(s, g, seen.id, seen.cell, ev);
           mode = 'chase'; target = seen.cell; budget = Math.max(budget, G.chaseSteps);
         }
+      }
+    }
+
+    // The passers-by stroll on, back and forth along their stretches.
+    for (const w of s.walkers ?? []) {
+      for (let k = 0; k < WALKER.steps; k++) {
+        if (w.i + w.dir < 0 || w.i + w.dir >= w.route.length) w.dir = w.dir === 1 ? -1 : 1;
+        w.i += w.dir;
+        w.cell = [...w.route[w.i]] as Cell;
+        ev.push({ t: 'move', actor: w.id, cell: [...w.cell] as Cell, run: false });
       }
     }
 

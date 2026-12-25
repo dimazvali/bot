@@ -34,6 +34,8 @@ export class Fog {
   private wallDepth: number;
   /** Scratch for the wall spread: depth per cell, -1 = untouched (reset after each use). */
   private depth: Int8Array | null = null;
+  /** Debug: the whole map shown; the real fog waits here and is what gets saved. */
+  private hiddenFog: Uint8Array | null = null;
 
   constructor(private map: FogMap, private rules: FogRules, opts: { wallDepth?: number } = {}) {
     this.w = map.columns;
@@ -47,8 +49,18 @@ export class Fog {
   visible(c: Cell) { return this.read(c[0], c[1]) === 2; }
   explored(c: Cell) { return this.read(c[0], c[1]) > 0; }
 
+  /** Debug: show the whole map (on) or put the real fog back (off; call update() after). */
+  revealAll(on: boolean) {
+    if (on === !!this.hiddenFog) return;
+    if (on) { this.hiddenFog = this.values.slice(); this.values.fill(2); }
+    else { this.values.set(this.hiddenFog as Uint8Array); this.hiddenFog = null; }
+  }
+
+  get revealed() { return !!this.hiddenFog; }
+
   /** Recompute what the pack sees; what it saw before stays explored. boost widens Bublik's circle. */
   update(dogs: FogDog[], boost = 0) {
+    if (this.hiddenFog) return this.values;
     const { values, w, h } = this;
     const grid = this.map.grid;
     for (const k of this.current) values[k] = 1;
@@ -91,11 +103,12 @@ export class Fog {
     for (const k of queue) depth[k] = -1;
   }
 
-  reset() { this.values.fill(0); this.current = []; }
+  reset() { (this.hiddenFog ?? this.values).fill(0); this.current = []; }
 
   save(): FogSave {
     const explored: number[] = [];
-    for (let k = 0; k < this.values.length; k++) if (this.values[k] > 0) explored.push(k);
+    const real = this.hiddenFog ?? this.values;
+    for (let k = 0; k < real.length; k++) if (real[k] > 0) explored.push(k);
     return { level: this.map.id, w: this.w, h: this.h, explored };
   }
 

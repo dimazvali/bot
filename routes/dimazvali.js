@@ -1657,7 +1657,7 @@ var SITEMAP_PATHS = ['/', '/lab/', '/lab/?lang=en', '/lab/?lang=ka', '/lab/twins
     '/lab/hamsi/', '/lab/hamsi/?lang=en', '/lab/hamsi/?lang=ka',
     '/lab/ssimulator/', '/lab/ssimulator/?lang=en', '/lab/ssimulator/?lang=ka',
     '/lab/snowflake/', '/lab/snowflake/?lang=en', '/lab/snowflake/?lang=ka',
-    '/lab/dogs/'];
+    '/lab/dogs/', '/lab/dogs/?lang=en', '/lab/dogs/?lang=ka'];
 // hidden for now, put back with its card in lib/lab-index-page.js and more.js: '/lab/wine/', '/lab/wine/?lang=en'
 // /lab/toponyms/ and its word pages are appended below, where that page is set up
 
@@ -1746,6 +1746,53 @@ var labSnowflakeHtml = fs.readFileSync(path.join(__dirname, '../public/lab/snowf
 router.get(['/lab/snowflake/', '/lab/snowflake/index.html'], (req, res) => {
     res.vary('Accept-Language');
     res.type('html').send(labSnowflakePage.render(labSnowflakeHtml, labSnowflakePage.lang(req)));
+});
+
+// Bark & Order: same scheme, <head> in the visitor's language (lib/lab-dogs-page.js)
+var labDogsPage = require('../lib/lab-dogs-page');
+var labDogsHtml = fs.readFileSync(path.join(__dirname, '../public/lab/dogs/index.html'), 'utf8');
+router.get(['/lab/dogs/', '/lab/dogs/index.html'], (req, res) => {
+    res.vary('Accept-Language');
+    res.type('html').send(labDogsPage.render(labDogsHtml, labDogsPage.lang(req)));
+});
+// its scent corners on Rustaveli are message boards (lib/lab-dogs-corners.js): introduce yourself once, then leave
+// marks; every new mark goes to Telegram, it.dimazvali.com/admin/dogs deletes them
+var labDogsCorners = require('../lib/lab-dogs-corners').store(fb);
+labDogsCorners.ready().catch(function (e) { console.error('[lab-dogs] corners:', e.message); }); // fill the memory at start
+var labDogsHelloHits = new Map(), labDogsPostHits = new Map();
+router.get('/lab/dogs/api/corner', async (req, res, next) => {
+    try {
+        var r = await labDogsCorners.list(req.query.id);
+        res.set('Cache-Control', 'no-store');
+        res.status(r.error ? 400 : 200).json(r);
+    } catch (e) { next(e); }
+});
+router.get('/lab/dogs/api/marked', async (req, res, next) => {
+    try {
+        res.set('Cache-Control', 'no-store');
+        res.json(await labDogsCorners.counts());
+    } catch (e) { next(e); }
+});
+router.post('/lab/dogs/api/hello', express.json({ limit: '1kb' }), async (req, res, next) => {
+    try {
+        if (!labRate(labDogsHelloHits, req.ip, 5, 60 * 60 * 1000)) return res.status(429).json({ error: 'rate' });
+        var r = await labDogsCorners.hello(req.body);
+        res.status(r.error ? 400 : 200).json(r);
+    } catch (e) { next(e); }
+});
+router.post('/lab/dogs/api/post', express.json({ limit: '4kb' }), async (req, res, next) => {
+    try {
+        if (!labRate(labDogsPostHits, req.ip, 6, 10 * 60 * 1000)) return res.status(429).json({ error: 'rate' });
+        var r = await labDogsCorners.post(req.body);
+        if (r.error) return res.status(r.error === 'token' ? 401 : 400).json(r);
+        res.json({ ok: true, marks: r.marks });
+        if (labProd(req)) {
+            labTg.sendTelegram('<b>🐾 Bark &amp; Order: новая метка, доска ' + labEsc(req.body.corner) + '</b>\n'
+                + labEsc(r.mark.name) + ': «' + labEsc(r.mark.text) + '»\n'
+                + 'Удалить: https://it.dimazvali.com/admin/dogs')
+                .catch(function (err) { console.error('[lab-dogs] tg:', err && err.message); });
+        }
+    } catch (e) { next(e); }
 });
 
 // "Разведка недр": same scheme, <head> in the visitor's language (lib/lab-prospect-page.js), plus the rooms of

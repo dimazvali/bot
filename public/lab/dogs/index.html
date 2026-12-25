@@ -21,7 +21,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23163a3f'/%3E%3Cpath d='M9 22q-1-3 4-7 4-4 8 0 4 5 1 8-2 1-6 0-6 2-7-1z' fill='%23ff8173'/%3E%3Ccircle cx='8' cy='12' r='2.2' fill='%23ffe16d'/%3E%3Ccircle cx='13' cy='8' r='2.2' fill='%23ffe16d'/%3E%3Ccircle cx='19' cy='8' r='2.2' fill='%23ffe16d'/%3E%3Ccircle cx='24' cy='12' r='2.2' fill='%23ffe16d'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=M+PLUS+Rounded+1c:wght@500;800&family=Noto+Sans+Georgian:wght@500;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --night:#163a3f;--deep:#0f2b2f;--teal:#396164;--cream:#fff5d9;--sand:#f3dcc0;--mist:#a8ccc2;
@@ -49,10 +49,19 @@ svg{width:22px;height:22px;flex:none}
 /* top bar */
 #top{position:fixed;top:12px;left:12px;right:12px;display:flex;align-items:center;gap:10px;pointer-events:none}
 #top>*{pointer-events:auto}
-#title{padding:9px 14px;min-width:0;flex:1 1 auto;max-width:520px}
+#title{padding:9px 14px;min-width:0;flex:1 1 auto;max-width:620px}
 #title h1{margin:0;font:800 15px/1.15 var(--display);letter-spacing:.01em}
 #title h1 small{font:500 12px var(--body);color:var(--mist);margin-left:6px}
-#title .back{position:absolute;top:9px;right:14px;font-size:12px;color:var(--mist);text-decoration:none}
+html[lang=ka]{--display:"Noto Sans Georgian",sans-serif;--body:"Noto Sans Georgian",system-ui,sans-serif}
+.trow{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.tlinks{display:flex;align-items:center;gap:10px;margin-left:auto}
+#title .back{font-size:12px;color:var(--mist);text-decoration:none}
+.langs{display:flex;gap:1px}
+.langs button{font:500 11px var(--body);padding:2px 5px;border-radius:5px;color:var(--mist)}
+.langs button:hover{color:var(--cream)}
+.langs button[aria-pressed=true]{background:rgba(255,245,217,.14);color:var(--cream)}
+.pop .langs{padding:6px 8px;gap:4px}
+.pop .langs button{padding:6px 10px;font-size:13px}
 #title .back:hover{color:var(--cream)}
 #title{position:relative}
 #goal{margin:3px 0 0;font-size:13px;color:var(--sand)}
@@ -120,6 +129,7 @@ svg{width:22px;height:22px;flex:none}
 .pips i.on{background:var(--dog);opacity:1}
 .free{display:none;font-size:12px;color:var(--go);font-weight:800}
 .dog.rescued{opacity:.75}
+.dog.covered{box-shadow:0 0 0 2px #ffd1dc,0 0 14px rgba(255,209,220,.55)}
 .dog.rescued img{filter:grayscale(.2) drop-shadow(0 4px 6px rgba(0,0,0,.35))}
 .dog.rescued .pips{display:none}
 .dog.rescued .free{display:block}
@@ -147,7 +157,7 @@ svg{width:22px;height:22px;flex:none}
 #missions a{font:500 12px var(--body);color:var(--mist);text-decoration:none;padding:2px 9px;border-radius:999px}
 #missions a.on{background:var(--cream);color:var(--deep);font-weight:800}
 #missions a:not(.on):hover{color:var(--cream)}
-html:not([data-mission=rustaveli]) .only-rustaveli,html[data-mission=rustaveli] .only-sololaki{display:none}
+html:not([data-kind=city]) .only-rustaveli,html[data-kind=city] .only-sololaki{display:none}
 #city{position:fixed;left:12px;bottom:calc(12px + var(--safe-b));padding:8px;width:min(400px,calc(100vw - 24px - 236px - 12px - 380px));min-width:220px}
 #minimap{display:block;width:100%;aspect-ratio:736/224;border-radius:8px;image-rendering:pixelated;cursor:crosshair;touch-action:none}
 .city-row{display:flex;gap:6px;margin-top:6px}
@@ -158,7 +168,38 @@ html:not([data-mission=rustaveli]) .only-rustaveli,html[data-mission=rustaveli] 
 .mini-btn svg{width:18px;height:18px}
 #attribution{position:fixed;right:8px;bottom:calc(4px + var(--safe-b));font-size:11px;color:var(--cream);background:rgba(15,43,47,.7);padding:2px 7px;border-radius:6px;text-decoration:none;z-index:5}
 #toast{position:fixed;top:84px;left:50%;transform:translateX(-50%);padding:9px 16px;font-size:13px;max-width:min(520px,calc(100vw - 24px));text-align:center}
-html[data-mission=rustaveli] .lm-pill.bl{bottom:calc(196px + var(--safe-b))}
+html[data-kind=city] .lm-pill.bl{bottom:calc(196px + var(--safe-b))}
+.m-only,#mission-btn{display:none}
+#mission-btn{align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:var(--cream);color:var(--deep);font:800 12px var(--body)}
+#mission-btn svg{width:12px;height:12px}
+.pop{position:fixed;z-index:8;min-width:190px;padding:6px;display:flex;flex-direction:column;gap:2px}
+.pop a,.pop button{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;text-decoration:none;font-size:14px;text-align:left}
+.pop a:hover,.pop button:hover{background:rgba(255,245,217,.1)}
+.pop a.on{background:var(--cream);color:var(--deep);font-weight:800}
+.pop a.on .sub{color:var(--teal);font-weight:500}
+.pop .sub{font-size:12px;color:var(--mist)}
+.pop hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+#debug-fog{position:fixed;top:calc(84px + var(--safe-t,0px));right:12px;z-index:7;padding:6px 12px;border-radius:999px;background:#ffe16d;color:var(--deep);font:800 12px var(--body);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+#debug-fog[aria-pressed=true]{background:var(--brick);color:var(--cream)}
+@media (max-width:760px){#debug-fog{top:auto;bottom:calc(176px + var(--safe-b));right:8px}}
+.toast-btn{margin-left:6px;padding:3px 10px;border-radius:999px;background:var(--cream);color:var(--deep);font:800 12px var(--body);white-space:nowrap}
+#corner-dialog .dialog{display:flex;flex-direction:column}
+.corner-local{font-style:italic}
+.corner-local span:first-child{font-style:normal;color:var(--mist);margin-right:4px}
+#corner-marks{list-style:none;margin:0 0 6px;padding:0;max-height:min(42vh,340px);overflow:auto;display:flex;flex-direction:column;gap:8px}
+#corner-marks li{background:rgba(255,245,217,.07);border-radius:10px;padding:7px 10px;color:var(--sand);font-size:14px;overflow-wrap:anywhere;white-space:pre-line}
+#corner-marks b{color:var(--cream)}
+#corner-marks time{color:var(--mist);font-size:11px;margin-left:4px}
+.corner-status{font-size:13px;color:var(--mist)!important}
+#corner-form{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+#corner-name-row{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mist)}
+#corner-name-row[hidden]{display:none}
+#corner-form input,#corner-form textarea{font:500 14px var(--body);color:var(--cream);background:rgba(255,245,217,.08);border:1px solid var(--line);border-radius:10px;padding:8px 10px;resize:vertical}
+#corner-you{margin:0;font-size:13px;color:var(--mist)}
+.corner-error{margin:0!important;font-size:13px;color:#ff8d80!important;min-height:0}
+.corner-error:empty{display:none}
+.corner-btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn.ghost{background:rgba(255,245,217,.1);color:var(--cream)}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--night);z-index:20}
 #loading div{width:220px;text-align:center}
 #loading p{font:800 18px var(--display);margin:0 0 12px}
@@ -166,47 +207,53 @@ html[data-mission=rustaveli] .lm-pill.bl{bottom:calc(196px + var(--safe-b))}
 #loading-bar{height:100%;width:0;background:var(--brick);transition:width .2s}
 
 @media (max-width:760px){
-  #top{top:8px;left:8px;right:8px;gap:6px;flex-wrap:wrap}
-  #title{flex:1 1 100%;max-width:none;padding:7px 11px}
-  #title h1{font-size:13px}
-  #goal{font-size:12px}
-  .chip{padding:6px 9px;gap:5px}
-  .chip b{font-size:15px}
-  .round-btn{width:36px;height:36px;border-radius:12px}
-  .round-btn svg{width:19px;height:19px}
-  .chip span{font-size:11px}
-  #side{top:auto;transform:none;right:8px;left:8px;width:auto;bottom:calc(138px + var(--safe-b));flex-direction:row;align-items:flex-end;gap:6px}
-  #actions{flex:1;padding:8px;border-top-width:3px}
-  #actions header{margin-bottom:5px}
-  #sel-name{font-size:13px}
-  #action-list{flex-direction:row;gap:5px}
-  .act{flex:1;grid-template-columns:1fr;justify-items:center;text-align:center;padding:6px 4px;min-height:0;row-gap:1px}
-  .act-label{font-size:12px;line-height:1.1}
-  .act-cost{font-size:11px}
-  .act-note{display:none}
-  #end-turn{flex-direction:column;gap:2px;width:76px;padding:10px 6px;font-size:11px;line-height:1.1}
-  #pack{gap:6px;bottom:calc(34px + var(--safe-b));left:8px;right:8px;transform:none;justify-content:center}
-  .dog{width:auto;flex:1;max-width:120px;flex-direction:row;padding:6px 8px;gap:6px}
-  .dog img{width:44px;height:44px;margin:-14px 0 0}
-  .dog-name{margin:0;font-size:12px}
+  /* top: one row (mission switcher, counters, menu); settings and the mission list are pop-ups */
+  #top{top:8px;left:8px;right:8px;gap:6px}
+  #title{flex:1 1 auto;max-width:none;padding:6px 10px;display:flex;align-items:center}
+  #title h1{font-size:12px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+  #goal,#title .tlinks,#missions,#sound,#time,#help,#restart,.top-gap{display:none}
+  .m-only{display:grid}
+  #mission-btn{display:inline-flex}
+  .chip{padding:4px 9px;gap:0;flex-direction:column;align-items:center;line-height:1.05}
+  .chip span{font-size:9px}
+  .chip b{font-size:14px}
+  .round-btn{width:40px;height:40px;border-radius:12px}
+  .pop{top:56px}
+  #mission-menu{left:8px;right:auto}
+  #menu{right:8px;left:auto}
+
+  /* bottom: one row of actions with the end-turn button, compact portraits under it */
+  #pack{gap:6px;bottom:calc(8px + var(--safe-b));left:8px;right:8px;transform:none;justify-content:center}
+  .dog{width:auto;flex:1;max-width:128px;flex-direction:row;padding:4px 8px;gap:6px;border-radius:12px;border-width:1.5px}
+  .dog img{width:34px;height:34px;margin:-10px 0 0}
+  .dog-name{margin:0 0 2px;font-size:11px}
   .meta{align-items:flex-start}
   .pips{gap:2px}
-  .pips i{width:8px;height:8px;border-radius:3px}
-  #hint{bottom:auto;top:116px;font-size:12px;padding:6px 10px}
-  #banner{top:auto;bottom:calc(226px + var(--safe-b))}
-  #missions{margin-left:6px}
-  #missions a{font-size:11px;padding:2px 7px}
-  html[data-mission=rustaveli] #title .back span,html[data-mission=rustaveli] .chip span{display:none}
-  #city{left:8px;right:auto;bottom:auto;top:146px;width:min(240px,calc(100vw - 16px));min-width:0;padding:5px}
+  .pips i{width:7px;height:7px;border-radius:2px;border-width:1px}
+  #side{top:auto;transform:none;right:8px;left:8px;width:auto;bottom:calc(62px + var(--safe-b));flex-direction:row;align-items:stretch;gap:6px}
+  #actions{flex:1;min-width:0;padding:5px;border-top-width:0;border-left:3px solid var(--dog,#fff);border-radius:14px}
+  #actions header{display:none}
+  #action-list{flex-direction:row;gap:5px;height:100%}
+  .act{flex:1 1 0;min-width:0;grid-template-columns:auto minmax(0,auto);justify-content:center;column-gap:5px;row-gap:0;padding:5px 4px;min-height:44px;border-radius:10px}
+  .act svg{width:18px;height:18px;grid-row:1/3}
+  .act-label{font-size:11px;line-height:1.1;overflow-wrap:anywhere}
+  #end-turn{flex:0 0 70px}
+  .act-cost{font-size:10px}
+  .act-note{display:none}
+  #end-turn{flex-direction:column;gap:1px;width:70px;padding:6px 3px;font-size:9px;line-height:1.15;letter-spacing:-.02em;border-radius:14px;box-shadow:0 4px 0 #9c3f2b}
+  #end-turn svg{width:18px;height:18px}
+  #hint{bottom:calc(122px + var(--safe-b));font-size:12px;padding:5px 10px;max-width:calc(100vw - 16px)}
+  #banner{top:auto;bottom:calc(176px + var(--safe-b))}
+  #toast{top:auto;bottom:calc(122px + var(--safe-b));z-index:6}
+  #toast:not([hidden])~#hint{display:none}
+  body .lm-pill.bl{display:none}
+
+  /* city: the minimap under the top bar */
+  #city{left:8px;right:auto;bottom:auto;top:56px;width:min(220px,calc(100vw - 16px));min-width:0;padding:5px}
   .city-row{margin-top:4px}
   #goto{font-size:12px;padding:4px 6px}
   .mini-btn{width:30px;height:28px}
-  html[data-mission=rustaveli] #hint{top:auto;bottom:calc(262px + var(--safe-b))}
-  #toast{top:auto;bottom:calc(310px + var(--safe-b))}
-  #attribution{bottom:auto;top:268px;left:8px;right:auto;font-size:10px}
-  html[data-mission=rustaveli] body .lm-pill.bl{bottom:calc(6px + var(--safe-b))}
-  /* the lab's "more" pill gets the strip under the portraits */
-  body .lm-pill.bl{left:50%;bottom:calc(6px + var(--safe-b));transform:translateX(-50%)}
+  #attribution{bottom:auto;top:172px;left:8px;right:auto;font-size:10px}
 }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -216,13 +263,13 @@ html[data-mission=rustaveli] .lm-pill.bl{bottom:calc(196px + var(--safe-b))}
 
 <header id="top">
   <div id="title" class="card">
-    <h1>Bark &amp; Order <nav id="missions" aria-label="Миссии"><a href="./" data-mission-tab="sololaki">Сололаки</a><a href="?m=rustaveli" data-mission-tab="rustaveli">Руставели</a></nav></h1>
-    <a class="back" href="/lab/" aria-label="Лаборатория">←<span> Лаборатория</span></a>
+    <div class="trow"><h1>Bark &amp; Order <button id="mission-btn" data-pop="mission-menu" aria-expanded="false" aria-label="Выбрать миссию" data-i18n-aria="chooseMission"><span id="mission-name"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><nav id="missions" aria-label="Миссии" data-i18n-aria="missions"><a href="./" data-mission-tab="sololaki" data-i18n="sololaki">Сололаки</a><a href="?m=lisi" data-mission-tab="lisi" data-i18n="lisi">Лиси</a><a href="?m=rustaveli" data-mission-tab="rustaveli" data-i18n="rustaveli">Руставели</a></nav></h1>
+    <div class="tlinks"><div class="langs" role="group" aria-label="Language"><button data-lang="ru">RU</button><button data-lang="en">EN</button><button data-lang="ka">KA</button></div><a class="back" href="/lab/" data-i18n="backLab">← Лаборатория</a></div></div>
     <p id="goal"></p>
   </div>
   <div class="top-gap"></div>
-  <div class="chip card" title="Спасены"><span>спасены</span><b id="saved">0/3</b></div>
-  <div class="chip card" id="round-box" title="Ход"><span>ход</span><b id="round">1/10</b></div>
+  <div class="chip card" title="Спасены" data-i18n-aria="savedTitle"><span data-i18n="saved">спасены</span><b id="saved">0/3</b></div>
+  <div class="chip card" id="round-box" title="Ход" data-i18n-aria="roundTitle"><span data-i18n="round">ход</span><b id="round">1/10</b></div>
   <button id="sound" class="round-btn card" aria-label="Выключить звук" aria-pressed="true">
     <svg class="on-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
     <svg class="off-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
@@ -232,9 +279,24 @@ html[data-mission=rustaveli] .lm-pill.bl{bottom:calc(196px + var(--safe-b))}
     <svg class="t-day" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
     <svg class="t-evening" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 6v3M5.6 9.6l1.8 1.8M18.4 9.6l-1.8 1.8M9 2l3 2.5L15 2"/></svg>
   </button>
-  <button id="help" class="round-btn card" aria-label="Правила" title="Правила"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6V14"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></button>
-  <button id="restart" class="round-btn card" aria-label="Сначала" title="Сначала" data-icon="restart"><span id="restart-label" hidden></span></button>
+  <button id="help" class="round-btn card" aria-label="Правила" title="Правила" data-i18n-aria="rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6V14"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></button>
+  <button id="restart" class="round-btn card" aria-label="Сначала" title="Сначала" data-i18n-aria="restart" data-icon="restart"><span id="restart-label" hidden></span></button>
+  <button id="menu-btn" class="round-btn card m-only" data-pop="menu" aria-expanded="false" aria-label="Меню" data-i18n-aria="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </header>
+<nav id="mission-menu" class="pop card" aria-label="Миссии" data-i18n-aria="missions" hidden>
+  <a href="./" data-mission-tab="sololaki"><span data-i18n="sololaki">Сололаки</span> <span class="sub" data-i18n="subSololaki">двор, 10 ходов</span></a>
+  <a href="?m=lisi" data-mission-tab="lisi"><span data-i18n="lisi">Лиси</span> <span class="sub" data-i18n="subLisi">озеро, 90 ходов</span></a>
+  <a href="?m=rustaveli" data-mission-tab="rustaveli"><span data-i18n="rustaveli">Руставели</span> <span class="sub" data-i18n="subRustaveli">проспект, 132 хода</span></a>
+</nav>
+<div id="menu" class="pop card" hidden>
+  <button data-proxy="#sound"><span data-i18n="sound">Звук</span> <span class="sub" id="m-sound"></span></button>
+  <button data-proxy="#time"><span data-i18n="time">Время суток</span> <span class="sub" id="m-time"></span></button>
+  <button data-proxy="#help" data-close data-i18n="rules">Правила</button>
+  <button data-proxy="#restart" data-close data-i18n="startOver">Начать заново</button>
+  <hr>
+  <div class="langs" role="group" aria-label="Language"><button data-lang="ru">RU</button><button data-lang="en">EN</button><button data-lang="ka">KA</button></div>
+  <a href="/lab/" data-i18n="backLab">← Лаборатория</a>
+</div>
 
 <aside id="side">
   <section id="actions" class="card" hidden>
@@ -245,42 +307,48 @@ html[data-mission=rustaveli] .lm-pill.bl{bottom:calc(196px + var(--safe-b))}
 </aside>
 
 <section id="city" class="card" hidden>
-  <canvas id="minimap" aria-label="Карта Руставели: нажми, чтобы перейти"></canvas>
+  <canvas id="minimap" aria-label="Карта Руставели: нажми, чтобы перейти" data-i18n-aria="minimap"></canvas>
   <div class="city-row">
-    <select id="goto" aria-label="Перейти к месту"><option value="" selected disabled hidden>Перейти…</option></select>
-    <button id="turn-left" class="mini-btn" aria-label="Повернуть влево (Q)" title="Повернуть влево (Q)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4"/></svg></button>
-    <button id="turn-right" class="mini-btn" aria-label="Повернуть вправо (E)" title="Повернуть вправо (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v4h-4"/></svg></button>
+    <select id="goto" aria-label="Перейти к месту" data-i18n-aria="gotoAria"><option value="" selected disabled hidden data-i18n="goto">Перейти…</option></select>
+    <button id="turn-left" class="mini-btn" aria-label="Повернуть влево (Q)" title="Повернуть влево (Q)" data-i18n-aria="turnLeft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4"/></svg></button>
+    <button id="turn-right" class="mini-btn" aria-label="Повернуть вправо (E)" title="Повернуть вправо (E)" data-i18n-aria="turnRight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v4h-4"/></svg></button>
   </div>
 </section>
+<button id="debug-fog" aria-pressed="false" hidden>Открыть весь экран</button>
 <a id="attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" hidden>© OpenStreetMap contributors</a>
 <div id="toast" class="card" role="status" hidden></div>
 <div id="hint" class="card" hidden></div>
 <div id="banner" role="status"></div>
 <div id="tag" hidden></div>
-<nav id="pack" aria-label="Стая"></nav>
+<nav id="pack" aria-label="Стая" data-i18n-aria="pack"></nav>
 
 <div id="help-dialog" class="veil" hidden>
   <div class="dialog card" role="dialog" aria-labelledby="help-title">
-    <h2 id="help-title">Выведи стаю</h2>
-    <p class="only-sololaki">Бублик, Нана и Гела должны уйти из двора за 10 ходов. Двое патрульных обходят двор по кругу.</p>
-    <p class="only-rustaveli">Стая начинает у Вардисубани и должна дойти по Руставели к площади Свободы за 132 хода. На проспекте 23 патрульных, а видно только то, что видят собаки: остальное скрыто туманом.</p>
-    <ul>
-      <li>В начале хода у каждой собаки <b>6 ОД</b>. <b>Шаг</b> — 1 ОД, <b>рывок</b> на 3 клетки — 2 ОД, но шумит.</li>
-      <li>Первое нажатие прокладывает путь, второе — ведёт собаку. Esc отменяет.</li>
-      <li class="only-sololaki">Арка на севере и переулок на востоке открыты. Подъезд на западе заперт: <b>Нана</b> может попросить Нинико открыть его.</li>
-      <li class="only-sololaki"><b>Бублик</b> берёт след и показывает, куда пойдут патрули. <b>Гела</b> лает, и патрульный идёт проверить место лая.</li>
-      <li class="only-rustaveli">Выходы: на площадь Свободы и в парк. Переулок у площади заперт: его откроет <b>Нинико</b> у Парламента, если <b>Нана</b> подойдёт вплотную.</li>
-      <li class="only-rustaveli"><b>Бублик</b> видит дальше всех, а взяв след, видит ещё дальше и показывает, куда пойдут патрули, которых видно. <b>Гела</b> лает, и патрульный идёт на звук.</li>
-      <li class="only-rustaveli">Подземные переходы ведут на другую сторону проспекта за 2 ОД. Карта внизу слева: нажми на неё, чтобы перейти; Q и E поворачивают вид. Игра сохраняется сама.</li>
-      <li>Если в ход патруля собака окажется рядом с сотрудником, её поймают.</li>
-    </ul>
+    <h2 id="help-title" data-i18n="helpTitle">Выведи стаю</h2>
+    <div id="help-body"></div>
     <div class="legend">
-      <span class="sw sw-view"></span><span>видит патрульный — заметит собаку и пойдёт следом</span>
-      <span class="sw sw-cap"></span><span>рядом с патрульным — здесь ловят</span>
-      <span class="sw sw-exit"></span><span>выход со двора</span>
-      <span class="sw sw-fc"></span><span>прогноз Бублика</span>
+      <span class="sw sw-view"></span><span data-i18n="legendView">видит патрульный — заметит собаку и пойдёт следом</span>
+      <span class="sw sw-cap"></span><span data-i18n="legendCapture">рядом с патрульным — здесь ловят</span>
+      <span class="sw sw-exit"></span><span data-i18n="legendExit">выход</span>
+      <span class="sw sw-fc"></span><span data-i18n="legendForecast">прогноз Бублика</span>
     </div>
-    <button id="help-close" class="btn">Понятно</button>
+    <button id="help-close" class="btn" data-i18n="gotIt">Понятно</button>
+  </div>
+</div>
+
+<div id="corner-dialog" class="veil" hidden>
+  <div class="dialog card" role="dialog" aria-labelledby="corner-title">
+    <h2 id="corner-title"></h2>
+    <p class="corner-local"><span data-i18n="cornerLocal">Старая метка:</span><span id="corner-local"></span></p>
+    <ol id="corner-marks"></ol>
+    <p id="corner-status" class="corner-status" role="status"></p>
+    <form id="corner-form">
+      <label id="corner-name-row"><span data-i18n="cornerName">Как тебя звать? Представься один раз</span><input id="corner-name" maxlength="32" autocomplete="nickname" data-i18n-ph="cornerNamePh"></label>
+      <p id="corner-you" hidden></p>
+      <textarea id="corner-text" maxlength="280" rows="3" data-i18n-ph="cornerTextPh" aria-label="Метка" data-i18n-aria="cornerSend"></textarea>
+      <p id="corner-error" class="corner-error" role="alert"></p>
+      <div class="corner-btns"><button type="submit" class="btn" data-i18n="cornerSend">Оставить метку</button><button type="button" id="corner-close" class="btn ghost" data-i18n="cornerClose">Дальше</button></div>
+    </form>
   </div>
 </div>
 
@@ -288,13 +356,13 @@ html[data-mission=rustaveli] .lm-pill.bl{bottom:calc(196px + var(--safe-b))}
   <div class="dialog card" role="dialog" aria-labelledby="end-title">
     <h2 id="end-title"></h2>
     <p id="end-text"></p>
-    <button id="again" class="btn" data-icon="restart">Сначала</button>
+    <button id="again" class="btn" data-icon="restart" data-i18n="restart">Сначала</button>
   </div>
 </div>
 
 <div id="loading"><div><p id="loading-text">Собираем двор…</p><div class="bar"><div id="loading-bar"></div></div></div></div>
 
-<script type="module" src="game.js?v=6"></script>
+<script type="module" src="game.js?v=22"></script>
 <script src="/lab/more.js?v=11" data-pos="bl" defer></script>
 </body>
 </html>

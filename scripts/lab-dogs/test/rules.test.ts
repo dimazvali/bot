@@ -96,7 +96,7 @@ test('Gela barks and leaves the cone; the officer goes to check where the bark w
   const s = setup(w, { gela: [12, 3] }, { guardB: { cell: [15, 8], facing: [0, 1] } });
   w.special(s, 'gela');
   assert.equal(w.dog(s, 'gela').ap, 5);
-  assert.equal(w.specialBlock(s, 'gela'), 'Уже в этом раунде');
+  assert.equal(w.specialBlock(s, 'gela'), 'used');
   w.walk(s, 'gela', [9, 3]);
   const ev = w.patrolPhase(s);
   assert.ok(ev.some((e) => e.t === 'guardTurn' && e.mode === 'noise'));
@@ -112,12 +112,12 @@ test('Nana next to Niniko opens the door for everyone and rescues dogs already o
   assert.equal(w.openExitAt(s, [0, 3]), null, 'locked door is plain floor');
   assert.equal(w.specialBlock(s, 'bublik'), null);
   const far = setup(w, { nana: [5, 12] });
-  assert.equal(w.specialBlock(far, 'nana'), 'Подойди вплотную к Нинико');
+  assert.equal(w.specialBlock(far, 'nana'), 'far');
   const ev = w.special(s, 'nana')!;
   assert.ok(s.doorOpen);
   assert.ok(ev.some((e) => e.t === 'rescue' && e.dog === 'bublik' && e.exit === 'door'));
   assert.equal(w.dog(s, 'nana').ap, 4);
-  assert.equal(w.specialBlock(s, 'nana'), 'Подъезд уже открыт');
+  assert.equal(w.specialBlock(s, 'nana'), 'open');
 });
 
 test('a rescued dog gets no AP and is no target; the third rescue wins at once, even on turn 10', () => {
