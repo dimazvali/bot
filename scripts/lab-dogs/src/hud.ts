@@ -213,7 +213,7 @@ export class Hud {
     share.onclick = () => {
       const u = new URL(location.pathname, location.origin);
       if (id !== 'sololaki') u.searchParams.set('m', id);
-      if (LANG !== 'ru') u.searchParams.set('lang', LANG);
+      u.searchParams.set('lang', LANG); // the preview in the sharer's language (the bare address is English)
       const mission = t(({ sololaki: 'stageSololaki', lisi: 'stageLisi', rustaveli: 'stageRustaveli' } as const)[id]);
       const text = outcome === 'escape' ? t('shareWin', { mission, n, max }) : t('shareLost', { mission });
       const data = { title: 'Bark & Order', text, url: u.toString() };

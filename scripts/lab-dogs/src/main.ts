@@ -12,6 +12,7 @@ import { Minimap } from './minimap';
 import { FOOD, NEWS, pick } from './flavor';
 import { PICKUP, cornerId } from './rules';
 import { Corners, markedBoards } from './corners';
+import { pinned } from './pinned';
 import { t, agent, localizeKit, localizeDom } from './i18n';
 
 const BASE = new URL('./', import.meta.url).href;
@@ -89,6 +90,12 @@ class Game {
         this.trees.set(c[0] + ',' + c[1], c);
       }
       this.setupCityHud();
+    } else {
+      // the yard's trees are boards too: each fills a rect, every cell of it stands for the tree (its first cell)
+      for (const it of kit.level.instances) if (it.model === 'tree' && it.rect) {
+        const [x0, z0, w, h] = it.rect, c: Cell = [x0, z0];
+        for (let z = z0; z < z0 + h; z++) for (let x = x0; x < x0 + w; x++) this.trees.set(x + ',' + z, c);
+      }
     }
     this.syncShown();
     this.bindInput();
@@ -101,7 +108,7 @@ class Game {
     if (this.stage.city) await this.stage.city.preload(this.packCells(), 1);
     this.hud.ready();
     this.refresh();
-    if (this.city) void markedBoards().then((m) => { this.marked = m; this.drawPickups(); this.refresh(); });
+    if (this.trees.size) void markedBoards().then((m) => { this.marked = m; this.drawPickups(); this.refresh(); });
     if (restored) this.toast(t('resumed', { n: this.state.round }));
     else if (!this.hud.helpSeen()) this.hud.showHelp(true);
     await sleep(400);
@@ -317,7 +324,13 @@ class Game {
   }
 
   private openTree(tree: Cell) {
-    void this.board().open(cornerId(tree, this.levelId), t('treeTitle', { place: this.placeNear(tree) }), null);
+    void this.board().open(cornerId(tree, this.levelId), this.city ? t('treeTitle', { place: this.placeNear(tree) }) : t('treeTitleYard'), null);
+  }
+
+  /** How many marks a tree's board has: players' and the pinned one. */
+  private marks(tree: Cell) {
+    const id = cornerId(tree, this.levelId);
+    return (this.marked[id] ?? 0) + (pinned(id) ? 1 : 0);
   }
 
   /** A plane tree right next to this cell (sides or corners), if any. */
@@ -337,7 +350,12 @@ class Game {
     for (const id of Object.keys(this.marked)) {
       if (!id.startsWith(mine)) continue; // boards of the other city mission
       const tree = this.trees.get(id.slice(2).replace('-', ','));
-      if (tree && this.seen(tree)) list.push({ id: 100000 + tree[0] * 1000 + tree[1], kind: 'marked', cell: tree, label: String(this.marked[id]) });
+      if (tree && this.seen(tree) && !pinned(id)) list.push({ id: 100000 + tree[0] * 1000 + tree[1], kind: 'marked', cell: tree, label: String(this.marked[id]) });
+    }
+    // pinned boards show from afar, counting the pinned mark
+    for (const tree of new Set(this.trees.values())) {
+      const id = cornerId(tree, this.levelId);
+      if (pinned(id) && this.seen(tree)) list.push({ id: 100000 + tree[0] * 1000 + tree[1], kind: 'marked', cell: tree, label: String(this.marks(tree)) });
     }
     // the mark sign on the trunk of every tree a dog stands by: tap it to read and leave marks
     const signs = new Set<string>();
@@ -840,9 +858,9 @@ class Game {
       const notes = { sniff: t(this.fog ? 'noteSniffFog' : 'noteSniff'), help: t(this.city ? 'noteHelpCity' : 'noteHelp'), bark: t('noteBark') };
       actions.push({ id: 'special', icon: kind, label: sa.label, cost: `${sa.cost} ${t('ap')}`, active: false,
         disabled: !!block, note: block ? t(`block_${block}`) : notes[kind] + t(sa.usesPerMission ? 'oncePerGame' : 'oncePerRound') });
-      const tree = this.city ? this.treeNear(dog.cell) : null;
+      const tree = this.trees.size ? this.treeNear(dog.cell) : null;
       if (tree) {
-        const n = this.marked[cornerId(tree, this.levelId)] ?? 0;
+        const n = this.marks(tree);
         actions.push({ id: 'tree', icon: 'walk', label: t('treeAction'), cost: `0 ${t('ap')}`, active: false, disabled: false,
           note: n ? t('treeNoteMarked', { n }) : t('treeNote') });
       }

@@ -1657,7 +1657,7 @@ var SITEMAP_PATHS = ['/', '/lab/', '/lab/?lang=en', '/lab/?lang=ka', '/lab/twins
     '/lab/hamsi/', '/lab/hamsi/?lang=en', '/lab/hamsi/?lang=ka',
     '/lab/ssimulator/', '/lab/ssimulator/?lang=en', '/lab/ssimulator/?lang=ka',
     '/lab/snowflake/', '/lab/snowflake/?lang=en', '/lab/snowflake/?lang=ka',
-    '/lab/dogs/', '/lab/dogs/?lang=en', '/lab/dogs/?lang=ka'];
+    '/lab/dogs/', '/lab/dogs/?lang=ru', '/lab/dogs/?lang=ka'];
 // hidden for now, put back with its card in lib/lab-index-page.js and more.js: '/lab/wine/', '/lab/wine/?lang=en'
 // /lab/toponyms/ and its word pages are appended below, where that page is set up
 

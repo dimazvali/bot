@@ -1,7 +1,9 @@
-// Message boards on Rustaveli: the scent corners (with their own old mark) and every plane tree. A board
+// Message boards: the scent corners on Rustaveli (with their own old mark), every plane tree, the two Sololaki
+// trees (with marks of mine pinned on top, src/pinned.ts). A board
 // shows what players have left there (served by lib/lab-dogs-corners.js) and a form to leave a mark. A player introduces themselves once:
 // the server answers with a token, kept here in localStorage with the name.
 import { t, type StringKey } from './i18n';
+import { pinned } from './pinned';
 
 // On a bare localhost the site's routes are mounted under /dimazvali (app.js); elsewhere at the root.
 const API = (['localhost', '127.0.0.1'].includes(location.hostname) ? '/dimazvali' : '') + '/lab/dogs/api/';
@@ -51,8 +53,16 @@ export class Corners {
   async open(id: string, title: string, line: string | null) {
     this.id = id;
     $('corner-title').textContent = title;
-    $('corner-local').textContent = line ?? '';
-    ($('corner-local').parentElement as HTMLElement).hidden = !line;
+    const pin = pinned(id), local = $('corner-local');
+    local.textContent = line ?? pin?.text ?? '';
+    if (pin) {
+      const a = document.createElement('a');
+      a.href = pin.href; a.target = '_blank'; a.rel = 'noopener';
+      a.className = 'corner-link';
+      a.textContent = pin.link + ' →';
+      local.append(' ', a);
+    }
+    (local.parentElement as HTMLElement).hidden = !local.textContent;
     $('corner-marks').replaceChildren();
     $('corner-error').textContent = '';
     this.status(t('cornerLoading'));

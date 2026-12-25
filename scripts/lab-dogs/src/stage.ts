@@ -485,7 +485,7 @@ export class Stage {
       t.colorSpace = THREE.SRGBColorSpace;
       this.textures.set(k, t);
     }));
-    if (this.isCity && !this.textures.has('treeMark')) {
+    if (!this.textures.has('treeMark')) {
       const img = await loadImage(items + 'tree-mark.svg');
       const c = document.createElement('canvas');
       c.width = c.height = 128;
@@ -494,7 +494,7 @@ export class Stage {
       t.colorSpace = THREE.SRGBColorSpace;
       this.textures.set('treeMark', t);
     }
-    if (this.isCity && !this.bubble) {
+    if (!this.bubble) {
       const paw = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ic.walk.replace(/currentColor/g, '#102938'));
       [this.bubble, this.paw] = await Promise.all([loadImage(items + 'tree-news.svg'), loadImage(paw)]);
     }
@@ -562,6 +562,13 @@ export class Stage {
     sp.visible = true;
   }
 
+  /** A tree's trunk at height y: a plane tree stands in its cell; a yard tree fills 2 × 2 cells from this one. */
+  private trunk(c: Cell, y: number) {
+    const v = center(c, y);
+    if (!this.isCity) { v.x += 0.5; v.z += 0.5; }
+    return v;
+  }
+
   /** Show these pickups (the ones the pack can see), hide every other. */
   /** Finds on the ground, and a speech bubble with the count over each plane tree with marks (kind 'marked'). */
   setPickups(list: { id: number; kind: string; cell: Cell; label?: string }[]) {
@@ -576,12 +583,12 @@ export class Stage {
         sp.userData.cell = p.cell;
         if (p.kind === 'treeMark') {
           // on the trunk, under the crown (drawn over it)
-          sp.position.copy(center(p.cell, 1.0));
-          sp.scale.setScalar(1.0);
+          sp.position.copy(this.trunk(p.cell, 1.0));
+          sp.scale.setScalar(this.isCity ? 1.0 : 0.8);
         } else if (p.kind === 'marked') {
           // over the crown, its tail pointing down at the tree
           sp.center.set(0.5, 0);
-          sp.position.copy(center(p.cell, 3.4));
+          sp.position.copy(this.trunk(p.cell, this.isCity ? 3.4 : 6.9));
           sp.scale.set(2.6, 1.04, 1);
         } else {
           sp.position.copy(center(p.cell, this.isCity ? 1.3 : 0.8));
@@ -971,14 +978,14 @@ export class Stage {
     return { cell, actor };
   }
 
-  /** City: the plane tree under the pointer: its mark sign on the trunk (generous hit area), or the trunk itself. */
+  /** The tree under the pointer: its mark sign on the trunk (generous hit area), or, in the city, the trunk itself. */
   pickTree(clientX: number, clientY: number): Cell | null {
-    if (!this.city) return null;
     for (const sp of this.pickupSprites.values()) {
       if (!sp.visible || sp.userData.kind !== 'treeMark') continue;
       const s = this.toScreen(sp.position);
       if (Math.hypot(s.x - clientX, s.y - clientY) < 26) return sp.userData.cell as Cell;
     }
+    if (!this.city) return null; // the yard: only by the sign
     this.aim(clientX, clientY);
     return this.city.treeAt(this.raycaster);
   }

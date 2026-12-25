@@ -34,7 +34,7 @@ export interface Walker { id: string; cell: Cell; route: Cell[]; i: number; dir:
 
 /** A scent corner's id on the server, where players leave their own marks: the same cell in every game. */
 /** A message board's id on the server: r- on Rustaveli, l- on Lisi, then the cell. */
-export const cornerId = (c: Cell, level?: string) => `${level === 'lisi' ? 'l' : 'r'}-${c[0]}-${c[1]}`;
+export const cornerId = (c: Cell, level?: string) => `${level === 'lisi' ? 'l' : level === 'sololaki' ? 's' : 'r'}-${c[0]}-${c[1]}`;
 
 /** A small seeded generator: the corners stand in the same places for everyone. */
 function seeded(seed: number) {
