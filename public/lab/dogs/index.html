@@ -146,6 +146,19 @@ html[lang=ka]{--display:"Noto Sans Georgian",sans-serif;--body:"Noto Sans Georgi
 #end .dialog{text-align:center}
 #end[data-outcome=escape] h2{color:var(--go)}
 #end[data-outcome=capture] h2,#end[data-outcome=timeout] h2{color:var(--danger)}
+#end-score{font-weight:800;color:var(--cream)}
+.end-btns{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:4px 0 2px}
+.end-btns svg{width:18px;height:18px}
+.end-pick{margin:18px 0 8px;font:800 13px var(--display);color:var(--mist);text-transform:uppercase;letter-spacing:.06em}
+#end-missions{display:grid;gap:6px;text-align:left}
+#end-missions a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border-radius:12px;background:rgba(255,245,217,.06);color:var(--cream);text-decoration:none;font-size:14px}
+#end-missions a:hover{background:rgba(255,245,217,.12)}
+#end-missions a.on{display:none}
+#end-missions a.next{background:var(--cream);color:var(--deep)}
+#end-missions a.next .sub{color:var(--teal)}
+#end-missions .sub{font-size:12px;color:var(--mist)}
+#end-missions .badge{font:800 12px var(--body);font-style:normal;white-space:nowrap}
+#end-missions .badge:empty{display:none}
 .legend{display:grid;grid-template-columns:22px 1fr;gap:6px 10px;align-items:center;margin:0 0 14px;font-size:13px;color:var(--sand)}
 .sw{width:22px;height:16px;border-radius:4px}
 .sw-view{background:repeating-linear-gradient(135deg,rgba(255,77,61,.85) 0 3px,rgba(255,77,61,.25) 3px 7px)}
@@ -356,13 +369,23 @@ html[data-kind=city] .lm-pill.bl{bottom:calc(196px + var(--safe-b))}
   <div class="dialog card" role="dialog" aria-labelledby="end-title">
     <h2 id="end-title"></h2>
     <p id="end-text"></p>
-    <button id="again" class="btn" data-icon="restart" data-i18n="restart">Сначала</button>
+    <p id="end-score"></p>
+    <div class="end-btns">
+      <button id="again" class="btn" data-icon="restart" data-i18n="restart">Сначала</button>
+      <button id="share" class="btn ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span id="share-label" data-i18n="share">Поделиться</span></button>
+    </div>
+    <h3 class="end-pick" data-i18n="pickMission">Другая миссия</h3>
+    <nav id="end-missions" aria-label="Миссии" data-i18n-aria="missions">
+      <a href="./" data-mission-tab="sololaki"><span><b data-i18n="sololaki">Сололаки</b> <span class="sub" data-i18n="subSololaki">двор, 10 ходов</span></span><i class="badge"></i></a>
+      <a href="?m=lisi" data-mission-tab="lisi"><span><b data-i18n="lisi">Лиси</b> <span class="sub" data-i18n="subLisi">озеро, 90 ходов</span></span><i class="badge"></i></a>
+      <a href="?m=rustaveli" data-mission-tab="rustaveli"><span><b data-i18n="rustaveli">Руставели</b> <span class="sub" data-i18n="subRustaveli">проспект, 132 хода</span></span><i class="badge"></i></a>
+    </nav>
   </div>
 </div>
 
 <div id="loading"><div><p id="loading-text">Собираем двор…</p><div class="bar"><div id="loading-bar"></div></div></div></div>
 
-<script type="module" src="game.js?v=25"></script>
+<script type="module" src="game.js?v=26"></script>
 <script src="/lab/more.js?v=11" data-pos="bl" defer></script>
 </body>
 </html>

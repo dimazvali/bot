@@ -705,7 +705,7 @@ class Game {
           await sleep(350);
           if (epoch !== this.epoch) return;
           this.clearSave();
-          this.hud.end(e.outcome);
+          this.hud.end(e.outcome, this.state);
           break;
       }
     }

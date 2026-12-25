@@ -1,8 +1,19 @@
 // The DOM interface: top bar, portraits with AP pips at the bottom, actions on the right, dialogs.
-import type { Kit, IconName } from './assets';
+import type { Kit, IconName, MissionId } from './assets';
 import type { DogId, State } from './rules';
 import { DOG_IDS } from './rules';
-import { t } from './i18n';
+import { t, LANG } from './i18n';
+
+/** The order missions are offered in after a win. */
+const MISSION_ORDER: MissionId[] = ['sololaki', 'lisi', 'rustaveli'];
+/** Missions won on this device, a JSON array in localStorage. */
+const DONE_KEY = 'dogs-done';
+function doneMissions(): MissionId[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(DONE_KEY) || '[]');
+    return Array.isArray(v) ? v.filter((m): m is MissionId => (MISSION_ORDER as string[]).includes(m)) : [];
+  } catch { return []; }
+}
 
 export type ActionId = 'walk' | 'run' | 'special' | 'tree';
 
@@ -171,13 +182,47 @@ export class Hud {
     el.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) translate(-50%, -130%)`;
   }
 
-  end(outcome: 'escape' | 'capture' | 'timeout' | null) {
+  /** The ending: the result, again / share, and the other missions to go on with. On a win the mission is
+   *  remembered as done (✓ in the list) and the first one not done yet, in MISSION_ORDER, is offered as next. */
+  end(outcome: 'escape' | 'capture' | 'timeout' | null, s?: State) {
     const el = $('#end');
     el.hidden = !outcome;
     if (!outcome) return;
     el.dataset.outcome = outcome;
+    const id = this.kit.mission.id, max = this.kit.rules.rounds, n = s?.round ?? max;
+    const saved = s ? s.dogs.filter((d) => d.rescued).length : 0;
     $('#end-title').textContent = t(outcome === 'escape' ? 'endEscape' : outcome === 'capture' ? 'endCapture' : 'endTimeout');
     $('#end-text').textContent = this.kit.rules.ui[outcome];
+    $('#end-score').textContent = outcome === 'escape' ? t('scoreEscape', { n, max }) : t('scoreLost', { saved, n, max });
+
+    const done = doneMissions();
+    if (outcome === 'escape' && !done.includes(id)) {
+      done.push(id);
+      try { localStorage.setItem(DONE_KEY, JSON.stringify(done)); } catch { /* storage off */ }
+    }
+    const next = outcome === 'escape'
+      ? MISSION_ORDER.slice(MISSION_ORDER.indexOf(id) + 1).concat(MISSION_ORDER).find((m) => m !== id && !done.includes(m))
+      : undefined;
+    document.querySelectorAll<HTMLAnchorElement>('#end-missions a').forEach((a) => {
+      const m = a.dataset.missionTab as MissionId;
+      a.classList.toggle('next', m === next);
+      (a.querySelector('.badge') as HTMLElement).textContent = m === next ? t('next') : done.includes(m) ? t('done') : '';
+    });
+
+    const share = $('#share') as HTMLButtonElement;
+    share.onclick = () => {
+      const u = new URL(location.pathname, location.origin);
+      if (id !== 'sololaki') u.searchParams.set('m', id);
+      if (LANG !== 'ru') u.searchParams.set('lang', LANG);
+      const mission = t(({ sololaki: 'stageSololaki', lisi: 'stageLisi', rustaveli: 'stageRustaveli' } as const)[id]);
+      const text = outcome === 'escape' ? t('shareWin', { mission, n, max }) : t('shareLost', { mission });
+      const data = { title: 'Bark & Order', text, url: u.toString() };
+      if (navigator.share && (!navigator.canShare || navigator.canShare(data))) { navigator.share(data).catch(() => { /* closed */ }); return; }
+      navigator.clipboard?.writeText(`${text} ${data.url}`).then(() => {
+        $('#share-label').textContent = t('copied');
+        setTimeout(() => { $('#share-label').textContent = t('share'); }, 2500);
+      }, () => { /* no clipboard: nothing to do */ });
+    };
   }
 
   loading(done: number, total: number) {
