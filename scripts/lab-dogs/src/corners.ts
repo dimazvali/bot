@@ -30,6 +30,20 @@ async function call(path: string, body?: unknown) {
 
 const ERRORS = ['name', 'link', 'empty', 'rate', 'token'];
 
+/** Tell the server a mission started (it sends me a Telegram alert, deduped per device): a random id per device
+ *  and the count of starts on it, both in localStorage. Fire and forget. */
+export function reportStart(mission: string, lang: string, resumed: boolean) {
+  let deviceId = '', plays = 0;
+  try {
+    deviceId = localStorage.getItem('dogs.device') || '';
+    if (!deviceId) { deviceId = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('dogs.device', deviceId); }
+    plays = (Number(localStorage.getItem('dogs.plays')) || 0) + (resumed ? 0 : 1);
+    localStorage.setItem('dogs.plays', String(plays));
+  } catch { /* storage off */ }
+  void fetch(API + 'start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+    body: JSON.stringify({ mission, lang, resumed, deviceId, plays }) }).catch(() => { /* offline */ });
+}
+
 /** Which boards have marks, and how many (for the signs over trees). */
 export async function markedBoards(): Promise<Record<string, number>> {
   try { return ((await call('marked')) as { counts?: Record<string, number> }).counts ?? {}; } catch { return {}; }

@@ -1786,13 +1786,17 @@ router.post('/lab/dogs/api/post', express.json({ limit: '4kb' }), async (req, re
         var r = await labDogsCorners.post(req.body);
         if (r.error) return res.status(r.error === 'token' ? 401 : 400).json(r);
         res.json({ ok: true, marks: r.marks });
-        if (labProd(req)) {
-            labTg.sendTelegram('<b>🐾 Bark &amp; Order: новая метка, доска ' + labEsc(req.body.corner) + '</b>\n'
-                + labEsc(r.mark.name) + ': «' + labEsc(r.mark.text) + '»\n'
-                + 'Удалить: https://it.dimazvali.com/admin/dogs')
-                .catch(function (err) { console.error('[lab-dogs] tg:', err && err.message); });
-        }
+        labDogsNotify.mark(req, req.body.corner, r.mark); // Telegram, production only
     } catch (e) { next(e); }
+});
+// a mission started (Telegram, like the blackout shifts: deduped per device and mission, lib/lab-dogs-notify.js)
+var labDogsNotify = require('../lib/lab-dogs-notify').create();
+var labDogsStartHits = new Map();
+router.post('/lab/dogs/api/start', express.json({ limit: '1kb' }), (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!labRate(labDogsStartHits, req.ip, 20, 10 * 60 * 1000)) return res.status(429).json({ error: 'rate' });
+    res.json({ ok: true });
+    labDogsNotify.start(req, req.body);
 });
 
 // "Разведка недр": same scheme, <head> in the visitor's language (lib/lab-prospect-page.js), plus the rooms of

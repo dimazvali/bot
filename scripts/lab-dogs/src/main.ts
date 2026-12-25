@@ -11,9 +11,9 @@ import { Fog, type FogSave } from './fog';
 import { Minimap } from './minimap';
 import { FOOD, NEWS, pick } from './flavor';
 import { PICKUP, cornerId } from './rules';
-import { Corners, markedBoards } from './corners';
+import { Corners, markedBoards, reportStart } from './corners';
 import { pinned } from './pinned';
-import { t, agent, localizeKit, localizeDom } from './i18n';
+import { t, agent, localizeKit, localizeDom, LANG } from './i18n';
 
 const BASE = new URL('./', import.meta.url).href;
 const WALK_DUR = 0.26;
@@ -104,6 +104,7 @@ class Game {
   async start() {
     await this.stage.loadMarkers();
     const restored = this.restore();
+    reportStart(this.kit.mission.id, LANG, restored);
     this.updateFog();
     if (this.stage.city) await this.stage.city.preload(this.packCells(), 1);
     this.hud.ready();
@@ -585,6 +586,7 @@ class Game {
     this.busy = false;
     this.sound.stopAllLoops();
     this.clearSave();
+    reportStart(this.kit.mission.id, LANG, false);
     this.state = this.newGame();
     this.selected = 'bublik';
     this.mode = 'walk';
