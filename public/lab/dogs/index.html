@@ -225,7 +225,7 @@ html[data-kind=city] .lm-pill.bl{bottom:calc(196px + var(--safe-b))}
   #top{top:8px;left:8px;right:8px;gap:6px}
   #title{flex:1 1 auto;max-width:none;padding:6px 10px;display:flex;align-items:center}
   #title h1{font-size:12px;display:flex;align-items:center;gap:6px;white-space:nowrap}
-  #goal,#title .tlinks,#missions,#sound,#time,#help,#restart,.top-gap{display:none}
+  #goal,#title .tlinks,#missions,#sound,#time,#restart,.top-gap{display:none}
   .m-only{display:grid}
   #mission-btn{display:inline-flex}
   .chip{padding:4px 9px;gap:0;flex-direction:column;align-items:center;line-height:1.05}
@@ -269,6 +269,8 @@ html[data-kind=city] .lm-pill.bl{bottom:calc(196px + var(--safe-b))}
   .mini-btn{width:30px;height:28px}
   #attribution{bottom:auto;top:172px;left:8px;right:auto;font-size:10px}
 }
+/* the narrowest phones: the rules button joins the top bar, so the game's name gives way (the mission button stays) */
+@media (max-width:420px){#title h1{font-size:0;gap:0}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -305,7 +307,6 @@ html[data-kind=city] .lm-pill.bl{bottom:calc(196px + var(--safe-b))}
 <div id="menu" class="pop card" hidden>
   <button data-proxy="#sound"><span data-i18n="sound">Звук</span> <span class="sub" id="m-sound"></span></button>
   <button data-proxy="#time"><span data-i18n="time">Время суток</span> <span class="sub" id="m-time"></span></button>
-  <button data-proxy="#help" data-close data-i18n="rules">Правила</button>
   <button data-proxy="#restart" data-close data-i18n="startOver">Начать заново</button>
   <hr>
   <div class="langs" role="group" aria-label="Language"><button data-lang="ru">RU</button><button data-lang="en">EN</button><button data-lang="ka">KA</button></div>
@@ -386,7 +387,7 @@ html[data-kind=city] .lm-pill.bl{bottom:calc(196px + var(--safe-b))}
 
 <div id="loading"><div><p id="loading-text">Собираем двор…</p><div class="bar"><div id="loading-bar"></div></div></div></div>
 
-<script type="module" src="game.js?v=27"></script>
+<script type="module" src="game.js?v=28"></script>
 <script src="/lab/more.js?v=11" data-pos="bl" defer></script>
 </body>
 </html>
